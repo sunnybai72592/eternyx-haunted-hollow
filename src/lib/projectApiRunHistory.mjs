@@ -81,3 +81,31 @@ export function exportApiRunHistory(history,projectId) {
   return JSON.stringify({schema:"eternyx-api-run-history-export-v1",scope:"local-browser-observations",productionVerified:false,
     runs:history.slice(0,MAX_RUNS).map(normalizeApiRun).filter(run=>run.projectId===projectId)},null,2);
 }
+
+ // Only completed, same-contract observations are comparable. Never combine
+ // different environments or fingerprints, or treat incomplete runs as failures.
+export function summarizeApiRunTrends(history, projectId, environment, fingerprint) {
+  if (!id(projectId) || !SHA.test(fingerprint || "")) fail();
+  const target = normalizeApiEnvironment(environment);
+  const seen = new Set();
+  const runs = [];
+  for (const candidate of history.slice(0, MAX_RUNS)) {
+    try {
+      const run = normalizeApiRun(candidate);
+      if (run.projectId !== projectId || run.environment !== target || run.fingerprint !== fingerprint ||
+          run.state !== "completed" || seen.has(run.runId)) continue;
+      seen.add(run.runId); runs.push(run);
+    } catch { /* invalid local observations are excluded */ }
+  }
+  runs.sort((a,b)=>b.finishedAt.localeCompare(a.finishedAt));
+  const latest = runs[0];
+  const comparable = latest ? runs.filter(run=>JSON.stringify(run.scenarioIds)===JSON.stringify(latest.scenarioIds)) : [];
+  const cases = (latest?.scenarioIds || []).map((scenarioId,i)=>{
+    const rows=comparable.map(run=>run.cases[i]);
+    const durations=rows.filter(row=>row.passed).map(row=>row.elapsedMs).sort((a,b)=>a-b);
+    const median=durations.length ? (durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2 : null;
+    return {scenarioId,samples:rows.length,passed:rows.filter(row=>row.passed).length,
+      medianPassedMs:median,latestPassed:rows[0].passed};
+  });
+  return {runs:comparable.length,allPassedRuns:comparable.filter(run=>run.cases.every(row=>row.passed)).length,cases};
+}

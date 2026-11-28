@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PROJECT_STORAGE_KEY, normalizeSavedDeveloperProjects } from "@/lib/developerProjectLab.mjs";
 import { resolveApiEnvironmentSuite } from "@/lib/projectApiEnvironment.mjs";
-import { API_RUN_HISTORY_KEY, readApiRunHistory, startApiRun, checkpointApiRun, upsertApiRun, summarizeApiRun, exportApiRunHistory } from "@/lib/projectApiRunHistory.mjs";
+import { API_RUN_HISTORY_KEY, readApiRunHistory, startApiRun, checkpointApiRun, upsertApiRun, summarizeApiRun, summarizeApiRunTrends, exportApiRunHistory } from "@/lib/projectApiRunHistory.mjs";
 import { API_BASELINE_KEY, readApiBaselines, storeApiBaseline, fingerprintApiSuite, createApiBaseline, compareApiBaselines, exportApiRegression } from "@/lib/projectApiRegression.mjs";
 import {
   PROJECT_API_SUITE_KEY, MAX_PROJECT_SCENARIOS, addProjectApiScenario, exportProjectApiReport,
@@ -94,6 +94,7 @@ export default function ProjectApiSuitePanel({ initialProjectId = "", draft }: {
   useEffect(() => () => abortRef.current?.abort(), []);
   const baseline = baselines.find(b => b.projectId === projectId && b.environment === environment);
   const current = complete && currentEvidence?.signature === runSignature ? currentEvidence.baseline : null;
+  const trends = current ? summarizeApiRunTrends(runHistory,projectId,environment,current.fingerprint) : null;
   const comparison = baseline && current ? compareApiBaselines(baseline,current) : null;
   useEffect(() => {
     let active = true;
@@ -413,6 +414,11 @@ export default function ProjectApiSuitePanel({ initialProjectId = "", draft }: {
           <h3 className="font-semibold">API regression intelligence</h3>
           <p className="text-xs text-slate-400">Compare completed runs of the exact same suite and selected environment. Only fixed outcomes, identifiers, timings and a SHA-256 configuration fingerprint are saved. Local observations, not production certification.</p>
           {baseline ? <p className="text-xs text-slate-300">Baseline saved: {new Date(baseline.savedAt).toLocaleString()} · {baseline.cases.length} checks</p> : <p className="text-sm text-slate-400">No saved baseline. Complete a run and save it for comparison.</p>}
+          {trends && trends.runs > 0 && <div className="space-y-2 rounded-lg border border-slate-700 p-3" aria-label="Comparable API run trends">
+            <p className="text-sm font-medium">Historical reliability: {trends.allPassedRuns}/{trends.runs} completed runs passed every check</p>
+            <p className="text-xs text-slate-400">Same suite fingerprint and environment only. Median latency uses successful checks; local observations, not uptime or SLA evidence.</p>
+            {trends.cases.map((row,i)=><p key={row.scenarioId} className="text-xs text-slate-300">Check {i+1}: {row.passed}/{row.samples} passed · median successful latency {row.medianPassedMs===null?"unavailable":row.medianPassedMs+" ms"}</p>)}
+          </div>}
           {baselineError && <p role="alert" className="text-xs text-amber-300">{baselineError}</p>}
           {comparison?.state === "incompatible" && <p role="status" className="text-sm text-amber-300">Suite configuration changed. The saved baseline is not comparable.</p>}
           {comparison?.state === "comparable" && <div className="space-y-2">
