@@ -11,6 +11,7 @@ import {
   parseRangeReservationReply,parseRangeStopReply,canRequestRangeSession,RANGE_ACTIVE_STATES,
 } from "@/lib/eternyxRangeSessionClient.mjs";
 import { rangeLifecycle, mayRefreshRange, restartEligibility } from "@/lib/eternyxRangeLifecycle.mjs";
+import RangeAssessmentPanel from "@/components/labs/RangeAssessmentPanel";
 
 type SessionStatus = "queued" | "provisioning" | "running" | "stopping" | "stopped" | "expired" | "failed";
 type RangeSession = {
@@ -306,6 +307,10 @@ function RangeSessionDashboard() {
                           <p className="mt-2 text-sm leading-6 text-muted-foreground">{statuses[session.status]}</p>
                           <p className="mt-2 text-xs text-muted-foreground">Requested: {safelyFormatted(session.requested_at)} · Expires: {safelyFormatted(session.expires_at)}</p>
                           <p className="mt-2 text-sm font-medium">{lifecycle.label}</p>
+                          {ownerId && session.started_at && <RangeAssessmentPanel
+                            key={ownerId+":"+session.id+":"+session.status}
+                            ownerId={ownerId} session={session}
+                            provider={provider} clock={clock} />}
                           {lifecycle.canOfferRestart && <div className="mt-3 flex flex-wrap items-center gap-3">
                             <button type="button" className={outlined} disabled={!restartState.allowed || !canRequest} onClick={()=>restart(session)}><RefreshCcw className="h-4 w-4" /> Request fresh session</button>
                             <span className="text-xs text-muted-foreground">{restartState.reason}</span>
