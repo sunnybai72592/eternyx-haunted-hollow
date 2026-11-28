@@ -1,0 +1,136 @@
+// Disposable PG17 only. Actual RPCs and signatures; simulated runtime and Auth.
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
+import {createEvidence,admitEvidence,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
+  from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
+
+const name=process.argv[2];
+assert.match(name??"",/^eternyx-learner-ci-[0-9]+-[0-9]+$/);
+const owner="operator-lifecycle-ci", replacement="operator-recovery-ci";
+const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222222222";
+const user=id=>({id,is_anonymous:false});
+const hash=s=>createHash("sha256").update(s).digest("hex");
+const lit=s=>"'"+String(s).replaceAll("'","''")+"'";
+const answers={"authorization-denial":403,"unknown-resource":404,"method-restriction":405,
+  "allowed-method":"GET","cache-policy":"no-store","content-sniffing":"nosniff"};
+const bundle="a".repeat(64);
+const {privateKey,publicKey}=generateKeyPairSync("ed25519");
+const trustedFingerprint=publicKeyFingerprint(privateKey);
+const responses=[["200 OK",'{"status":"ready"}'],["200 OK",'{"role":"learner","data":"synthetic"}'],
+ ["403 Forbidden",'{"error":"forbidden"}'],["404 Not Found",'{"error":"not_found"}'],
+ ["405 Method Not Allowed",'{"error":"method_not_allowed"}']].map(([status,body],i)=>Buffer.from(
+ "HTTP/1.1 "+status+"\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n"+
+ (i===4?"Allow: GET\r\n":"")+"Content-Length: "+Buffer.byteLength(body)+"\r\n\r\n"+body));
+
+function query(sql,role="service_role"){
+  assert.ok(["service_role","postgres","authenticated","anon"].includes(role));
+  const result=spawnSync("docker",["exec","-i",name,"psql","-X","-qAt","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],
+    {input:"SET ROLE "+role+";\n"+sql+"\n",encoding:"utf8",timeout:20000});
+  if(result.error||result.status!==0)throw Error("Disposable SQL execution failed: "+(result.stderr??result.error));
+  return result.stdout.trim();
+}
+const call=(fn,args=[])=>{
+  assert.match(fn,/^ctf_[a-z_]+$/);
+  return JSON.parse(query("SELECT to_jsonb(public."+fn+"("+args.map(v=>v===null?"NULL":lit(v)).join(",")+"));"));
+};
+const check=(id,who,token)=>call("ctf_range_check_access_grant",[id,who,hash(token)]);
+const request=id=>call("ctf_range_request_session",[id,"http-basics-v1"]);
+const instance=id=>"cr-"+id.replaceAll("-","");
+const issue=(who,id,token)=>call("ctf_range_issue_access_grant",[who,id,hash(token)]);
+const stop=(who,id)=>call("ctf_range_stop_session",[who,id]);
+const read=(who,id)=>readLearnerAssessment({user:user(who),sessionId:id,rpc});
+async function rpc(fn,p){
+  let args;
+  if(fn==="ctf_http_record_observation")args=[p.p_user,p.p_session,p.p_bundle,p.p_transcript,JSON.stringify(p.p_facts),p.p_instance,p.p_nonce];
+  else if(fn==="ctf_http_submit_assessment")args=[p.p_user,p.p_session,p.p_grant_hash,JSON.stringify(p.p_answers)];
+  else if(fn==="ctf_http_read_assessment")args=[p.p_user,p.p_session];
+  else throw Error("Unexpected rehearsal RPC");
+  return {data:call(fn,args),error:null};
+}
+function signed(who,id){
+  const expected={userId:who,sessionId:id,instanceRef:instance(id),bundleSha:bundle,nonce:randomBytes(32).toString("hex")};
+  const now=Date.now();
+  return {expected,responses,publicKey,trustedFingerprint,envelope:createEvidence({expected,responses,privateKey,now}),now,rpc};
+}
+const submit=(who,id,token,values=answers)=>submitLearnerAssessment({user:user(who),body:{sessionId:id,accessToken:token,answers:values},rpc});
+
+assert.equal(request(A).reason,"provider_offline");
+let lease=call("ctf_range_worker_acquire",[owner,null]);
+assert.equal(lease.ok,true);
+const fence=lease.fence_id;
+assert.equal(call("ctf_range_worker_claim",[owner,fence]).reason,"provider_offline");
+query("UPDATE public.ctf_range_provider SET enabled=true,ingress_approved=true,max_active_sessions=2,max_starts_per_24h=2,max_reserved_minutes_per_24h=30,last_heartbeat_at=clock_timestamp();","postgres");
+const a=request(A),b=request(B);
+assert.equal(a.ok,true);assert.equal(b.ok,true);
+const sa=a.session_id,sb=b.session_id;
+assert.notEqual(sa,sb);
+assert.equal(request(A).session_id,sa);
+assert.equal(issue(A,sa,"rx_"+"1".repeat(64)).ok,false);
+assert.equal(stop(B,sa).ok,false);
+const claimed=[call("ctf_range_worker_claim",[owner,fence]),call("ctf_range_worker_claim",[owner,fence])];
+assert.ok(claimed.every(x=>x.ok===true));
+assert.deepEqual(new Set(claimed.map(x=>x.session_id)),new Set([sa,sb]));
+for(const id of [sa,sb])assert.equal(call("ctf_range_worker_report",[owner,fence,id,"running",instance(id)]),true);
+assert.equal(call("ctf_range_worker_claim",[owner,fence]).reason,"budget_exhausted");
+console.log("PASS default-off, two-account queue, fenced claims, start budgets");
+
+const ta="rx_"+randomBytes(32).toString("hex"),tb="rx_"+randomBytes(32).toString("hex");
+assert.equal(issue(B,sa,tb).ok,false);
+assert.equal(issue(A,sa,ta).ok,true);assert.equal(issue(B,sb,tb).ok,true);
+assert.equal(check(sa,A,ta),true);assert.equal(check(sb,B,tb),true);
+assert.equal(check(sa,B,ta),false);assert.equal(check(sa,A,tb),false);
+const visible=(who)=>JSON.parse(query("SELECT set_config('request.jwt.claim.sub',"+lit(who)+",false) AS ignored; SELECT coalesce(jsonb_agg(id ORDER BY id),'[]'::jsonb) FROM public.ctf_range_sessions;","authenticated").split("\n").at(-1));
+assert.deepEqual(visible(A),[sa]);assert.deepEqual(visible(B),[sb]);
+assert.throws(()=>query("SELECT provider_instance_ref FROM public.ctf_range_sessions;","authenticated"),/permission denied/i);
+assert.throws(()=>query("SELECT id FROM public.ctf_range_sessions;","anon"),/permission denied/i);
+console.log("PASS access grants, browser RLS and private instance columns");
+
+await assert.rejects(admitEvidence(signed(A,sa)));
+query("UPDATE public.ctf_http_assessment_policy SET enabled=true,reviewed_bundle_sha="+lit(bundle)+";","postgres");
+await assert.rejects(submit(A,sa,ta));
+const ea=signed(A,sa),eb=signed(B,sb);
+await assert.rejects(admitEvidence({...ea,expected:{...ea.expected,userId:B}}));
+assert.equal((await admitEvidence(ea)).recorded,true);
+assert.equal((await admitEvidence(eb)).recorded,true);
+await assert.rejects(admitEvidence(ea));
+await assert.rejects(submit(B,sa,ta));await assert.rejects(submit(A,sa,tb));
+const grade=await submit(A,sa,ta,{...answers,"authorization-denial":200});
+assert.equal(grade.correct,5);assert.equal(grade.total,6);
+await assert.rejects(submit(A,sa,ta));
+assert.equal((await read(A,sa)).correct,5);
+await assert.rejects(read(B,sa));
+await assert.rejects(readLearnerAssessment({user:{id:A,is_anonymous:true},sessionId:sa,rpc}));
+assert.equal((await submit(B,sb,tb)).correct,6);
+console.log("PASS real signed evidence to SQL, owner-only scoring, one submission and result read");
+
+assert.equal(stop(A,sa).status,"stopping");
+assert.equal(check(sa,A,ta),false);
+assert.equal(check(sb,B,tb),true);
+await assert.rejects(submit(A,sa,ta));
+assert.equal(request(A).session_id,sa);
+assert.equal(call("ctf_range_worker_report",[owner,fence,sa,"stopped",null]),true);
+assert.equal((await read(A,sa)).correct,5);
+assert.equal(query("SELECT count(*) FROM public.ctf_range_access_grants WHERE session_id="+lit(sa)+" AND revoked_at IS NOT NULL;"),"1");
+const next=request(A);
+assert.equal(next.ok,true);assert.notEqual(next.session_id,sa);
+assert.equal(call("ctf_range_worker_claim",[owner,fence]).reason,"budget_exhausted");
+assert.equal(stop(A,next.session_id).status,"stopped");
+console.log("PASS stop revocation, survivor access, retained grade, restart budget");
+
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+const takeover=call("ctf_range_worker_acquire",[replacement,null]);
+assert.equal(takeover.ok,true);assert.notEqual(takeover.fence_id,fence);
+const inventory=call("ctf_range_worker_inventory",[replacement,takeover.fence_id]);
+assert.equal(inventory.ok,true);assert.deepEqual(inventory.sessions.map(x=>x.id),[sb]);
+assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),false);
+assert.equal(call("ctf_range_worker_report",[replacement,takeover.fence_id,sb,"expired",null]),true);
+assert.equal(check(sb,B,tb),false);assert.equal((await read(B,sb)).correct,6);
+assert.equal(query("SELECT count(*) FROM public.ctf_range_sessions WHERE status IN ('queued','provisioning','running','stopping');"),"0");
+assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_results;"),"2");
+query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false,max_active_sessions=0,max_starts_per_24h=0,max_reserved_minutes_per_24h=0; UPDATE public.ctf_http_assessment_policy SET enabled=false;","postgres");
+assert.equal(request(B).reason,"provider_offline");
+console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
+console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
+  actualEd25519Verification:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));

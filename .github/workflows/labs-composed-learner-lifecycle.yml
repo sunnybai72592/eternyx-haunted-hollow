@@ -1,0 +1,51 @@
+name: LABS composed learner lifecycle rehearsal
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-composed-learner-lifecycle.yml'
+      - 'tests/labs-composed-learner-lifecycle.mjs'
+      - 'infrastructure/cyber-range/provider/http-assessment-evidence.mjs'
+      - 'scripts/sql/labs-http-assessment-candidate.sql'
+      - 'tests/sql/ctf-range-db-bootstrap.sql'
+      - 'supabase/migrations/*ctf*'
+permissions:
+  contents: read
+jobs:
+  composed-learner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - name: Remove checkout authorization
+        run: |
+          set -euo pipefail
+          git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+          rc=0
+          git config --local --get-all http.https://github.com/.extraheader > /dev/null || rc=$?
+          test "$rc" -eq 1
+      - name: Exercise actual composed RPCs and signed evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="eternyx-learner-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          password="$(openssl rand -hex 32)"
+          docker run --detach --rm --network none --name "$name" -e POSTGRES_PASSWORD="$password" postgres:17-alpine
+          unset password
+          stable=false
+          for i in $(seq 1 45); do
+            if docker exec "$name" psql -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              sleep 2
+              if docker exec "$name" psql -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then stable=true; break; fi
+            fi
+            sleep 1
+          done
+          test "$stable" = true
+          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql; do
+            docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          node --test tests/labs-http-assessment-evidence.test.mjs
+          node tests/labs-composed-learner-lifecycle.mjs "$name"
