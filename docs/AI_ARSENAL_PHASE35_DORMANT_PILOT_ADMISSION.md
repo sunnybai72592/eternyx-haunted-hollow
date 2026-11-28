@@ -1,0 +1,9 @@
+# Phase 35 — dormant AI Chat pilot admission and turn reliability
+
+Phase 34 is merged. The staging database still has zero marked test accounts, enabled entitlements, stored messages, credit transactions and request claims.
+
+This change adds server-side admission for the isolated staging Supabase URL. Inference is denied by default unless ETERNYX_AI_CHAT_STAGING_ACTIVATION is explicitly set to APPROVED_STAGING_TEXT_PILOT, and then only the two dedicated confirmed fixture identities with the expected server-managed app_metadata marker may use text chat. Document chat remains denied. Existing authenticated entitlement checks still apply. Non-staging deployments retain their prior admission logic. Verify the hosted runtime SUPABASE_URL matches the intended staging URL before relying on this gate. No activation variable or provider credentials are set by merging.
+
+The browser has a synchronous same-tab submission lock, provider redirects are denied, and known HTTP rejection status is classified without depending on decoding an error response body. A persisted message pair receives distinct ordered timestamps in the existing atomic insert. This does not implement cross-device serialization or recover historical equal-timestamp pairs.
+
+The Phase 34 protected manual GitHub workflow remains the route to create the two staging fixtures and run non-inference acceptance. Configure its protected environment and secrets independently. The connected tools cannot dispatch the workflow or set its protected secrets. Do not send secrets in chat or commit them. No production deployment, entitlement activation, new credit grants, paid resource creation or provider inference is authorized by merging this PR. Redeploy only the approved staging Edge Function bundle with all relative dependencies after CI and review. Keep the activation flag unset; verify dormant admission separately from the later approved synthetic positive inference test. 
