@@ -1,0 +1,54 @@
+name: AI Chat live staging acceptance (no inference)
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Select one operation; inspect Auth after any interrupted creation
+        type: choice
+        options:
+          - check-config
+          - provision-a
+          - provision-b
+          - verify
+        default: check-config
+        required: true
+      approve_staging_write:
+        description: I approve the selected staging-only synthetic account or fixture operation
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: eternyx-ai-chat-staging-live-acceptance
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && (inputs.operation == 'check-config' || inputs.approve_staging_write) }}
+    runs-on: ubuntu-latest
+    environment: ai-chat-staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run selected no-inference operation
+        env:
+          AI_CHAT_OPERATION: ${{ inputs.operation }}
+          AI_CHAT_STAGING_URL: https://mhodwvypfbxafamkrgsk.supabase.co
+          AI_CHAT_STAGING_PUBLIC_KEY: ${{ secrets.AI_CHAT_STAGING_PUBLIC_KEY }}
+          AI_CHAT_STAGING_ADMIN_KEY: ${{ secrets.AI_CHAT_STAGING_ADMIN_KEY }}
+          AI_CHAT_FIXTURE_A_PASSWORD: ${{ secrets.AI_CHAT_FIXTURE_A_PASSWORD }}
+          AI_CHAT_FIXTURE_B_PASSWORD: ${{ secrets.AI_CHAT_FIXTURE_B_PASSWORD }}
+          AI_CHAT_FIXTURE_APPROVAL: PROVISION_TWO_DEDICATED_AI_CHAT_STAGING_ACCOUNTS
+        run: |
+          set -euo pipefail
+          case "$AI_CHAT_OPERATION" in
+            check-config|provision-a|provision-b|verify)
+              node scripts/ai-chat-staging-provision.mjs "--$AI_CHAT_OPERATION"
+              ;;
+            *) exit 1 ;;
+          esac
