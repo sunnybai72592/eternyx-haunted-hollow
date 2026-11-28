@@ -58,3 +58,17 @@ test("UI opts into bounded JSON checks and does not export field values",()=>{
   assert.match(ui,/jsonContract:\{path:jsonPath\.trim\(\),type:jsonType\}/);
   assert.match(ui,/r\.jsonCheck/);
 });
+
+ test("suite cancellation interrupts stalled JSON body and stops subsequent cases", async()=>{
+  const controller=new AbortController();let calls=0,cancelled=false,reading;
+  const started=new Promise(resolve=>{reading=resolve;});
+  const body=new ReadableStream({pull(){reading();return new Promise(()=>{});},cancel(){cancelled=true;}});
+  const pending=runProjectApiSuite([specimen("first"),specimen("second")],{signal:controller.signal,fetcher:async()=>{calls++;return new Response(body,{headers:{"content-type":"application/json"}});}});
+  await started;controller.abort();const rows=await pending;
+  assert.equal(rows.length,1);assert.equal(rows[0].reason,"cancelled");assert.equal(calls,1);assert.equal(cancelled,true);assert.equal(body.locked,false);
+});
+ test("suite deadline interrupts stalled JSON body",async()=>{
+  let cancelled=false;const body=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelled=true;}});
+  const rows=await runProjectApiSuite([specimen("timeout",{maxDurationMs:20})],{fetcher:async()=>new Response(body,{headers:{"content-type":"application/json"}})});
+  assert.equal(rows[0].reason,"timed-out");assert.equal(rows[0].passed,false);assert.equal(cancelled,true);assert.equal(body.locked,false);
+});

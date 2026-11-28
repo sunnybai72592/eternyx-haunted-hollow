@@ -27,9 +27,9 @@ export function evaluateJsonContract(document, input) {
   return contract.type === "exists" || type === contract.type ? "passed" : "type-mismatch";
 }
 
-export async function inspectJsonContract(response, contract) {
+export async function inspectJsonContract(response, contract, signal) {
   const normalized = normalizeJsonContract(contract);
-  const received = await readBoundedApiBody(response, JSON_CONTRACT_MAX_BYTES);
+  const received = await readBoundedApiBody(response, JSON_CONTRACT_MAX_BYTES, signal);
   if (received.truncated) return "body-too-large";
   let parsed;
   try { parsed = JSON.parse(received.text); } catch { return "invalid-json"; }

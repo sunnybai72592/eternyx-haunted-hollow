@@ -216,11 +216,15 @@ export async function runProjectApiSuite(scenarios, options = {}) {
         referrerPolicy: "no-referrer",
         signal: timer.signal,
       });
+      if (timer.signal.aborted || signal?.aborted) {
+        try { void response.body?.cancel().catch(() => {}); } catch { /* already closed */ }
+        throw new DOMException("Request aborted", "AbortError");
+      }
       const contentTypeCheck = checkResponseType(response, scenario.expectedContentType || "any");
       let jsonCheck = scenario.jsonContract ? "not-run" : undefined;
       if (scenario.jsonContract && response.status === scenario.expectedStatus && contentTypeCheck === "passed" &&
           !timer.signal.aborted && !signal?.aborted) {
-        jsonCheck = await inspectJsonContract(response, scenario.jsonContract);
+        jsonCheck = await inspectJsonContract(response, scenario.jsonContract, timer.signal);
       } else {
         try { void response.body?.cancel().catch(() => {}); } catch { /* body may already be closed */ }
       }
