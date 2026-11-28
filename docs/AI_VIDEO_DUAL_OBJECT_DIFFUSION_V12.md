@@ -1,0 +1,10 @@
+# CPU dual-object diffusion V12
+
+V11 passed 66/66 synthetic color, direction, shape-majority and background gradient checks. V12 trains two independently parameterized slot denoisers on the same noisy whole video and averages their predictions before computing joint reconstruction, motion and persistence losses. Both gradients propagate through the joint prediction. A full-noise contrastive objective alternates changing one slot's shape or direction. No separately rendered layers, masks or source clips at inference.
+
+Scope is deliberately smaller than V11's single-object vocabulary: two distinct colors (red/blue), circle/triangle for either object, left/right for either, fixed learned horizontal-gradient scene and upper/lower order. 32 combinations, 28 trained, four entirely withheld; 60 distinct synthetic MP4 files in CI, whole-file holdouts for all 32 conditions. 40 generated samples: every condition once and two extra seeds per unseen condition. Diagnostic proxies measure independent color-channel motion, shape template votes, visibility, area variation and vertical separation. Neither color segmentation nor spatial separation is a general perceptual identity test. Fixed positions may be memorized; occlusion and general interaction remain unsupported.
+
+    python gpu-worker/train_dual_object_diffusion.py train --input ./approved-media --manifest ./manifest.json --output ./model-v12 --updates 420
+    python gpu-worker/train_dual_object_diffusion.py generate --model ./model-v12/model.json --prompt "red circle left and blue triangle right" --output ./generated-v12
+
+Manifest rows contain file, sha256, upper and lower three-token arrays, split, rights_ref. Native 64x48, 32 frames at 16 FPS, two seconds, separate 512x384 playback enlargement. Actual generation from random noise, native and enlarged MP4 frame-count/hash verification. CPU NumPy, bounded checkpoint and decode, no production or paid AI infrastructure, earlier models preserved. All actual V12 training and quality results pending CI.
