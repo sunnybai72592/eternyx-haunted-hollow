@@ -98,6 +98,7 @@ const groqAdapter: AIChatProviderAdapter = {
       response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         signal,
+        redirect: "error",
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
@@ -117,15 +118,9 @@ const groqAdapter: AIChatProviderAdapter = {
       );
     }
 
-    const responseText = await readProviderResponse(response);
-    let data: any = null;
-    try {
-      data = responseText ? JSON.parse(responseText) : null;
-    } catch {
-      data = null;
-    }
-
     if (!response.ok) {
+      // Classify rejection from status before attempting to decode an error body.
+      await response.body?.cancel().catch(() => {});
       console.error("AI provider request failed", {
         provider: "groq",
         status: response.status,
@@ -158,6 +153,14 @@ const groqAdapter: AIChatProviderAdapter = {
         "request_rejected",
         true,
       );
+    }
+
+    const responseText = await readProviderResponse(response);
+    let data: any = null;
+    try {
+      data = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      data = null;
     }
 
     const output = data?.choices?.[0]?.message?.content;
