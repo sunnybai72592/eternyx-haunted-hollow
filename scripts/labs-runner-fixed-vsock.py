@@ -151,7 +151,6 @@ def exchange(path,session,nonce,deadline):
 
 def exercise(work,report,*,name=None,watchdog=None,mission=None,uid=j.UID):
     j.diagnostic_identity(uid)
-    require(watchdog is None or uid==j.UID,"watchdog uses fixed default identity")
     name=name or "ef-"+uuid.uuid4().hex[:20]
     cg=j.CGROOT/name
     net=pathlib.Path("/run/netns")/name

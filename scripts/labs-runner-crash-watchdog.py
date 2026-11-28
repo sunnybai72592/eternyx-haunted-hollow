@@ -38,7 +38,7 @@ def show(unit,prop):
     return command("/usr/bin/systemctl","show",unit,"-p",prop,"--value").stdout.strip()
 
 def arm_command(name,dev,ino,work,seconds=SECONDS):
-    require(type(seconds) is int and seconds in (75,900),"unsupported diagnostic deadline")
+    require(type(seconds) is int and seconds in (75,120,180,900),"unsupported diagnostic deadline")
     unit=unit_name(name)
     return ["/usr/bin/systemd-run","--quiet","--unit="+unit,
             "--on-active="+str(seconds)+"s","--timer-property=AccuracySec=1s",
@@ -82,7 +82,7 @@ class CrashHook:
         os.kill(os.getpid(),signal.SIGKILL)
 
 def verify_receipt(armed,proof,receipt,name,identity,observed,seconds=SECONDS):
-    require(type(seconds) is int and seconds in (75,900),"unsupported diagnostic deadline")
+    require(type(seconds) is int and seconds in (75,120,180,900),"unsupported diagnostic deadline")
     require(armed["seconds"]==seconds and
             armed["armedMonotonicNs"]<=armed["confirmedMonotonicNs"]<=proof["crashMonotonicNs"]<=observed,
             "invalid controller chronology")
@@ -113,7 +113,7 @@ def stop_units(unit):
         require(show(name,"ActiveState")=="inactive","watchdog unit still active")
 
 def exercise(work,report,seconds=SECONDS):
-    require(type(seconds) is int and seconds in (75,900),"unsupported diagnostic deadline")
+    require(type(seconds) is int and seconds in (75,120,180,900),"unsupported diagnostic deadline")
     name="ef-"+uuid.uuid4().hex[:20]
     cg=j.CGROOT/name
     net=pathlib.Path("/run/netns")/name
