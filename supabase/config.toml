@@ -424,3 +424,8 @@ verify_jwt = false
 # Server-mediated evidence; handler independently verifies the user JWT.
 [functions.security-evidence-gateway]
 verify_jwt = true
+
+# Dormant learner assessment. Gateway JWT and handler getUser verification.
+# No deployment or grading policy activation is authorized by this source.
+[functions.ctf-range-assessment]
+verify_jwt = true
