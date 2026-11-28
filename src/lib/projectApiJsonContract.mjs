@@ -1,7 +1,7 @@
 import { readBoundedApiBody } from "./apiWorkbenchTransport.mjs";
 
 export const JSON_CONTRACT_MAX_BYTES = 65_536;
-export const JSON_CONTRACT_TYPES = Object.freeze(["exists","string","number","boolean","object","array","null"]);
+export const JSON_CONTRACT_TYPES = Object.freeze(["exists","string","number","boolean","object","array","null","integer","non-empty-string","non-empty-array","non-empty-object","true","false"]);
 const forbidden = new Set(["__proto__","prototype","constructor"]);
 
 export function normalizeJsonContract(value) {
@@ -24,7 +24,17 @@ export function evaluateJsonContract(document, input) {
     node = node[part];
   }
   const type = node === null ? "null" : Array.isArray(node) ? "array" : typeof node;
-  return contract.type === "exists" || type === contract.type ? "passed" : "type-mismatch";
+  const semantic = {
+    integer: () => Number.isSafeInteger(node),
+    "non-empty-string": () => typeof node === "string" && node.trim().length > 0,
+    "non-empty-array": () => Array.isArray(node) && node.length > 0,
+    "non-empty-object": () => type === "object" && Object.keys(node).length > 0,
+    true: () => node === true,
+    false: () => node === false,
+  };
+  const matches = Object.hasOwn(semantic,contract.type) ? semantic[contract.type]() :
+    contract.type === "exists" || (type === contract.type && (type !== "number" || Number.isFinite(node)));
+  return matches ? "passed" : "type-mismatch";
 }
 
 export async function inspectJsonContract(response, contract, signal) {

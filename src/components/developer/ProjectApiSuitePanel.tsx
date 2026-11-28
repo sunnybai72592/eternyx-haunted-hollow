@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PROJECT_STORAGE_KEY, normalizeSavedDeveloperProjects } from "@/lib/developerProjectLab.mjs";
+import { JSON_CONTRACT_TYPES } from "@/lib/projectApiJsonContract.mjs";
 import { resolveApiEnvironmentSuite } from "@/lib/projectApiEnvironment.mjs";
 import { API_RUN_HISTORY_KEY, readApiRunHistory, startApiRun, checkpointApiRun, upsertApiRun, summarizeApiRun, summarizeApiRunTrends, exportApiRunHistory } from "@/lib/projectApiRunHistory.mjs";
 import { API_BASELINE_KEY, readApiBaselines, storeApiBaseline, fingerprintApiSuite, createApiBaseline, compareApiBaselines, exportApiRegression } from "@/lib/projectApiRegression.mjs";
@@ -332,11 +333,11 @@ export default function ProjectApiSuitePanel({ initialProjectId = "", draft }: {
         {expectedContentType === "json" && <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2"><Label htmlFor="api-scenario-json-path">Optional JSON field path</Label>
             <Input id="api-scenario-json-path" value={jsonPath} maxLength={120} disabled={running} onChange={e => setJsonPath(e.target.value)} placeholder="data.0.id" className="border-slate-700 bg-slate-950 text-white"/></div>
-          <div className="space-y-2"><Label htmlFor="api-scenario-json-type">Expected field type</Label>
+          <div className="space-y-2"><Label htmlFor="api-scenario-json-type">Expected field condition</Label>
             <select id="api-scenario-json-type" value={jsonType} disabled={running} onChange={e => setJsonType(e.target.value)} className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-white">
-              {["exists","string","number","boolean","object","array","null"].map(type => <option key={type} value={type}>{type}</option>)}
+              {JSON_CONTRACT_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
             </select></div>
-          <p className="text-xs text-slate-400 sm:col-span-2">GET only. Checks own JSON fields within 64 KiB. Field values and body content are never retained or exported. Do not put secrets in paths.</p>
+          <p className="text-xs text-slate-400 sm:col-span-2">GET only. Checks own JSON fields within 64 KiB, including safe integers, non-empty values and boolean conditions. Field values and body content are never retained or exported. Do not put secrets in paths.</p>
         </div>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" disabled={running || (!editing && savedScenarios.length >= MAX_PROJECT_SCENARIOS) || (!!jsonPath.trim() && (editing?editMethod:draft.method) !== "GET")} onClick={add}>

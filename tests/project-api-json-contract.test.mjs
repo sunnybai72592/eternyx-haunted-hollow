@@ -9,7 +9,7 @@ test("strict field paths allow array indexes and own fields only, including null
   for(const path of ["__proto__.x","data.constructor","data.prototype","data..id","data.01.id",Array(13).fill("x").join(".")]){
     assert.throws(()=>normalizeJsonContract({path,type:"exists"}),/safe dotted/);
   }
-  assert.throws(()=>normalizeJsonContract({path:"x",type:"integer"}),/Unsupported/);
+  assert.throws(()=>normalizeJsonContract({path:"x",type:"unsupported"}),/Unsupported/);
   assert.throws(()=>normalizeJsonContract({path:"x",type:"exists",equals:"SECRET"}),/Invalid/);
   assert.equal(evaluateJsonContract({data:[{id:0}]},{path:"data.0.id",type:"number"}),"passed");
   assert.equal(evaluateJsonContract({data:null},{path:"data",type:"null"}),"passed");
@@ -71,4 +71,20 @@ test("UI opts into bounded JSON checks and does not export field values",()=>{
   let cancelled=false;const body=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelled=true;}});
   const rows=await runProjectApiSuite([specimen("timeout",{maxDurationMs:20})],{fetcher:async()=>new Response(body,{headers:{"content-type":"application/json"}})});
   assert.equal(rows[0].reason,"timed-out");assert.equal(rows[0].passed,false);assert.equal(cancelled,true);assert.equal(body.locked,false);
+});
+
+test("semantic contracts distinguish meaningful values without storing expected literals",()=>{
+  for(const [type,good,bad] of [["integer",42,1.5],["integer",0,Number.MAX_SAFE_INTEGER+1],["non-empty-string","ok","  "],["non-empty-array",[0],[]],["non-empty-object",{ok:false},{}],["true",true,1],["false",false,0],["number",1,Infinity]]){
+    assert.equal(evaluateJsonContract({x:good},{path:"x",type}),"passed");
+    assert.equal(evaluateJsonContract({x:bad},{path:"x",type}),"type-mismatch");
+    assert.equal(evaluateJsonContract({}, {path:"x",type}),"missing");
+  }
+});
+test("semantic assertions round trip and run against actual JSON responses without retaining values",async()=>{
+  const scenario=specimen("semantic",{jsonContract:{path:"ready",type:"true"}});
+  const saved=exportProjectApiSuite([scenario],"project-1");
+  assert.equal(importProjectApiSuite(saved,"project-1",()=>"new")[0].jsonContract.type,"true");
+  const rows=await runProjectApiSuite([scenario],{fetcher:async()=>jsonResponse('{"ready":true,"private":"DO_NOT_RETAIN"}')});
+  assert.equal(rows[0].passed,true);
+  assert.ok(!exportProjectApiReport(rows).includes("DO_NOT_RETAIN"));
 });
