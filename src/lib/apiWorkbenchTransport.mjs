@@ -5,9 +5,13 @@ export const API_REQUEST_TIMEOUT_MS = 30_000;
 
 // This transport is browser-direct and never follows redirects. Neither
 // cookies nor referrer URLs are sent. Caller-supplied headers are explicit.
-export async function readBoundedApiBody(response, limit = API_MAX_RESPONSE_BYTES) {
+export async function readBoundedApiBody(response, limit = API_MAX_RESPONSE_BYTES, signal) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > API_MAX_RESPONSE_BYTES) {
     throw new Error("Invalid response byte limit.");
+  }
+  if (signal?.aborted) {
+    try { void response.body?.cancel().catch(() => {}); } catch { /* already closed */ }
+    throw new DOMException("Request aborted", "AbortError");
   }
   if (!response.body) return { text:"", truncated:false };
   const reader = response.body.getReader();
@@ -15,9 +19,13 @@ export async function readBoundedApiBody(response, limit = API_MAX_RESPONSE_BYTE
   let bytes = 0;
   let text = "";
   let truncated = false;
+  const abort = () => { try { void reader.cancel().catch(() => {}); } catch { /* already closed */ } };
+  signal?.addEventListener("abort", abort, { once: true });
   try {
+    if (signal?.aborted) abort();
     while (true) {
       const { done, value } = await reader.read();
+      if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
       if (done) break;
       const remaining = limit - bytes;
       if (value.byteLength > remaining) {
@@ -33,6 +41,7 @@ export async function readBoundedApiBody(response, limit = API_MAX_RESPONSE_BYTE
     text += decoder.decode();
     return { text, truncated };
   } finally {
+    signal?.removeEventListener("abort", abort);
     reader.releaseLock();
   }
 }
@@ -59,7 +68,7 @@ export async function executeApiWorkbenchRequest(request, options = {}) {
     throw new DOMException("Request aborted", "AbortError");
   }
   const headerDurationMs = Math.max(0, Math.round(now() - started));
-  const received = await readBoundedApiBody(response);
+  const received = await readBoundedApiBody(response, API_MAX_RESPONSE_BYTES, signal);
   if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
   const raw = received.text;
   const formatted = received.truncated ? raw : formatApiResponseBody(raw, response.headers.get("content-type") || "");
