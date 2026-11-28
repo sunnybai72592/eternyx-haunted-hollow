@@ -43,3 +43,16 @@ test("formats JSON responses but leaves non-JSON and malformed bodies unchanged"
   assert.equal(formatApiResponseBody("<ok/>", "text/xml"), "<ok/>");
   assert.equal(formatApiResponseBody("{broken", "application/json"), "{broken");
 });
+
+ test("rejects silently stripped browser headers and forbidden methods",()=>{
+  for(const name of ["Cookie","Host","Origin","Content-Length","Sec-Fetch-Site","Proxy-Authorization","User-Agent"]){assert.throws(()=>parseRequestHeaders(name+": value"),/controlled or restricted/);}
+  assert.throws(()=>parseRequestHeaders("X-HTTP-Method-Override: GET, TRACE"),/forbidden method override/);
+  for(const method of ["CONNECT","TRACE","TRACK"]) assert.throws(()=>validateApiRequest({url:"https://example.com",method}),/forbidden/);
+  assert.deepEqual(parseRequestHeaders("Authorization: Bearer test"),[["Authorization","Bearer test"]]);
+});
+ test("URL fragments are omitted, whitespace bodies rejected and curl globbing disabled",()=>{
+  assert.equal(validateApiRequest({url:"https://example.com/a#secret"}).url,"https://example.com/a");
+  assert.throws(()=>validateApiRequest({url:"https://example.com",body:" "}),/cannot include a body/);
+  const cmd=buildCurlCommand({url:"https://example.com/?q=[1-3]#secret"});
+  assert.match(cmd,/--globoff --url /);assert.ok(!cmd.includes("#secret"));
+});
