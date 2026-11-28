@@ -1,20 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {AI_CHAT_STAGING_URL,stagingPilotDenial,orderedTurnTimestamps} from "../supabase/functions/_shared/ai-chat-staging-pilot.mjs";
+import {AI_CHAT_STAGING_URL,ONE_SHOT_ACTIVATION,pilotPrompt,stagingPilotDenial,orderedTurnTimestamps} from "../supabase/functions/_shared/ai-chat-staging-pilot.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const user={email:"ai-chat-staging-a@example.com",app_metadata:{eternyx_fixture:"phase33-ai-chat-fixture"}};
-const approved={projectUrl:AI_CHAT_STAGING_URL,activation:"APPROVED_STAGING_TEXT_PILOT",user,documentId:null};
-test("staging defaults dormant even for marked accounts",()=>{
- for(const activation of [undefined,"","true","approved_staging_text_pilot"])assert.equal(stagingPilotDenial({...approved,activation}).code,"AI_CHAT_STAGING_DORMANT");
+const uid="11111111-1111-4111-8111-111111111111",rid="22222222-2222-4222-8222-222222222222",now=Date.parse("2026-11-28T12:00:00Z");
+const user={id:uid,email:"ai-chat-staging-a@example.com",app_metadata:{eternyx_fixture:"phase33-ai-chat-fixture"}};
+const approved={projectUrl:AI_CHAT_STAGING_URL,activation:ONE_SHOT_ACTIVATION,user,documentId:null,sessionId:null,requestId:rid,message:pilotPrompt(rid),approvedRequestId:rid,approvedUserId:uid,expiresAt:"2026-11-28T12:10:00Z",now};
+test("staging defaults dormant and rejects legacy broad activation",()=>{
+ for(const activation of [undefined,"","true","APPROVED_STAGING_TEXT_PILOT"])assert.equal(stagingPilotDenial({...approved,activation}).code,"AI_CHAT_STAGING_DORMANT");
 });
-test("explicit activation permits only marked, nonanonymous dedicated accounts and text",()=>{
+test("expiry must be valid, future and within fifteen minutes",()=>{
+ for(const expiresAt of [undefined,"yesterday","2026-11-28T12:00:00Z","2026-11-28T12:15:01Z"])assert.equal(stagingPilotDenial({...approved,expiresAt}).code,"AI_CHAT_STAGING_DORMANT");
+ assert.equal(stagingPilotDenial({...approved,approvedRequestId:undefined}).code,"AI_CHAT_STAGING_DORMANT");
+ assert.equal(stagingPilotDenial({...approved,approvedUserId:"invalid"}).code,"AI_CHAT_STAGING_DORMANT");
+});
+test("only exact account A with authoritative marker and exact request/prompt may enter",()=>{
  assert.equal(stagingPilotDenial(approved),null);
- assert.equal(stagingPilotDenial({...approved,user:{...user,email:"ai-chat-staging-b@example.com"}}),null);
- for(const u of [{...user,email:"ordinary@example.com"},{...user,app_metadata:{},user_metadata:user.app_metadata},{...user,is_anonymous:true},null]){
+ for(const u of [{...user,email:"ai-chat-staging-b@example.com"},{...user,id:rid},{...user,app_metadata:{},user_metadata:user.app_metadata},{...user,is_anonymous:true},null]){
   assert.equal(stagingPilotDenial({...approved,user:u}).code,"AI_CHAT_STAGING_FIXTURE_REQUIRED");
  }
  assert.equal(stagingPilotDenial({...approved,documentId:"fixture-doc"}).code,"AI_CHAT_STAGING_TEXT_ONLY");
+ for(const change of [{sessionId:rid},{requestId:uid},{message:"different prompt"}])assert.equal(stagingPilotDenial({...approved,...change}).code,"AI_CHAT_STAGING_REQUEST_NOT_APPROVED");
 });
 test("non-staging deployments retain existing admission",()=>{
  assert.equal(stagingPilotDenial({...approved,projectUrl:"https://other.example.com",activation:undefined}),null);
