@@ -72,6 +72,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const [initialPrompt] = useState(() => readDnsExplanation(token, userId));
   const [inputValue, setInputValue] = useState(initialPrompt);
   const [isLoading, setIsLoading] = useState(false);
+  const sendInFlight = useRef(false);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -275,10 +276,11 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   };
 
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || !userId || isLoading || loadingHistory || historyFailed || (textOnlyPilot && selectedDocument)) return;
+    if (!inputValue.trim() || !userId || sendInFlight.current || isLoading || loadingHistory || historyFailed || (textOnlyPilot && selectedDocument)) return;
 
     if (useAuthStore.getState().user?.id !== userId) return;
     if (!window.confirm('Send this message and relevant saved conversation or document context to the configured external AI provider? AI Chat may consume credits and saves messages in your account. Continue?')) return;
+    sendInFlight.current = true;
     historyVersion.current++;
     setSendError('');
     const userMessage = inputValue;
@@ -362,6 +364,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
       setMessages((current) => current.filter((item) => item.id !== pendingMessageId));
       setSendError((error as Error).message);
     } finally {
+      sendInFlight.current = false;
       setIsLoading(false);
     }
   };
