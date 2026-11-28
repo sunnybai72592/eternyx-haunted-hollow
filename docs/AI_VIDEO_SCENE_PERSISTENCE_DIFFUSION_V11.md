@@ -1,0 +1,10 @@
+# CPU scene persistence diffusion V11
+
+V10 passed 81/81 synthetic dominant-color and direction sign tests, 69/81 shape majority votes (circle 27, square 27, triangle 15). V11 adds a fourth factor: learned background gradients, horizontal or vertical. Scene-conditioned RGB parameters are shared across time at 12x16 spatial cells; the network learns residual detail from footage. Chroma-weighted reconstruction emphasizes colored foreground (useful for the neutral-background fixtures, not general segmentation). A stable-target lag-eight error term encourages consistent reconstruction at positions with little target change, not identity tracking or a guarantee of persistence. Finite differences verify the added loss. Retains V10 contrastive shape objective and native 64x48, 32 frames at 16 FPS.
+
+102–120 approved local MP4s, 48 train quadruples and 54 separate holdouts; six entire combinations withheld. Every three-factor projection must occur in train. Manifest adds scene to V10 fields. Fixed-noise evaluation uses steps 6 and 12; results not directly comparable to V10's four-step evaluation. 66 generated samples, all 54 conditions once plus two more seeds for six unseen conditions. Diagnostics include scene gradient, color, direction, shape-template vote, visible-frame fraction and area variation. These proxies do not establish general object identity or natural scene fidelity.
+
+    python gpu-worker/train_scene_persistence_diffusion.py train --input ./approved-media --manifest ./dataset.json --output ./model-v11 --updates 480
+    python gpu-worker/train_scene_persistence_diffusion.py generate --model ./model-v11/model.json --prompt "a blue triangle moving up on vertical" --seed 5 --output ./generated-v11
+
+Inference starts from noise and learned tensors, no procedural backgrounds or source media. Separate native 64x48 and enlarged 512x384 MP4s. CPU only; no external AI API, GPU, paid infrastructure or production changes. No claims of improvement until actual CI. V1–V10 preserved.
