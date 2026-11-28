@@ -75,3 +75,26 @@ test("browser HTML matchers serialize flags separately for JavaScript regex comp
   assert.ok(!pattern.test("<htmlish>"));
   assert.ok(!pattern.test("(Empty response body)"));
 });
+
+ test("abort cancels a stalled response body even when transport ignores signal", async () => {
+  const controller = new AbortController();
+  let cancelled = false;
+  let reading;
+  const started = new Promise(resolve => { reading = resolve; });
+  const body = new ReadableStream({pull(){ reading(); return new Promise(() => {}); }, cancel(){ cancelled = true; }});
+  const response = new Response(body);
+  const pending = executeApiWorkbenchRequest(request,{signal:controller.signal,fetcher:async()=>response});
+  const rejected = assert.rejects(pending,{name:"AbortError"});
+  await started;
+  controller.abort();
+  await rejected;
+  assert.equal(cancelled,true);
+  assert.equal(body.locked,false);
+});
+ test("pre-aborted bounded read cancels without acquiring a lock", async()=>{
+  const controller=new AbortController();controller.abort();
+  let cancelled=false;
+  const body=new ReadableStream({cancel(){cancelled=true;}});
+  await assert.rejects(readBoundedApiBody(new Response(body),10,controller.signal),{name:"AbortError"});
+  assert.equal(cancelled,true);assert.equal(body.locked,false);
+});
