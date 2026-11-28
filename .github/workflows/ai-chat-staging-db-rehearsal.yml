@@ -1,0 +1,50 @@
+name: AI Chat staging database rehearsal
+on:
+  pull_request:
+    paths:
+      - 'supabase/review/ai-chat-staging-empty-schema.sql'
+      - 'supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql'
+      - 'supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql'
+      - 'supabase/migrations/20261114020000_secure_credit_snapshot.sql'
+      - 'supabase/migrations/20261114030000_idempotent_zero_cost_tool_requests.sql'
+      - 'tests/sql/ai-chat-staging-rehearsal-*.sql'
+      - '.github/workflows/ai-chat-staging-db-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: ai_rehearsal
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_rehearsal"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay actual candidate and source-defined billing migrations
+        run: |
+          set -euo pipefail
+          container="${{ job.services.postgres.id }}"
+          replay() {
+            docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d ai_rehearsal < "$1"
+          }
+          replay tests/sql/ai-chat-staging-rehearsal-fixtures.sql
+          replay supabase/review/ai-chat-staging-empty-schema.sql
+          replay supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql
+          replay supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql
+          replay supabase/migrations/20261114020000_secure_credit_snapshot.sql
+          replay supabase/migrations/20261114030000_idempotent_zero_cost_tool_requests.sql
+          replay tests/sql/ai-chat-staging-rehearsal-assertions.sql
+          # An existing schema must not be replaced by the empty-schema candidate.
+          if replay supabase/review/ai-chat-staging-empty-schema.sql; then
+            echo "ERROR: empty-schema guard did not reject an existing schema"
+            exit 1
+          fi
+          echo "PASS existing-schema rejection"
