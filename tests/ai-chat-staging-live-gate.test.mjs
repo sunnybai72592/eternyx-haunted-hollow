@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {stagingBuildEnv,STAGING_URL,STAGING_REF} from "../scripts/build-cloudflare-staging.mjs";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+test("guarded staging build cannot enable document upload pilot",()=>{
+ const env=stagingBuildEnv({VITE_SUPABASE_PROJECT_ID:STAGING_REF,VITE_SUPABASE_URL:STAGING_URL,VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_fixture",VITE_AI_CHAT_TEXT_ONLY_PILOT:"false"});
+ assert.equal(env.VITE_AI_CHAT_TEXT_ONLY_PILOT,"true");
+ const ui=read("src/pages/EternyxAI.tsx");
+ assert.match(ui,/if \(textOnlyPilot \|\| !file \|\| !userId\) return/);
+ assert.match(ui,/if \(textOnlyPilot\) return;\s*try/);
+ assert.match(ui,/if \(!textOnlyPilot\) void loadDocuments/);
+ assert.match(ui,/if \(textOnlyPilot && session\.document_id\) return/);
+ assert.match(ui,/value="documents" disabled=\{textOnlyPilot\}/);
+ assert.match(ui,/historyFailed \|\| \(textOnlyPilot && selectedDocument\)/);
+});
+test("live workflow is manual, protected, main-only and explicit-write-approved",()=>{
+ const yaml=read(".github/workflows/ai-chat-staging-live-acceptance.yml");
+ assert.match(yaml,/workflow_dispatch:/);
+ assert.doesNotMatch(yaml,/pull_request(?:_target)?:|^\s+push:/m);
+ assert.ok(yaml.includes("github.ref == 'refs/heads/main'"));
+ assert.ok(yaml.includes("github.run_attempt == '1'"));
+ assert.ok(yaml.includes("inputs.operation == 'check-config' || inputs.approve_staging_write"));
+ assert.match(yaml,/environment: ai-chat-staging/);
+ assert.match(yaml,/persist-credentials: false/);
+ assert.match(yaml,/cancel-in-progress: false/);
+ assert.match(yaml,/check-config\|provision-a\|provision-b\|verify/);
+ assert.ok(!yaml.includes("--run-one"));
+ assert.match(yaml,/AI_CHAT_STAGING_ADMIN_KEY: \$\{\{ secrets\.AI_CHAT_STAGING_ADMIN_KEY \}\}/);
+ assert.ok(yaml.includes(STAGING_URL));
+});

@@ -66,6 +66,7 @@ const EternixAI: React.FC = () => {
 };
 
 const ChatWorkspace = ({ userId }: { userId: string }) => {
+  const textOnlyPilot = import.meta.env.VITE_AI_CHAT_TEXT_ONLY_PILOT === 'true';
   const [messages, setMessages] = useState<Message[]>([]);
   const token = useLocation().state?.dnsExplanation;
   const [initialPrompt] = useState(() => readDnsExplanation(token, userId));
@@ -81,7 +82,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const listVersion = useRef(0);
   const filterField = useRef<HTMLInputElement>(null);
   const activeTitle = sessions.find(session => session.id === currentSessionId)?.title || 'Chat';
-  const visibleSessions = sessions.filter(session => (session.title || 'Untitled chat').toLowerCase().includes(chatFilter.trim().toLowerCase()));
+  const visibleSessions = sessions.filter(session => (!textOnlyPilot || !session.document_id) && (session.title || 'Untitled chat').toLowerCase().includes(chatFilter.trim().toLowerCase()));
   const historyVersion = useRef(0);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyFailed, setHistoryFailed] = useState(false);
@@ -89,13 +90,13 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void loadDocuments(userId);
+    if (!textOnlyPilot) void loadDocuments(userId);
     const remembered = initialPrompt ? null : readActiveConversation(userId);
     const version = historyVersion.current;
     void loadSessions(userId).then(rows => {
       if (!rows || !remembered || historyVersion.current !== version) return;
       const saved = rows.find(session => session.id === remembered);
-      if (saved) openConversation(saved);
+      if (saved && (!textOnlyPilot || !saved.document_id)) openConversation(saved);
       else rememberConversation(userId, null);
     });
     return () => { historyVersion.current++; };
@@ -141,6 +142,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   };
 
   function openConversation(session: ConversationSession) {
+    if (textOnlyPilot && session.document_id) return;
     rememberConversation(userId, session.id);
     setCurrentSessionId(session.id);
     setSelectedDocument(session.document_id ?? null);
@@ -178,7 +180,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.currentTarget.value = '';
-    if (!file || !userId) return;
+    if (textOnlyPilot || !file || !userId) return;
 
     // Determine file type
     const isPDF = file.type === 'application/pdf';
@@ -273,7 +275,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   };
 
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || !userId || isLoading || loadingHistory || historyFailed) return;
+    if (!inputValue.trim() || !userId || isLoading || loadingHistory || historyFailed || (textOnlyPilot && selectedDocument)) return;
 
     if (useAuthStore.getState().user?.id !== userId) return;
     if (!window.confirm('Send this message and relevant saved conversation or document context to the configured external AI provider? AI Chat may consume credits and saves messages in your account. Continue?')) return;
@@ -393,6 +395,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   }
 
   const handleDeleteDocument = async (docId: string) => {
+    if (textOnlyPilot) return;
     try {
       const { error } = await supabase.from('ai_documents').delete().eq('id', docId);
       if (error) throw error;
@@ -425,7 +428,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
             <Tabs defaultValue="sessions" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="sessions">Chats</TabsTrigger>
-                <TabsTrigger value="documents">Docs</TabsTrigger>
+                <TabsTrigger value="documents" disabled={textOnlyPilot}>Docs</TabsTrigger>
               </TabsList>
 
               {/* Sessions Tab */}
@@ -590,7 +593,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
                       <div className="text-center py-12 text-muted-foreground">
                         <MessageCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
                         <p>Start a conversation with Eternyx AI</p>
-                        <p className="text-sm mt-2">Upload a document or ask any question</p>
+                        <p className="text-sm mt-2">{textOnlyPilot ? "Staging text-chat pilot. Document uploads are unavailable until separately verified." : "Upload a document or ask any question"}</p>
                       </div>
                     )}
 

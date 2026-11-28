@@ -16,7 +16,7 @@ export function stagingBuildEnv(env) {
     throw new Error("Use the staging project's modern publishable browser key, never an anon/service-role/secret key.");
   return {...env,VITE_SUPABASE_PROJECT_ID:STAGING_REF,VITE_SUPABASE_URL:STAGING_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:key,VITE_OPENAI_API_KEY:"",VITE_DISABLE_VISITOR_PRESENCE:"true",
-    VITE_ENABLE_POLAR_SANDBOX_CHECKOUT:"false",VITE_ENABLE_STRIPE_TEST_CHECKOUT:"false"};
+    VITE_ENABLE_POLAR_SANDBOX_CHECKOUT:"false",VITE_ENABLE_STRIPE_TEST_CHECKOUT:"false",VITE_AI_CHAT_TEXT_ONLY_PILOT:"true"};
 }
 
 export function verifyStagingAssets(directory) {
