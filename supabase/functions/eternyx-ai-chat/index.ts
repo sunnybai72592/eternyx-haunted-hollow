@@ -153,6 +153,12 @@ serve(async (req) => {
     activation: Deno.env.get("ETERNYX_AI_CHAT_STAGING_ACTIVATION"),
     user,
     documentId,
+    sessionId,
+    requestId: body.requestId,
+    message,
+    approvedRequestId: Deno.env.get("ETERNYX_AI_CHAT_STAGING_REQUEST_ID"),
+    approvedUserId: Deno.env.get("ETERNYX_AI_CHAT_STAGING_USER_ID"),
+    expiresAt: Deno.env.get("ETERNYX_AI_CHAT_STAGING_EXPIRES_AT"),
   });
   if (denial) return reply({ error: denial.error, code: denial.code }, denial.status);
 
