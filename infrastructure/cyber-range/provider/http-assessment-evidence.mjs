@@ -101,3 +101,16 @@ export async function submitLearnerAssessment({user,body,rpc}){
     Number.isFinite(Date.parse(data.submittedAt)));
   return Object.freeze({sessionId:data.sessionId,correct:data.correct,total:6,submittedAt:data.submittedAt});
 }
+
+/** Owner-bound read of a previously stored result. Caller still must supply
+ * a verified non-anonymous Auth user; no endpoint is installed. */
+export async function readLearnerAssessment({user,sessionId,rpc}){
+  require(user&&user.is_anonymous===false&&matches(UUID,user.id)&&matches(UUID,sessionId)&&typeof rpc==="function");
+  const reply=await rpc("ctf_http_read_assessment",{p_user:user.id,p_session:sessionId});
+  const data=reply?.data;
+  require(reply?.error==null&&exact(data,["ok","sessionId","correct","total","submittedAt"])&&
+    data.ok===true&&data.sessionId===sessionId&&Number.isInteger(data.correct)&&
+    data.correct>=0&&data.correct<=6&&data.total===6&&typeof data.submittedAt==="string"&&
+    Number.isFinite(Date.parse(data.submittedAt)));
+  return Object.freeze({sessionId:data.sessionId,correct:data.correct,total:6,submittedAt:data.submittedAt});
+}
