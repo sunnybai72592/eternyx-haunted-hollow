@@ -337,9 +337,11 @@ def chat(page):
     page.goto(ORIGIN + "/eternyx-ai")
     draft = page.get_by_role("textbox", name="Message to Eternyx AI")
     draft.fill(prompt)
+    page.once("dialog", lambda dialog: dialog.accept())
     draft.press("Enter")
     expect(page.get_by_text("Your account has insufficient chat credits.", exact=False)).to_be_visible()
     expect(draft).to_have_value(prompt)
+    page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Send message").click()
     expect(page.get_by_text(answer, exact=True)).to_be_visible()
     page.reload()
@@ -623,6 +625,7 @@ def domain_check(page):
     assert not submitted
     prompt = draft.input_value() + " Explain nameservers first."
     draft.fill(prompt)
+    page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Send message").click()
     expect(page.get_by_text("These counts describe the lookup.", exact=True)).to_be_visible()
     assert submitted == [prompt]
