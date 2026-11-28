@@ -37,12 +37,30 @@ jobs:
           set -euo pipefail
           name="eternyx-http-assessment-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-          docker run --detach --rm --network none --name "$name" -e POSTGRES_PASSWORD=local_ci_only postgres:17-alpine
-          for i in $(seq 1 40); do
-            if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+          password="$(openssl rand -hex 32)"
+          docker run --detach --rm --network none --name "$name" -e POSTGRES_PASSWORD="$password" postgres:17-alpine
+          unset password
+          # initdb starts a temporary Unix-socket-only server, then shuts it down.
+          # Wait for the final TCP listener inside the networkless container and
+          # require two successful real SQL probes before applying migrations.
+          stable=false
+          for i in $(seq 1 45); do
+            if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1 &&
+               docker exec "$name" psql -X -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              sleep 2
+              if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1 &&
+                 docker exec "$name" psql -X -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+                stable=true
+                break
+              fi
+            fi
             sleep 1
           done
-          docker exec "$name" pg_isready -U postgres
+          if [ "$stable" != true ]; then
+            echo "PostgreSQL did not reach stable final-server readiness" >&2
+            docker logs --tail 80 "$name" >&2 || true
+            exit 1
+          fi
           for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql tests/sql/labs-http-assessment-candidate-smoke.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
