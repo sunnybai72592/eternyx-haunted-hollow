@@ -1,0 +1,32 @@
+name: LABS protected learner assessment API contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-protected-assessment-api.yml'
+      - 'supabase/functions/ctf-range-assessment/**'
+      - 'supabase/functions/_shared/ctf-http-assessment-contract.mjs'
+      - 'supabase/functions/_shared/ctf-range-dormant-rollout.mjs'
+      - 'supabase/functions/_shared/ctf-range-access-contract.mjs'
+      - 'supabase/functions/_shared/user-auth.ts'
+      - 'supabase/config.toml'
+      - 'tests/labs-http-assessment-api.test.mjs'
+permissions:
+  contents: read
+jobs:
+  api-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - name: Remove checkout authorization
+        run: |
+          set -euo pipefail
+          git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+          rc=0
+          git config --local --get-all http.https://github.com/.extraheader > /dev/null || rc=$?
+          test "$rc" -eq 1
+      - name: Verify dormant HTTP and authenticated core contracts
+        run: node --test tests/labs-http-assessment-api.test.mjs
