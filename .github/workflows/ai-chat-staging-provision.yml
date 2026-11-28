@@ -6,6 +6,10 @@ on:
       - 'scripts/ai-chat-staging-acceptance.mjs'
       - 'tests/ai-chat-staging-provision.test.mjs'
       - '.github/workflows/ai-chat-staging-provision.yml'
+      - '.github/workflows/ai-chat-staging-live-acceptance.yml'
+      - 'tests/ai-chat-staging-live-gate.test.mjs'
+      - 'scripts/build-cloudflare-staging.mjs'
+      - 'src/pages/EternyxAI.tsx'
 permissions:
   contents: read
 jobs:
@@ -17,4 +21,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/ai-chat-staging-provision.test.mjs tests/ai-chat-staging-acceptance.test.mjs
+      - run: node --test tests/ai-chat-staging-provision.test.mjs tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-staging-live-gate.test.mjs tests/cloudflare-staging-deploy.test.mjs
