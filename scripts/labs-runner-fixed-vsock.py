@@ -149,7 +149,9 @@ def exchange(path,session,nonce,deadline):
         sock.sendall(request)
         return verify_response(read_line(sock,end),session,nonce)
 
-def exercise(work,report,*,name=None,watchdog=None,mission=None):
+def exercise(work,report,*,name=None,watchdog=None,mission=None,uid=j.UID):
+    j.diagnostic_identity(uid)
+    require(watchdog is None or uid==j.UID,"watchdog uses fixed default identity")
     name=name or "ef-"+uuid.uuid4().hex[:20]
     cg=j.CGROOT/name
     net=pathlib.Path("/run/netns")/name
@@ -182,7 +184,7 @@ def exercise(work,report,*,name=None,watchdog=None,mission=None):
         if watchdog is not None:
             watchdog.arm(cg)
         with log.open("xb") as output:
-            launcher=subprocess.Popen(j.invocation(work,cg,name,net),stdin=subprocess.DEVNULL,
+            launcher=subprocess.Popen(j.invocation(work,cg,name,net,uid=uid),stdin=subprocess.DEVNULL,
                                      stdout=output,stderr=subprocess.STDOUT,env={})
             require(launcher.wait(timeout=10)==0,"Jailer launcher failed")
             deadline=time.monotonic()+40
@@ -200,21 +202,21 @@ def exercise(work,report,*,name=None,watchdog=None,mission=None):
                 time.sleep(.05)
             else:
                 raise RuntimeError("Jailer guest listener not ready")
-            evidence=j.verify_live(child,cg,root,net,allowed_socket=vsock)
+            evidence=j.verify_live(child,cg,root,net,allowed_socket=vsock,uid=uid)
             session=str(uuid.uuid4())
             first=secrets.token_hex(32)
             second=secrets.token_hex(32)
             require(first!=second,"repeated challenge")
             one=exchange(vsock,session,first,deadline)
-            j.verify_live(child,cg,root,net,allowed_socket=vsock)
+            j.verify_live(child,cg,root,net,allowed_socket=vsock,uid=uid)
             two=exchange(vsock,session,second,deadline)
             require(one!=two,"repeated response")
-            j.verify_live(child,cg,root,net,allowed_socket=vsock)
+            j.verify_live(child,cg,root,net,allowed_socket=vsock,uid=uid)
             mission_result=None
             if mission is not None:
                 require(watchdog is None,"separate mission and crash acceptance modes")
                 def attest():
-                    return j.verify_live(child,cg,root,net,allowed_socket=vsock)
+                    return j.verify_live(child,cg,root,net,allowed_socket=vsock,uid=uid)
                 mission_result=mission(vsock,attest)
                 attest()
             if watchdog is not None:
