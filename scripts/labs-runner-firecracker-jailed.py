@@ -73,8 +73,13 @@ def members(cg):
 def status_fields(text):
     return dict(line.split(":", 1) for line in text.splitlines() if ":" in line)
 
-def verify_status(fields):
-    for key, expected in (("Uid", [UID]*4), ("Gid", [GID]*4)):
+def diagnostic_identity(uid):
+    require(type(uid) is int and uid in (65534,65533), "unsupported fixed diagnostic identity")
+    return uid
+
+def verify_status(fields, uid=UID):
+    diagnostic_identity(uid)
+    for key, expected in (("Uid", [uid]*4), ("Gid", [uid]*4)):
         require([int(x) for x in fields[key].split()] == expected, key + " not dropped")
     require(not int(fields["CapEff"].strip(), 16), "effective capabilities remain")
     require(not int(fields["CapPrm"].strip(), 16), "permitted capabilities remain")
@@ -87,7 +92,8 @@ def marker_in(log):
     require(log.stat().st_size <= 4*1024*1024, "boot log too large")
     return MARKER in [line.strip() for line in log.read_bytes().splitlines()]
 
-def verify_live(pid, cg, root, net, allowed_socket=None):
+def verify_live(pid, cg, root, net, allowed_socket=None, uid=UID):
+    diagnostic_identity(uid)
     require(pid in members(cg), "child not in dedicated cgroup")
     proc = pathlib.Path("/proc") / str(pid)
     require(os.path.samestat((proc / "exe").stat(), (root / "firecracker").stat()), "wrong executable")
@@ -96,7 +102,7 @@ def verify_live(pid, cg, root, net, allowed_socket=None):
         require(os.readlink(proc / "ns" / ns) != os.readlink("/proc/self/ns/" + ns),
                 ns + " namespace not isolated")
     require(os.path.samestat((proc / "ns/net").stat(), net.stat()), "wrong network namespace")
-    verify_status(status_fields((proc / "status").read_text()))
+    verify_status(status_fields((proc / "status").read_text()),uid)
     interfaces = {line.split(":", 1)[0].strip()
                   for line in (proc / "net/dev").read_text().splitlines() if ":" in line}
     require(interfaces == {"lo"}, "unexpected network interface")
@@ -106,7 +112,7 @@ def verify_live(pid, cg, root, net, allowed_socket=None):
     require(allowed_socket is None or allowed_socket == root / "v.sock", "invalid allowed socket")
     require(sockets == expected, "unexpected socket in jail")
     if allowed_socket is not None:
-        require(allowed_socket.lstat().st_uid == UID, "unexpected vsock listener owner")
+        require(allowed_socket.lstat().st_uid == uid, "unexpected vsock listener owner")
     return {"mountNamespace": True, "pidNamespace": True, "networkNamespace": True,
             "chrootIdentity": True, "uidGidDropped": True, "seccompFilter": True,
             "noNewPrivileges": True, "noEffectiveOrPermittedCapabilities": True,
@@ -129,9 +135,10 @@ def reap(pid, seconds):
         time.sleep(.05)
     raise RuntimeError("Firecracker child did not exit")
 
-def invocation(work, cg, name, net):
+def invocation(work, cg, name, net, uid=UID):
+    diagnostic_identity(uid)
     return [str(work / "jailer"), "--id", name, "--exec-file", str(work / "firecracker"),
-            "--uid", str(UID), "--gid", str(GID), "--cgroup-version", "2",
+            "--uid", str(uid), "--gid", str(uid), "--cgroup-version", "2",
             "--parent-cgroup", cg.name, "--chroot-base-dir", str(work / "jails"),
             "--netns", str(net), "--new-pid-ns", "--resource-limit", "fsize=4194304",
             "--resource-limit", "no-file=256", "--", "--no-api", "--config-file", "/config.json"]
