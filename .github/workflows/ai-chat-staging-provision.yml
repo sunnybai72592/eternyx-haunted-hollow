@@ -1,0 +1,20 @@
+name: AI Chat staging provision
+on:
+  pull_request:
+    paths:
+      - 'scripts/ai-chat-staging-provision.mjs'
+      - 'scripts/ai-chat-staging-acceptance.mjs'
+      - 'tests/ai-chat-staging-provision.test.mjs'
+      - '.github/workflows/ai-chat-staging-provision.yml'
+permissions:
+  contents: read
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ai-chat-staging-provision.test.mjs tests/ai-chat-staging-acceptance.test.mjs
