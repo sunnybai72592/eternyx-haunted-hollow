@@ -1,0 +1,69 @@
+name: LABS dormant assessment staging package
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-assessment-staging-package.yml'
+      - 'scripts/labs-assessment-staging-package.mjs'
+      - 'scripts/sql/labs-assessment-release-*.sql'
+      - 'scripts/sql/labs-http-assessment-candidate.sql'
+      - 'scripts/sql/labs-staging-catalog-readonly.sql'
+      - 'tests/labs-assessment-staging-package.test.mjs'
+      - 'tests/sql/labs-assessment-release-preservation.sql'
+      - 'supabase/functions/ctf-range-assessment/**'
+      - 'supabase/functions/_shared/ctf-*.mjs'
+      - 'supabase/functions/_shared/user-auth.ts'
+      - 'supabase/functions/_shared/supabase.ts'
+      - 'supabase/config.toml'
+      - 'src/lib/eternyxRangeAssessmentClient.mjs'
+permissions:
+  contents: read
+jobs:
+  guarded-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - name: Remove checkout authorization
+        run: |
+          set -euo pipefail
+          git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+          rc=0
+          git config --local --get-all http.https://github.com/.extraheader > /dev/null || rc=$?
+          test "$rc" -eq 1
+      - name: Rehearse guarded package against existing terminal sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/labs-assessment-staging-package.test.mjs tests/labs-http-assessment-api.test.mjs
+          node scripts/labs-assessment-staging-package.mjs --manifest mhodwvypfbxafamkrgsk
+          node scripts/labs-assessment-staging-package.mjs --sql mhodwvypfbxafamkrgsk > "$RUNNER_TEMP/labs-assessment-package.sql"
+          name="eternyx-assessment-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          password="$(openssl rand -hex 32)"
+          docker run --detach --rm --network none --name "$name" -e POSTGRES_PASSWORD="$password" postgres:17-alpine
+          unset password
+          stable=false
+          for i in $(seq 1 45); do
+            if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1 &&
+               docker exec "$name" psql -X -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              stable=true; break
+            fi
+            sleep 1
+          done
+          test "$stable" = true
+          sql() { docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+          for f in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122170000_ctf_verified_missions.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql; do
+            sql < "$f"
+          done
+          sql -c "INSERT INTO public.ctf_range_sessions(id,user_id,status) VALUES ('123e4567-e89b-42d3-a456-426614174001','11111111-1111-4111-8111-111111111111','stopped'),('123e4567-e89b-42d3-a456-426614174002','22222222-2222-4222-8222-222222222222','stopped');"
+          sql -c "UPDATE public.ctf_range_sessions SET status='queued' WHERE id='123e4567-e89b-42d3-a456-426614174001';"
+          if sql < "$RUNNER_TEMP/labs-assessment-package.sql"; then echo 'Unsafe active-session admission'; exit 1; fi
+          test "$(sql -Atqc "SELECT to_regclass('public.ctf_http_assessment_policy') IS NULL")" = t
+          sql -c "UPDATE public.ctf_range_sessions SET status='stopped' WHERE id='123e4567-e89b-42d3-a456-426614174001';"
+          sql < "$RUNNER_TEMP/labs-assessment-package.sql"
+          sql < tests/sql/labs-assessment-release-preservation.sql
+          if sql < "$RUNNER_TEMP/labs-assessment-package.sql"; then echo 'Unsafe repeat deployment'; exit 1; fi
+          sql < tests/sql/labs-assessment-release-preservation.sql
