@@ -1,0 +1,44 @@
+name: LABS learner assessment browser rehearsal
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-assessment-browser.yml'
+      - 'src/components/labs/AssessmentPanelView.tsx'
+      - 'src/components/labs/RangeAssessmentPanel.tsx'
+      - 'src/lib/eternyxRangeAssessmentClient.mjs'
+      - 'tests/browser/labs-assessment-fixture/**'
+      - 'tests/browser/labs_assessment_local.py'
+permissions:
+  contents: read
+jobs:
+  browser-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - name: Remove checkout authorization
+        run: |
+          set -euo pipefail
+          git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+          rc=0
+          git config --local --get-all http.https://github.com/.extraheader > /dev/null || rc=$?
+          test "$rc" -eq 1
+      - name: Install locked frontend and browser test dependencies
+        run: |
+          npm ci
+          python3 -m venv "$RUNNER_TEMP/labs-browser"
+          "$RUNNER_TEMP/labs-browser/bin/pip" install --disable-pip-version-check playwright==1.56.0
+      - name: Run real component locally with synthetic transport only
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/labs-range-assessment-client.test.mjs
+          python3 -m py_compile tests/browser/labs_assessment_local.py
+          npx --no-install vite --config tests/browser/labs-assessment-fixture/vite.config.ts --host 127.0.0.1 --port 4187 --strictPort > "$RUNNER_TEMP/labs-fixture.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4187/ >/dev/null
+          "$RUNNER_TEMP/labs-browser/bin/python" tests/browser/labs_assessment_local.py
