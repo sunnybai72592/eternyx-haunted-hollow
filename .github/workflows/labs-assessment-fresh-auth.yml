@@ -1,0 +1,59 @@
+name: LABS fresh authenticated dormant assessment acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-assessment-fresh-auth.yml'
+      - 'scripts/labs-assessment-fresh-auth.mjs'
+      - 'scripts/labs-assessment-hosted-acceptance.mjs'
+      - 'scripts/labs-staging-fresh-auth.mjs'
+      - 'scripts/run-labs-assessment-staging.ps1'
+      - 'tests/labs-assessment-fresh-auth.test.mjs'
+      - 'tests/labs-assessment-hosted-acceptance.test.mjs'
+      - 'src/lib/eternyxLabsStagingReadiness.mjs'
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: "Authorize two ordinary sign-ins to existing staging accounts and dormant read probes"
+        type: choice
+        required: true
+        options:
+          - DENY
+          - I_APPROVE_TWO_EXISTING_LABS_SIGNINS_AND_DORMANT_READS
+permissions:
+  contents: read
+jobs:
+  offline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - run: node --test tests/labs-assessment-fresh-auth.test.mjs tests/labs-assessment-hosted-acceptance.test.mjs
+  staging-fresh-auth:
+    needs: offline-contract
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_TWO_EXISTING_LABS_SIGNINS_AND_DORMANT_READS' }}
+    environment: eternyx-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - name: Fresh sign-ins and fixed dormant acceptance
+        env:
+          ETERNYX_LABS_ASSESSMENT_FRESH_CONSENT: ${{ inputs.approval }}
+          ETERNYX_LABS_STAGING_REF: ${{ vars.ETERNYX_LABS_STAGING_REF }}
+          ETERNYX_LABS_PRODUCTION_REF: ${{ vars.ETERNYX_LABS_PRODUCTION_REF }}
+          ETERNYX_LABS_STAGING_PUBLIC_KEY: ${{ secrets.ETERNYX_LABS_STAGING_PUBLIC_KEY }}
+          ETERNYX_LABS_TEST_EMAIL_A: ${{ secrets.ETERNYX_LABS_TEST_EMAIL_A }}
+          ETERNYX_LABS_TEST_PASSWORD_A: ${{ secrets.ETERNYX_LABS_TEST_PASSWORD_A }}
+          ETERNYX_LABS_TEST_EMAIL_B: ${{ secrets.ETERNYX_LABS_TEST_EMAIL_B }}
+          ETERNYX_LABS_TEST_PASSWORD_B: ${{ secrets.ETERNYX_LABS_TEST_PASSWORD_B }}
+        run: |
+          node scripts/labs-assessment-fresh-auth.mjs --check-config
+          node scripts/labs-assessment-fresh-auth.mjs --run
