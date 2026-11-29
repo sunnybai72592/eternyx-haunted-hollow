@@ -1,0 +1,54 @@
+name: LABS dormant assessment hosted acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-assessment-hosted-acceptance.yml'
+      - 'scripts/labs-assessment-hosted-acceptance.mjs'
+      - 'tests/labs-assessment-hosted-acceptance.test.mjs'
+      - 'src/lib/eternyxLabsStagingReadiness.mjs'
+      - 'src/lib/eternyxRangeSessionClient.mjs'
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: "Authorize fixed staging read-only probes using two existing accounts"
+        required: true
+        type: choice
+        options:
+          - DENY
+          - I_APPROVE_LABS_DORMANT_ASSESSMENT_READONLY
+permissions:
+  contents: read
+jobs:
+  offline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - run: node --test tests/labs-assessment-hosted-acceptance.test.mjs
+  hosted-readonly:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_LABS_DORMANT_ASSESSMENT_READONLY' }}
+    needs: offline-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: eternyx-staging
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - name: Verify isolated staging configuration and fixed read-only HTTP contracts
+        env:
+          ETERNYX_LABS_STAGING_CONSENT: ${{ inputs.approval }}
+          ETERNYX_LABS_STAGING_REF: ${{ vars.ETERNYX_LABS_STAGING_REF }}
+          ETERNYX_LABS_PRODUCTION_REF: ${{ vars.ETERNYX_LABS_PRODUCTION_REF }}
+          ETERNYX_LABS_STAGING_PUBLIC_KEY: ${{ secrets.ETERNYX_LABS_STAGING_PUBLIC_KEY }}
+          ETERNYX_LABS_STAGING_JWT_A: ${{ secrets.ETERNYX_LABS_STAGING_JWT_A }}
+          ETERNYX_LABS_STAGING_JWT_B: ${{ secrets.ETERNYX_LABS_STAGING_JWT_B }}
+        run: |
+          node scripts/labs-assessment-hosted-acceptance.mjs --check-config
+          node scripts/labs-assessment-hosted-acceptance.mjs --run
