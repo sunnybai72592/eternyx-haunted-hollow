@@ -1,0 +1,14 @@
+import { z } from "zod";
+const uuid=z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+const text=(min,max)=>z.string().max(max).refine(v=>v.trim().length>=min);
+const count=z.number().int().min(1).max(50);
+export const lessonSchema=z.object({title:text(1,160),body:text(1,10000),minutes:z.number().int().min(1).max(180)}).strict();
+export const courseDraftSchema=z.object({title:text(3,160),description:z.string().max(1500),lessons:z.array(lessonSchema).min(1).max(50)}).strict().refine(v=>new TextEncoder().encode(JSON.stringify(v.lessons)).length<=200000,"Course content exceeds limit");
+const meta=z.object({id:uuid,title:text(3,160),description:z.string().max(1500),lesson_count:count});
+const distinct=rows=>new Set(rows.map(r=>r.id)).size===rows.length;
+export const ownedSchema=z.array(meta.extend({state:z.enum(["draft","pending","published","rejected"])}).strict()).max(100).refine(distinct);
+export const catalogSchema=z.array(meta.extend({completed_count:z.number().int().min(0).max(50)}).strict()).max(100).refine(distinct).refine(rows=>rows.every(r=>r.completed_count<=r.lesson_count));
+export const classroomSchema=z.object({id:uuid,title:text(3,160),description:z.string().max(1500),lessons:z.array(lessonSchema).min(1).max(50),completed:z.array(count).max(50)}).strict().refine(v=>new Set(v.completed).size===v.completed.length&&v.completed.every(n=>n<=v.lessons.length));
+export const idSchema=uuid;
+export function validateClassroom(raw,id){const course=classroomSchema.parse(raw);if(course.id!==id)throw Error("Mismatched classroom");return course;}
+export function courseProgress(course){const total=course.lessons.length,done=course.completed.length;return {done,total,percent:Math.round(done*100/total),next:course.lessons.findIndex((_,i)=>!course.completed.includes(i+1))+1};}
