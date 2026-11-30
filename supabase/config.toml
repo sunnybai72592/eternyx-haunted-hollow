@@ -429,3 +429,7 @@ verify_jwt = true
 # No deployment or grading policy activation is authorized by this source.
 [functions.ctf-range-assessment]
 verify_jwt = true
+
+# Staging-only, dormant mutations by default; handler verifies Auth independently.
+[functions.cloud-capacity-rehearsal]
+verify_jwt = true
