@@ -114,3 +114,16 @@ export async function readLearnerAssessment({user,sessionId,rpc}){
     Number.isFinite(Date.parse(data.submittedAt)));
   return Object.freeze({sessionId:data.sessionId,correct:data.correct,total:6,submittedAt:data.submittedAt});
 }
+
+// Future trusted worker adapter; do not use with browser-supplied worker
+// identity or a diagnostic signing key. Database rechecks the live fence.
+export async function admitFencedEvidence({rpc,workerOwner,workerFence,...input}){
+  require(typeof rpc==="function"&&matches(/^[a-z][a-z0-9-]{2,39}$/,workerOwner)&&matches(UUID,workerFence));
+  const args=verifyEvidence(input);
+  require(args.p_instance==="cr-"+args.p_session.replaceAll("-",""));
+  const reply=await rpc("ctf_http_record_fenced_observation",{
+    ...args,p_worker_owner:workerOwner,p_worker_fence:workerFence
+  });
+  require(reply?.error==null&&reply?.data===true);
+  return Object.freeze({recorded:true,sessionId:args.p_session});
+}
