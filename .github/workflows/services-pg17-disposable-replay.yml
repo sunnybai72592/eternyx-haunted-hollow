@@ -61,6 +61,9 @@ on:
       - "tests/services-phase48-admin-helper-hardening.test.mjs"
       - "scripts/services-phase50-staging-lifecycle.mjs"
       - "scripts/sql/services-staging-quotation-agreements-candidate.sql"
+      - "scripts/sql/services-staging-order-planning-candidate.sql"
+      - "docs/sql/eternyx/services-phase52-disposable-order-planning.sql"
+      - "tests/services-phase52-order-planning.test.mjs"
       - "docs/sql/eternyx/services-phase51-disposable-quote-acceptance.sql"
       - "tests/services-phase51-quotation-agreements.test.mjs"
       - "tests/services-phase50-staging-lifecycle.test.mjs"
@@ -102,7 +105,7 @@ jobs:
       - name: Prove reviewed migration integrity and write ordered plan
         run: |
           node scripts/services-migration-source-guard.mjs > "$RUNNER_TEMP/services-source-verdict.json"
-          node --test tests/services-pg17-replay-plan.test.mjs tests/services-pg17-role-isolation-phase30.test.mjs tests/services-pg17-catalog-verdict-phase32.test.mjs tests/services-pg17-write-abuse-phase33.test.mjs tests/services-pg17-concurrency-phase34.test.mjs tests/services-phase35-managed-history-reconciler.test.mjs tests/services-phase36-staging-live-db-proof.test.mjs tests/services-phase37-auditor-privileges.test.mjs tests/services-phase38-definer-surface.test.mjs tests/services-phase39-definer-safety.test.mjs tests/services-phase40-consistent-evidence.test.mjs tests/services-phase41-registered-project.test.mjs tests/services-phase42-staging-inventory.test.mjs tests/services-phase43-trusted-admin-foundation.test.mjs tests/services-phase44-staging-foundation.test.mjs tests/services-phase45-pinned-rollout.test.mjs tests/services-phase47-real-acceptance-readiness.test.mjs tests/services-phase48-admin-helper-hardening.test.mjs tests/services-phase50-staging-lifecycle.test.mjs tests/services-phase51-quotation-agreements.test.mjs
+          node --test tests/services-pg17-replay-plan.test.mjs tests/services-pg17-role-isolation-phase30.test.mjs tests/services-pg17-catalog-verdict-phase32.test.mjs tests/services-pg17-write-abuse-phase33.test.mjs tests/services-pg17-concurrency-phase34.test.mjs tests/services-phase35-managed-history-reconciler.test.mjs tests/services-phase36-staging-live-db-proof.test.mjs tests/services-phase37-auditor-privileges.test.mjs tests/services-phase38-definer-surface.test.mjs tests/services-phase39-definer-safety.test.mjs tests/services-phase40-consistent-evidence.test.mjs tests/services-phase41-registered-project.test.mjs tests/services-phase42-staging-inventory.test.mjs tests/services-phase43-trusted-admin-foundation.test.mjs tests/services-phase44-staging-foundation.test.mjs tests/services-phase45-pinned-rollout.test.mjs tests/services-phase47-real-acceptance-readiness.test.mjs tests/services-phase48-admin-helper-hardening.test.mjs tests/services-phase50-staging-lifecycle.test.mjs tests/services-phase51-quotation-agreements.test.mjs tests/services-phase52-order-planning.test.mjs
           node scripts/services-phase45-pinned-rollout.mjs --check > "$RUNNER_TEMP/services-phase45-reviewed-plan.json"
           node scripts/services-pg17-replay-plan.mjs --list > "$RUNNER_TEMP/services-isolated-files.txt"
           test "$(wc -l < "$RUNNER_TEMP/services-isolated-files.txt")" -eq 13
@@ -318,6 +321,11 @@ jobs:
             < scripts/sql/services-staging-quotation-agreements-candidate.sql
           docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
             < docs/sql/eternyx/services-phase51-disposable-quote-acceptance.sql
+          # Phase52: exact reviewed candidate and genuine rollback-only role tests.
+          docker exec -i "$name" psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
+            < scripts/sql/services-staging-order-planning-candidate.sql
+          docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
+            < docs/sql/eternyx/services-phase52-disposable-order-planning.sql
 
 
           echo "PASS: Phase44 exact seedless candidate and complete 13-file Services chain with synthetic RLS acceptance"
