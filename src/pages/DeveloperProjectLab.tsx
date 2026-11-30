@@ -1,3 +1,4 @@
+import { appendRuntimeHistory, summarizeRuntimeHistory } from "@/lib/developerRuntimeHistory.mjs";
 import { RUNTIME_PLAN_STORAGE, saveRuntimePlan, loadRuntimePlan, deleteRuntimePlan, runtimeStepNeedsValue } from "@/lib/developerRuntimePlanStorage.mjs";
 import { executeRuntimeSuite, validateRuntimeSuite, exportRuntimeSuiteReport } from "@/lib/developerRuntimeSuite.mjs";
 import { runtimeAssertionRequest, acceptRuntimeAssertion, RUNTIME_ASSERTION_LIMIT } from "@/lib/developerRuntimeAssertions.mjs";
@@ -83,6 +84,7 @@ export default function DeveloperProjectLab() {
   const [suiteBusy,setSuiteBusy]=useState(false);
   const [suiteStopOnFailure,setSuiteStopOnFailure]=useState(false);
   const [suiteComplete,setSuiteComplete]=useState(false);
+  const [runtimeHistory,setRuntimeHistory]=useState<Array<{checks:Array<{kind:string;status:string}>;durationMs:number;finishedAt:number}>>([]);
   const cancelPending=()=>{const pending=pendingAssertion.current;if(pending){window.clearTimeout(pending.timer);pendingAssertion.current=null;pending.resolve?.("cancelled");}setAssertBusy(false);};
   const cancelSuite=()=>{suiteGeneration.current++;cancelPending();setSuiteBusy(false);setSuiteComplete(false);};
   const assertionCount=useRef(0);
@@ -149,6 +151,10 @@ export default function DeveloperProjectLab() {
   const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
   const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
+  // Compare only the same working plan, values, policy and selected entry.
+  // Source edits deliberately do not reset history: regression testing compares revisions.
+  useLayoutEffect(()=>{setRuntimeHistory([]);},[project.id,selectedEntry,moduleMode,moduleMode?selectedModule:"",suitePlan,suiteStopOnFailure]);
+  const runtimeTrend=summarizeRuntimeHistory(runtimeHistory);
   useLayoutEffect(()=>{if(previewStale){cancelSuite();setSuiteResults([]);}},[previewStale,previewSignature]);
   const runDomAssertion=()=>{
     if(!previewHtml||previewStale||suiteBusy||pendingAssertion.current||assertionCount.current>=RUNTIME_ASSERTION_LIMIT)return;
@@ -171,6 +177,7 @@ export default function DeveloperProjectLab() {
     const generation=++suiteGeneration.current;
     const current=()=>generation===suiteGeneration.current&&session===consoleSession.current&&frame===previewFrame.current?.contentWindow;
     setSuiteBusy(true);setSuiteComplete(false);setSuiteResults([]);
+    const startedAt=performance.now();
     const results=await executeRuntimeSuite(checks,check=>new Promise<string>(resolve=>{
       if(!current()){resolve("cancelled");return;}
       const id=crypto.randomUUID(),request=runtimeAssertionRequest(session,id,check.element,check.kind,check.expected);
@@ -178,7 +185,11 @@ export default function DeveloperProjectLab() {
       pendingAssertion.current={id,resolve,timer:window.setTimeout(()=>{if(pendingAssertion.current?.id===id){pendingAssertion.current=null;resolve("timeout");}},3000)};
       try{frame.postMessage(request,"*");}catch{window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;resolve("unavailable");}
     }),current,setSuiteResults,suiteStopOnFailure);
-    if(current()){setSuiteResults(results);setSuiteComplete(true);setSuiteBusy(false);}
+    if(current()){
+      setSuiteResults(results);setSuiteComplete(true);setSuiteBusy(false);
+      const duration=Math.max(0,Math.round(performance.now()-startedAt)),finishedAt=Date.now();
+      if(duration<=600000&&!results.some(row=>row.status==="cancelled"))setRuntimeHistory(rows=>appendRuntimeHistory(rows,results,duration,finishedAt));
+    }
   };
   const persistRuntimePlan=()=>{
     if(suiteBusy||!saved.some(item=>item.id===project.id))return;
@@ -247,7 +258,7 @@ export default function DeveloperProjectLab() {
 
   const safeTransition = () => !dirty || window.confirm("You have unsaved project changes. Continue and discard them?");
   const applyProject = (next: Project, markSaved = false) => {
-    setSuitePlan([]);setSuiteStopOnFailure(false);setAssertElement("result");setAssertKind("exists");setAssertExpected("");
+    setRuntimeHistory([]);setSuitePlan([]);setSuiteStopOnFailure(false);setAssertElement("result");setAssertKind("exists");setAssertExpected("");
     setProject(next);
     setEditHistory(createDeveloperEditHistory(next.id));
     setActiveFile(next.files[0].name);
@@ -742,6 +753,16 @@ export default function DeveloperProjectLab() {
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={suiteStopOnFailure} disabled={suiteBusy} onChange={e=>setSuiteStopOnFailure(e.target.checked)}/>Stop suite on first failure</label>
               <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||!suitePlan.length||suitePlan.some(row=>row.expected===null)||suitePlan.length>RUNTIME_ASSERTION_LIMIT-assertionCount.current} onClick={startRuntimeSuite}>Run runtime suite</Button>{suiteBusy&&<Button size="sm" variant="outline" onClick={cancelSuite}>Cancel runtime suite</Button>}<Button size="sm" variant="outline" disabled={!suiteComplete||previewStale||suiteBusy} onClick={()=>download("eternyx-runtime-suite.json",exportRuntimeSuiteReport(suiteResults))}>Export runtime results</Button></div>
               <p className="text-xs text-slate-400" role="status">{suiteBusy?"Running sequential checks…":suiteComplete?"Suite finished. "+suiteResults.filter(row=>row.status==="passed").length+" passed of "+suitePlan.length:suiteResults.length?"Partial results; export disabled.":"No completed suite."} Remaining preview checks: {RUNTIME_ASSERTION_LIMIT-assertionCount.current}.</p>
+            </section>
+            <section aria-label="Runtime regression history" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
+              <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-semibold">Runtime regression history</h3><Button size="sm" variant="outline" disabled={!runtimeHistory.length||suiteBusy} onClick={()=>setRuntimeHistory([])}>Clear runtime history</Button></div>
+              <p className="text-xs text-slate-400">Last ten finished suites in this visit only. Changing project, entry, test plan, test values or stop policy clears history. Source edits may be compared; rerun the preview before testing. Synthetic, user-controlled observations are not production evidence.</p>
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                <span>Runs: {runtimeTrend.runs}</span><span>Definitive pass rate: {runtimeTrend.passRate===null?"—":runtimeTrend.passRate+"%"}</span><span>Latest regressions: {runtimeTrend.comparable?runtimeTrend.regressions:"—"}</span><span>Latest recoveries: {runtimeTrend.comparable?runtimeTrend.recoveries:"—"}</span>
+              </div>
+              <p className="text-xs text-slate-400">Only definite pass/failure outcomes count; timeout, unavailable and skipped steps are excluded. Compare adjacent runs by step order.</p>
+              {runtimeHistory.map((run,i)=><div key={i} className="rounded border border-slate-800 p-2 text-xs"><span>{i===0?"Latest":"Previous "+i} · {new Date(run.finishedAt).toLocaleTimeString()} · {run.durationMs} ms</span><div className="flex flex-wrap gap-2">{run.checks.map((row,j)=><span key={j}>{j+1}. {row.status}</span>)}</div></div>)}
+              {!runtimeHistory.length&&<p className="text-xs text-slate-500">No comparable runtime history yet.</p>}
             </section>
             <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Runtime console</h3><Button size="sm" variant="outline" onClick={()=>setPreviewLogs([])}>Clear console</Button></div>
