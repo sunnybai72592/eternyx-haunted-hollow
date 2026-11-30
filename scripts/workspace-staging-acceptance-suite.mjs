@@ -2,6 +2,7 @@
 // Local, explicitly approved disposable staging suite. No privileged key is consumed.
 import {fileURLToPath} from "node:url";
 import path from "node:path";
+import {safeWorkspaceRunnerFailure} from "../src/lib/workspaceRunnerDiagnostics.mjs";
 import {FIXTURE_REF} from "./workspace-staging-provision-fixtures.mjs";
 import {createStagingClient,validateWorkspaceStagingConfig,runWorkspaceStagingAcceptance} from "./workspace-team-staging-acceptance.mjs";
 import {validateStagingWriteConfig,runStagingWriteRoleAcceptance} from "./workspace-team-staging-write-roles.mjs";
@@ -131,7 +132,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       onStage:(stage,status)=>process.stderr.write("Workspace "+stage+": "+status+"\n"),
     }),null,2)+"\n");
     else throw Error("Workspace suite blocked: invalid-command");
-  }catch{
+  }catch(error){
+    process.stderr.write(safeWorkspaceRunnerFailure(error)+"\n");
     process.stderr.write("Workspace suite stopped; inspect the last stage. Do not retry blindly or reuse partially mutated fixtures.\n");
     process.exitCode=1;
   }

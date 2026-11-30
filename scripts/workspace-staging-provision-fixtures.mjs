@@ -3,6 +3,7 @@
 import {randomBytes,randomUUID,createHash} from "node:crypto";
 import {openSync,writeSync,fsyncSync,closeSync,realpathSync} from "node:fs";
 import path from "node:path";
+import {safeWorkspaceRunnerFailure} from "../src/lib/workspaceRunnerDiagnostics.mjs";
 import {fileURLToPath} from "node:url";
 import {createStagingClient,validateWorkspaceStagingConfig} from "./workspace-team-staging-acceptance.mjs";
 import {WRITE_PROBE_SPACE_NAME,WRITE_PROBE_APPROVAL,WRITE_AUDIT_APPROVAL} from "../src/lib/workspaceRoleWriteAcceptance.mjs";
@@ -140,8 +141,9 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     if(process.argv[2]==="--config-check")process.stdout.write("Staging fixture configuration valid; no network calls.\n");
     else if(process.argv[2]==="--run")process.stdout.write(JSON.stringify(await provisionWorkspaceFixtures(cfg),null,2)+"\n");
     else throw Error("Workspace fixture blocked: invalid-command");
-  }catch{
+  }catch(error){
     // Never emit raw errors, credentials, identities, signed URLs or invitation tokens.
+    process.stderr.write(safeWorkspaceRunnerFailure(error)+"\n");
     process.stderr.write("Workspace fixture provisioning blocked or incomplete. Inspect the protected local receipt before retrying; no automatic deletion.\n");
     process.exitCode=1;
   }
