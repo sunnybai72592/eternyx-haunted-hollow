@@ -21,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 type ScheduleClaim = {
   ok: true;
   schedule_id: string; user_id: string; workflow_id: string;
-  revision: number; workflow_revision?: number; lease_token: string;request_key: string;
+  revision: number; lease_token: string;request_key: string;
   ciphertext: string;nonce: string;
 };
 function validClaim(v: unknown): v is ScheduleClaim {
@@ -84,14 +84,10 @@ serve(async (req: Request) => {
     action=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));
   } catch { return reply({error:"Invalid worker request"},400); }
   if (!action || typeof action!=="object" || Array.isArray(action) ||
-      Object.keys(action).length!==1 || ((action as {action?:unknown}).action!=="tick" && (action as {action?:unknown}).action!=="acceptance_tick")) {
+      Object.keys(action).length!==1 || (action as {action?:unknown}).action!=="tick") {
     return reply({error:"Unsupported worker request"},400);
   }
 
-  const acceptance=(action as {action:string}).action==="acceptance_tick";
-  // Explicit test path is unavailable on every other hosted or local project.
-  if(acceptance && Deno.env.get("SUPABASE_URL")!=="https://mhodwvypfbxafamkrgsk.supabase.co")
-    return reply({error:"Staging acceptance unavailable"},403);
   const master=Deno.env.get("AUTOMATION_SCHEDULE_ENCRYPTION_KEY") ?? "";
   if (!/^[a-f0-9]{64}$/i.test(master)) return reply({error:"Schedule encryption not configured"},503);
   const url=Deno.env.get("SUPABASE_URL");
@@ -107,10 +103,10 @@ serve(async (req: Request) => {
   let disabled=false;
   // Two claims maximum in one invocation, and at most two concurrent leases
   // across all worker instances (enforced again in the SQL claim transaction).
-  for (let i=0;i<(acceptance?1:2);i++) {
+  for (let i=0;i<2;i++) {
     let claim: unknown;
     try {
-      const response=await db.rpc(acceptance?"automation_claim_staging_schedule_once":"automation_claim_due_schedule");
+      const response=await db.rpc("automation_claim_due_schedule");
       if (response.error) throw response.error;
       claim=response.data;
     } catch {
@@ -125,7 +121,7 @@ serve(async (req: Request) => {
       return reply({error:"Unexpected schedule claim result",processed,failed,deferred,
         leaseRecoveryUnconfirmed},503);
     }
-    if (!validClaim(claim) || (acceptance && (!Number.isSafeInteger(claim.workflow_revision) || Number(claim.workflow_revision)<1))) return reply({error:"Invalid schedule claim",processed,failed,deferred,
+    if (!validClaim(claim)) return reply({error:"Invalid schedule claim",processed,failed,deferred,
       leaseRecoveryUnconfirmed},503);
 
     try {
@@ -136,7 +132,6 @@ serve(async (req: Request) => {
       if (!workflow || workflow.id!==claim.workflow_id ||
           workflow.user_id!==claim.user_id ||
           !Number.isSafeInteger(workflow.revision) || workflow.revision<1 ||
-          (acceptance && workflow.revision!==claim.workflow_revision) ||
           !Array.isArray(workflow.steps) ||
           workflow.active!==true || workflow.trigger_kind!=="manual") {
         throw new Error("saved_workflow_unavailable");
@@ -217,7 +212,7 @@ serve(async (req: Request) => {
           Number.isSafeInteger(failureReceipt.attempts) &&
           failureReceipt.attempts>=1 && failureReceipt.attempts<=3 &&
           typeof failureReceipt.retrying==="boolean" &&
-          failureReceipt.retrying===(acceptance?false:failureReceipt.attempts<3);
+          failureReceipt.retrying===(failureReceipt.attempts<3);
       } catch {
         // Do not log schedule IDs, tokens, plaintext or other sensitive data.
       }
@@ -231,8 +226,6 @@ serve(async (req: Request) => {
       }
     }
   }
-  if(acceptance) return reply({processed,failed,deferred,leaseRecoveryUnconfirmed,
-    schedulerEnabled:false,acceptanceMode:true,source:"trusted_scheduler_worker"});
   try {
     // Prune aged ciphertext on every authenticated tick; no plaintext retained.
     // The SQL function returns an integer deletion count, not {ok:true}.
