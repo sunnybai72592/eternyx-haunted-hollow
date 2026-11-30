@@ -976,3 +976,36 @@ class ImageConditionedLayersTests(unittest.TestCase):
             with self.assertRaises(ValueError):v27.generate(checkpoint,timing_model,ip,sixty_model,image_dir,image_manifest,local_plan,output)
             print(json.dumps({"image_conditioned":receipt,"pixel_exact_composite":True,"image_swap_changed_values":int(np.count_nonzero(actual!=other)),
                 "visible_frames":seen},allow_nan=False))
+
+            # V28 uses the actual trained checkpoint chain, without supplied
+            # alpha layers. The source image is an independent opaque fixture.
+            import generate_single_image_animation as v28
+            photo=np.full((144,192,3),[50,60,70],np.uint8)
+            photo[29:45,31:55]=[220,25,40];photo[34:39,35:45]=[210,180,20]
+            photo[82:100,120:140]=[20,80,240]
+            source=image_dir/"photo.png";png(source,photo)
+            source_hash=sha256(source)
+            source_manifest=root/"source.json"
+            source_manifest.write_text(json.dumps({"file":"photo.png","sha256":source_hash,
+                "rights_ref":"original synthetic single-image fixture"}))
+            selections=[{"box":[25,22,36,30],"seed":[40,32],"threshold":85},
+                        {"box":[114,75,32,32],"seed":[130,90],"threshold":85}]
+            value={"motion_plan":sixty_value,"subjects":selections,"seconds":60,
+                   "motion_strength":.45,"camera_strength":.35}
+            plan_path=root/"v28-plan.json";plan_path.write_text(json.dumps(value))
+            prepared=v28.prepare(photo,selections)
+            actual=v28.render(prepared,model,sixty_bank,coef,value)
+            np.testing.assert_array_equal(actual[0],photo)
+            self.assertGreater(len({hashlib.sha256(f).digest() for f in actual}),100)
+            target=root/"single-image-video"
+            result=v28.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,plan_path,target)
+            self.assertEqual(result["source_sha256"],source_hash)
+            self.assertEqual(result["extracted_pixels"],[384,360])
+            self.assertEqual(result["raw_sample_sha256"],hashlib.sha256(actual.tobytes()).hexdigest())
+            self.assertEqual(video_info(probe(target/"native.mp4",count_frames=True)),(192,144,960))
+            self.assertEqual(video_info(probe(target/"generated.mp4",count_frames=True)),(512,384,960))
+            self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
+            self.assertEqual(sha256(source),source_hash)
+            with self.assertRaises(ValueError):
+                v28.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,plan_path,target)
+            print(json.dumps({"single_image_v28":result,"first_frame_pixel_exact":True},allow_nan=False))
