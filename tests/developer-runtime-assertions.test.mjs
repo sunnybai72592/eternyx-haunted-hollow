@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import {previewConsoleBootstrap} from "../src/lib/developerPreviewConsole.mjs";
+import {runtimeAssertionRequest,acceptRuntimeAssertion} from "../src/lib/developerRuntimeAssertions.mjs";
+const session="12345678-1234-1234-1234-123456789abc",id="12345678-1234-1234-1234-123456789abd";
+test("actual preview bridge observes DOM state and returns only bounded statuses",()=>{
+ const messages=[],handlers={},noop=()=>{};
+ const parent={postMessage:data=>messages.push(data)};
+ const context={parent,document:{getElementById:key=>key==="result"?{textContent:"42"}:null},console:{log:noop,info:noop,warn:noop,error:noop,debug:noop},addEventListener:(kind,fn)=>handlers[kind]=fn};
+ vm.runInNewContext(previewConsoleBootstrap(session),context);
+ const request=runtimeAssertionRequest(session,id,"result","text-equals","42");
+ handlers.message({source:{},data:request});
+ handlers.message({source:parent,data:{...request,session:id}});
+ assert.equal(messages.length,0);
+ handlers.message({source:parent,data:request});
+ handlers.message({source:parent,data:{...request,expected:"wrong"}});
+ handlers.message({source:parent,data:{...request,element:"missing"}});
+ assert.deepEqual(messages.map(m=>m.status),["passed","text-mismatch","missing"]);
+ for(let i=0;i<20;i++)handlers.message({source:parent,data:request});
+ assert.equal(messages.length,10);
+ assert.ok(messages.every(m=>Object.keys(m).sort().join(",")==="id,session,status,type"));
+});
+test("host binds response to exact frame and request and rejects invalid input",()=>{
+ const frame={},data={type:"eternyx-runtime-assert-result-v1",session,id,status:"passed"};
+ const event={source:frame,origin:"null",data};
+ assert.equal(acceptRuntimeAssertion(event,frame,session,id),"passed");
+ assert.equal(acceptRuntimeAssertion(event,{},session,id),null);
+ assert.equal(acceptRuntimeAssertion(event,frame,session,session),null);
+ assert.equal(acceptRuntimeAssertion({...event,origin:"https://example.org"},frame,session,id),null);
+ assert.throws(()=>runtimeAssertionRequest(session,id,"#bad","exists"));
+ assert.throws(()=>runtimeAssertionRequest(session,id,"ok","text-equals","x".repeat(301)));
+});
