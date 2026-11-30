@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { buildIncidentReport, INCIDENT_PLAYBOOKS, summarizeIncident, validateIncident, validateTimelineEntry } from "@/lib/incidentResponseUtils.mjs";
 
+import { exportIncidentDraft } from "@/lib/securityIncidentHandoff.mjs";
+
 type TimelineEntry = ReturnType<typeof validateTimelineEntry>;
 
 const initialIncident = { title: "New incident (draft)", type: "service_disruption", severity: "medium", status: "declared", commander: "", affectedServices: "", summary: "" };
@@ -21,8 +23,10 @@ export default function IncidentResponsePlaybookWorkbench() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const playbook = INCIDENT_PLAYBOOKS[incident.type as keyof typeof INCIDENT_PLAYBOOKS];
-  const summary = useMemo(() => summarizeIncident({ incident, timeline, completedActions: completed }), [incident, timeline, completed]);
-  const report = useMemo(() => buildIncidentReport({ incident, timeline, completedActions: completed }), [incident, timeline, completed]);
+  const summary = useMemo(() => {
+    try { return summarizeIncident({ incident, timeline, completedActions: completed }); }
+    catch { return summarizeIncident({ incident: { ...initialIncident, type: incident.type }, timeline, completedActions: completed }); }
+  }, [incident, timeline, completed]);
   const addTimelineEntry = () => {
     try {
       const valid = validateTimelineEntry(entry);
@@ -35,10 +39,20 @@ export default function IncidentResponsePlaybookWorkbench() {
   const exportReport = () => {
     try {
       validateIncident(incident);
-      const url = URL.createObjectURL(new Blob([report], { type: "text/markdown;charset=utf-8" }));
+      const url = URL.createObjectURL(new Blob([buildIncidentReport({ incident, timeline, completedActions: completed })], { type: "text/markdown;charset=utf-8" }));
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = "eternyx-incident-response-record.md"; anchor.click(); URL.revokeObjectURL(url);
       setNotice("Incident response record exported.");
     } catch (e) { setError(e instanceof Error ? e.message : "Complete the incident details before exporting."); }
+  };
+  const exportDraft = () => {
+    try {
+      const raw = exportIncidentDraft({ incident, timeline, completedActions: completed });
+      const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+      try {
+        const anchor = document.createElement("a"); anchor.href = url; anchor.download = "eternyx-incident-draft.json"; anchor.click();
+      } finally { URL.revokeObjectURL(url); }
+      setError(""); setNotice("Incident draft exported. Keep the file private; it has not been saved to your account.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Incident draft could not be exported."); }
   };
   return <div className="min-h-screen bg-[#050914] text-slate-100"><div className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
     <Link to="/cybersecurity" className="inline-flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200"><ArrowLeft className="h-4 w-4" /> Cybersecurity Hub</Link>
@@ -60,6 +74,7 @@ export default function IncidentResponsePlaybookWorkbench() {
       {timeline.length ? <div className="space-y-3">{timeline.map((item, index) => <div key={item.timestamp + index} className="flex gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4"><Clock3 className="mt-1 h-4 w-4 shrink-0 text-cyan-300" /><div><p className="text-xs text-cyan-200">{item.timestamp}{item.owner ? " · " + item.owner : ""}</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-200">{item.action}</p></div></div>)}</div> : <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">No timeline events recorded yet.</p>}
     </section>
     <section className="grid gap-4 sm:grid-cols-2"><Card className="border-slate-800 bg-slate-900/70"><CardHeader><CardTitle className="text-white">Response snapshot</CardTitle></CardHeader><CardContent className="space-y-3 text-sm"><div className="flex items-center justify-between"><span className="text-slate-400">Severity</span><span className={"rounded-full border px-2 py-1 text-xs uppercase " + severityStyles[incident.severity]}>{incident.severity}</span></div><div className="flex items-center justify-between"><span className="text-slate-400">Status</span><span className="text-white">{incident.status}</span></div><div className="flex items-center justify-between"><span className="text-slate-400">Timeline entries</span><span className="text-white">{summary.timelineEntries}</span></div><div className="flex items-center justify-between"><span className="text-slate-400">Actions remaining</span><span className="text-white">{summary.remainingActions}</span></div></CardContent></Card><Card className="border-slate-800 bg-slate-900/70"><CardHeader><CardTitle className="text-white">Export incident record</CardTitle><CardDescription className="text-slate-400">Download the briefing, checklist progress, and timeline as Markdown.</CardDescription></CardHeader><CardContent><Button onClick={exportReport} disabled={!incident.title.trim() || incident.title === "New incident (draft)"} className="w-full bg-violet-400 font-semibold text-slate-950 hover:bg-violet-300"><Download className="mr-2 h-4 w-4" /> Export response record</Button></CardContent></Card></section>
+    <Card className="border-border bg-card text-foreground"><CardHeader><CardTitle>Continue as a private investigation</CardTitle><CardDescription>Export a validated draft and import it into an owned, attested engagement. Imported events and checklist claims require analyst review; no automatic save, evidence link or closure.</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={exportDraft} disabled={!incident.title.trim() || incident.title === "New incident (draft)"}><Download className="mr-2 h-4 w-4" />Export private investigation draft</Button><Link to="/cybersecurity/investigations" className="text-primary underline">Open private investigations</Link><p className="w-full text-xs text-muted-foreground">The file contains incident details in plain JSON. Store it securely; do not include secrets. Private import supports up to 100 timeline events.</p></CardContent></Card>
     <div className="rounded-xl border border-amber-500/20 bg-slate-900/40 p-4 text-sm leading-6 text-slate-400">Operational limits: this is a manual coordination workspace stored only in the current browser session. It does not receive alerts, connect to SIEM/EDR tools, execute containment actions, notify responders, or verify recovery. Follow your organization's approved procedures and preserve evidence.</div>
   </div></div>;
 }
