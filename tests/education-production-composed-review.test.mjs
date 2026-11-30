@@ -25,3 +25,10 @@ test("readiness waits for final PostgreSQL listener rather than transient init s
  assert.match(start,/\[ "\$consecutive" -ge 2 \]/);
  assert.match(start,/else\s+consecutive=0/);
 });
+
+test("historical column types precede policies that depend on them",()=>{
+ const w=load(readFileSync(new URL("../.github/workflows/education-production-composed-rehearsal.yml",import.meta.url),"utf8"));
+ const setup=w.jobs.rehearsal.steps.find(s=>s.name==="Reconstruct audited production differences and existing billing before upgrade").run;
+ const fixture=setup.indexOf("tests/sql/education-db-production-composed-fixture.sql"),policy=setup.indexOf("supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql");
+ assert.ok(fixture>=0 && policy>fixture);
+});
