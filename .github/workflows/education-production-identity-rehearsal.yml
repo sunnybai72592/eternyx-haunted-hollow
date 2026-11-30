@@ -1,0 +1,44 @@
+name: Education production identity compatibility rehearsal (offline)
+on:
+  pull_request:
+    paths:
+      - 'scripts/sql/education-production-review-auth-fk.sql'
+      - 'tests/sql/education-db-production-identity-*.sql'
+      - 'tests/sql/education-db-bootstrap.sql'
+      - '.github/workflows/education-production-identity-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start disposable PostgreSQL without network
+        run: |
+          docker run --detach --rm --network none --name education-prod-identity-ci -e POSTGRES_PASSWORD=synthetic_only postgres:17-alpine
+          for i in $(seq 1 45); do
+            if docker exec education-prod-identity-ci psql -X -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Reproduce historical production identity constraint on synthetic records
+        run: |
+          docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-bootstrap.sql
+          docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-identity-fixture.sql
+      - name: Prove orphan guard fails atomically then rehearse approved-shape candidate
+        run: |
+          if docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-auth-fk.sql > "$RUNNER_TEMP/identity-guard.log" 2>&1; then
+            echo 'ERROR: orphan guard accepted unsafe migration'
+            exit 1
+          fi
+          grep -q 'Historical identity compatibility guard failed' "$RUNNER_TEMP/identity-guard.log"
+          docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-identity-guard.sql
+          docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-auth-fk.sql
+          docker exec -i education-prod-identity-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-identity-post.sql
+      - name: Destroy disposable database
+        if: always()
+        run: docker rm --force education-prod-identity-ci || true
