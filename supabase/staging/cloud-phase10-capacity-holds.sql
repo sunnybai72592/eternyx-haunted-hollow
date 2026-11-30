@@ -28,7 +28,7 @@ CREATE POLICY cloud_hold_owner_read ON public.cloud_capacity_holds
 
 -- Only a future trusted service may call this rehearsal RPC after authenticating
 -- its owner. No HTTP adapter or activation switch is introduced.
-CREATE FUNCTION public.cloud_rehearse_capacity_hold(p_owner uuid,p_slot smallint,p_plan_instance_id timestamptz,p_request_id uuid)
+CREATE FUNCTION public.cloud_rehearse_capacity_hold(p_owner uuid,p_slot smallint,p_plan_instance_id uuid,p_request_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $fn$
 DECLARE p public.cloud_resource_plans%ROWTYPE; h public.cloud_capacity_holds%ROWTYPE;
  t timestamptz; n integer; cpu integer; mem integer; disk integer;
