@@ -76,4 +76,23 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           python3 -I -B scripts/labs-prepare-authenticated-guest.py --http-exercise "$work"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 7606252 --output "$work/release.tgz" 'https://github.com/firecracker-microvm/firecracker/releases/download/v1.18.0/firecracker-v1.18.0-x86_64.tgz'
-          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B scripts/labs-runner-http-exercise.py "$work" --transcript-bridge | node scripts/labs-verify-fixed-transcript.mjs
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B scripts/labs-runner-http-exercise.py "$work" --transcript-bridge | tee "$work/diagnostic.log" | node scripts/labs-verify-fixed-transcript.mjs
+          python3 -I -B - "$work/diagnostic.log" <<'PY'
+          import json,sys
+          rows=[]
+          with open(sys.argv[1],encoding="utf-8") as f:
+              for line in f:
+                  try: value=json.loads(line)
+                  except ValueError: continue
+                  if isinstance(value,dict) and value.get("schema")=="eternyx-live-http-exercise-acceptance-v1":
+                      rows.append(value)
+          if len(rows)!=1:
+              raise SystemExit("missing protected guest acceptance receipt")
+          row=rows[0]
+          required=("syntheticCrossSessionDenied","syntheticForeignCredentialDenied","nonAllowlistedRouteDenied",
+                    "revocationResponseSuppressed","postRevocationForwardDenied","ownedResourcesCleaned")
+          if row.get("protectedFixedGuestExchanges")!=5 or any(row.get(k) is not True for k in required) or any(
+              row.get(k) is not False for k in ("guestCredentialsForwarded","realLearnerAuthVerified","publicIngressVerified","providerActivationAllowed","productionReleaseReady")):
+              raise SystemExit("protected fixed guest acceptance incomplete")
+          print("PASS protected fixed guest transport, synthetic authorization and revocation, cleanup")
+          PY

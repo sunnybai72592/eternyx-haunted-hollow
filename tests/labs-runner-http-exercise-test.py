@@ -5,6 +5,7 @@ import socket
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 spec=importlib.util.spec_from_file_location("live",pathlib.Path(__file__).resolve().parents[1]/"scripts/labs-runner-http-exercise.py")
 m=importlib.util.module_from_spec(spec)
@@ -76,6 +77,56 @@ class LiveExerciseTest(unittest.TestCase):
             m.mission("fixture",lambda:None,exchange,capture=captured.append)
         self.assertEqual(captured,[])
         self.assertEqual(len(calls),6)
+
+    def test_protected_gateway_fixed_bytes_and_revocation(self):
+        calls=[]
+        checks=[]
+        def exchange(path,payload,deadline):
+            self.assertEqual(path,"fixture")
+            calls.append(payload)
+            index=[m.e.request(method,route) for method,route,_ in m.e.ROUTES].index(payload)
+            return response(index)
+        report=m.protected_guest_diagnostic("fixture",lambda:checks.append(True),exchange=exchange)
+        self.assertEqual(len(calls),6)
+        self.assertEqual(len(checks),12)
+        self.assertEqual(report["protectedFixedGuestExchanges"],5)
+        self.assertTrue(report["revocationResponseSuppressed"])
+        self.assertFalse(report["realLearnerAuthVerified"])
+        self.assertFalse(report["guestCredentialsForwarded"])
+
+    def test_gateway_rejects_non_boolean_outage_and_expired_deadline(self):
+        session="123e4567-e89b-42d3-a456-426614174001"
+        grant="rx_"+"a"*64
+        jwt=".".join(["x"*32]*3)
+        args=(session,grant,jwt,"GET","/health")
+        def never(*args):
+            self.fail("denied request reached guest")
+        def outage(*args):
+            raise RuntimeError("verifier unavailable")
+        for verify in (lambda *args: {"authorized":True},outage,lambda *args:False):
+            gateway=m.fixed_guest_gateway("fixture",lambda:None,verify,session,time.monotonic()+1,exchange=never)
+            with self.assertRaises(m.FixedAccessDenied):
+                gateway(*args)
+        with patch.object(m.time,"monotonic",return_value=100):
+            gateway=m.fixed_guest_gateway("fixture",lambda:None,lambda *args:True,session,101,exchange=never)
+        with patch.object(m.time,"monotonic",return_value=101):
+            with self.assertRaises(m.FixedAccessDenied):
+                gateway(*args)
+
+    def test_gateway_rejects_malformed_response_and_attestation_failure(self):
+        session="123e4567-e89b-42d3-a456-426614174001"
+        args=(session,"rx_"+"a"*64,".".join(["x"*32]*3),"GET","/health")
+        gateway=m.fixed_guest_gateway("fixture",lambda:None,lambda *args:True,session,time.monotonic()+1,
+            exchange=lambda *args:response(1))
+        with self.assertRaises((ValueError,RuntimeError)):
+            gateway(*args)
+        def broken():
+            raise RuntimeError("attestation failed")
+        def never(*args):
+            self.fail("attestation failed but guest was reached")
+        gateway=m.fixed_guest_gateway("fixture",broken,lambda *args:True,session,time.monotonic()+1,exchange=never)
+        with self.assertRaisesRegex(RuntimeError,"attestation failed"):
+            gateway(*args)
 
     def test_diagnostic_bundle_cannot_be_used_as_exercise(self):
         with tempfile.TemporaryDirectory() as directory:
