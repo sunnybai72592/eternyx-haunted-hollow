@@ -1,0 +1,89 @@
+name: Education finalized examination browser recovery (read only)
+on:
+  workflow_dispatch:
+    inputs:
+      approve_read_only_recovery:
+        type: boolean
+        required: true
+        default: false
+        description: Verify the already-finalized synthetic examination in desktop and mobile; no retake or grade writes
+permissions:
+  contents: read
+concurrency:
+  group: eternyx-education-hosted-shared-staging
+  cancel-in-progress: false
+jobs:
+  browser-recovery:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' && inputs.approve_read_only_recovery }}
+    runs-on: ubuntu-24.04
+    environment: rls-staging
+    timeout-minutes: 20
+    env:
+      ETERNYX_EDU_RELEASE_MODE: browser_recovery
+      ETERNYX_EDU_BROWSER_RECOVERY_APPROVAL: I_APPROVE_READ_ONLY_EXISTING_FINALIZED_EDUCATION_RESULT
+      ETERNYX_RLS_STAGING_REF: ${{ vars.ETERNYX_RLS_STAGING_REF }}
+      ETERNYX_RLS_PRODUCTION_REF: ${{ vars.ETERNYX_RLS_PRODUCTION_REF }}
+      ETERNYX_EDU_FINALIZE_EXPECTED_SCORE: "7"
+      ETERNYX_EDU_FINALIZE_EXPECTED_MAX: "7"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Build staging-only frontend
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.ETERNYX_RLS_STAGING_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.ETERNYX_RLS_STAGING_PUBLISHABLE_KEY }}
+          VITE_CBT_ATOMIC_RPC: "true"
+          VITE_EDUCATION_INSTRUCTOR_RPC: "true"
+          VITE_EDUCATION_PUBLICATION_RPC: "true"
+          VITE_EDUCATION_WRITTEN_REVIEW_RPC: "true"
+          VITE_EDUCATION_VERIFIED_RESULTS_RPC: "true"
+        run: npm run build
+      - name: Install Chromium without account credentials
+        run: |
+          python3 -m venv "$RUNNER_TEMP/edu-journey-browser"
+          "$RUNNER_TEMP/edu-journey-browser/bin/pip" install --disable-pip-version-check playwright==1.56.0
+          "$RUNNER_TEMP/edu-journey-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Start local staging preview
+        run: |
+          nohup npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/edu-journey-preview.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Locate exact existing official result using real student sessions
+        env:
+          ETERNYX_RLS_STAGING_URL: ${{ secrets.ETERNYX_RLS_STAGING_URL }}
+          ETERNYX_RLS_STAGING_PUBLISHABLE_KEY: ${{ secrets.ETERNYX_RLS_STAGING_PUBLISHABLE_KEY }}
+          ETERNYX_RLS_TEST_A_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_A_EMAIL }}
+          ETERNYX_RLS_TEST_A_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_A_PASSWORD }}
+          ETERNYX_RLS_TEST_B_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_B_EMAIL }}
+          ETERNYX_RLS_TEST_B_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_B_PASSWORD }}
+        run: node scripts/staging/educationFinalizedBrowserRecovery.mjs
+      - name: Verify existing result in real desktop and mobile browser
+        env:
+          ETERNYX_RLS_TEST_A_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_A_EMAIL }}
+          ETERNYX_RLS_TEST_A_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_A_PASSWORD }}
+          ETERNYX_RLS_TEST_B_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_B_EMAIL }}
+          ETERNYX_RLS_TEST_B_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_B_PASSWORD }}
+        run: |
+          "$RUNNER_TEMP/edu-journey-browser/bin/python" tests/browser/education_fresh_journey_hosted.py
+      - name: Erase private target
+        if: always()
+        run: rm -f test-results/education-journey-ui-target-private.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: education-finalized-browser-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/education-hosted-fresh-journey-browser.json
+          if-no-files-found: warn
+          retention-days: 7
