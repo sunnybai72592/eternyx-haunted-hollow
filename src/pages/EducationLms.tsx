@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { courseDraftSchema,courseProgress } from "@/lib/educationLmsContract.mjs";
-import { educationLmsEnabled,verifiedCourseInstructor,ownedCourses,enrolledCourses,openCourse,createCourse,requestCourseReview,completeCourseLesson,loadCourseDraft,saveCourseDraft } from "@/lib/educationLmsRpc";
+import { educationLmsEnabled,verifiedCourseInstructor,ownedCourses,enrolledCourses,openCourse,createCourse,requestCourseReview,completeCourseLesson,loadCourseDraft,saveCourseDraft,learningEntitlement } from "@/lib/educationLmsRpc";
 import type { Draft,Lesson } from "@/lib/educationLmsRpc";
 
 const empty=():Lesson=>({title:"",body:"",minutes:20});
@@ -44,10 +44,12 @@ function AccountLms({owner}:{owner:string}){
  const [error,setError]=useState("");
  const role=useQuery({...options,queryKey:["education-lms",owner,"role"],queryFn:()=>verifiedCourseInstructor(owner)});
  const approved=role.isSuccess&&!role.isFetching&&role.data===true;
- const catalog=useQuery({...options,queryKey:["education-lms",owner,"catalog"],queryFn:()=>enrolledCourses(owner),enabled:mode==="learn"});
+ const entitlement=useQuery({...options,queryKey:["education-lms",owner,"entitlement"],queryFn:()=>learningEntitlement(owner),enabled:mode==="learn"});
+ const learningAllowed=entitlement.isSuccess&&!entitlement.isFetching&&entitlement.data==="allowed";
+ const catalog=useQuery({...options,queryKey:["education-lms",owner,"catalog"],queryFn:()=>enrolledCourses(owner),enabled:mode==="learn"&&learningAllowed});
  const owned=useQuery({...options,queryKey:["education-lms",owner,"owned"],queryFn:()=>ownedCourses(owner),enabled:mode==="author"&&approved});
- const classroom=useQuery({...options,queryKey:["education-lms",owner,"open",selected],queryFn:()=>openCourse(owner,selected!),enabled:mode==="learn"&&!!selected&&catalog.isSuccess&&!catalog.isFetching&&catalog.data.some(c=>c.id===selected)});
- const visibleCourse=classroom.isSuccess&&!classroom.isFetching&&catalog.isSuccess&&!catalog.isFetching&&catalog.data.some(c=>c.id===selected)?classroom.data:null;
+ const classroom=useQuery({...options,queryKey:["education-lms",owner,"open",selected],queryFn:()=>openCourse(owner,selected!),enabled:mode==="learn"&&learningAllowed&&!!selected&&catalog.isSuccess&&!catalog.isFetching&&catalog.data.some(c=>c.id===selected)});
+ const visibleCourse=learningAllowed&&classroom.isSuccess&&!classroom.isFetching&&catalog.isSuccess&&!catalog.isFetching&&catalog.data.some(c=>c.id===selected)?classroom.data:null;
  const progress=visibleCourse?courseProgress(visibleCourse):null;
  const current=visibleCourse?.lessons[lesson-1];
  const valid=courseDraftSchema.safeParse(draft).success;
@@ -96,7 +98,8 @@ function AccountLms({owner}:{owner:string}){
   {role.isError&&<p role="status" className="text-muted-foreground">Instructor authorization unavailable. Learner access is checked separately.</p>}
   {notice&&<p role="status" className="rounded-lg border border-primary/25 p-3">{notice}</p>}
   {error&&<p role="alert" className="rounded-lg border border-destructive p-3">{error}</p>}
-  {mode==="learn"&&<>
+  {mode==="learn"&&!learningAllowed&&<p role="status" className="rounded-lg border p-4">{entitlement.isFetching?"Checking learning entitlement…":entitlement.data==="sandbox_only"?"Sandbox subscriptions do not grant course access.":entitlement.data==="not_entitled"?"Your current plan does not grant hosted course access.":"Learning entitlement could not be verified."} Existing progress is preserved.</p>}
+  {mode==="learn"&&learningAllowed&&<>
    {catalog.isFetching?<p role="status">Checking course access…</p>:catalog.isError?<p role="alert">Courses unavailable. Refresh access to retry.</p>:catalog.isSuccess&&<>
     <h2 className="text-xl font-bold">My enrolled courses</h2>
     {catalog.data.length===0?<p>No active course enrollments.</p>:<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{catalog.data.map(c=><Card key={c.id}><CardHeader><CardTitle className="break-words text-lg">{c.title}</CardTitle></CardHeader><CardContent className="space-y-3"><p className="break-words text-sm text-muted-foreground">{c.description}</p><Progress value={100*c.completed_count/c.lesson_count} aria-label="Course completion"/><p>{c.completed_count} / {c.lesson_count} lessons completed</p><Button variant="outline" disabled={busy} onClick={()=>{setSelected(c.id);setLesson(1);}}>Open course</Button></CardContent></Card>)}</div>}
