@@ -33,3 +33,7 @@ The account provisioning workflow defaults to **check_config_only=true**. Run it
 ## IPv4 GitHub Actions database connection
 
 If direct PostgreSQL discovery cannot connect, use the free Supavisor **Session pooler**. In Eternyx Staging's Supabase dashboard choose Connect → Session pooler and copy only its host (not the connection string or password). Set protected environment variable `ETERNYX_EDU_STAGING_POOLER_HOST` to that exact host. The cluster index is not inferred from the region. The three hosted read gates use port 5432 and username `postgres.mhodwvypfbxafamkrgsk` with the existing staging DB password. With the variable unset the original direct path remains. Fixed diagnostic reason codes distinguish config, network, authentication, tenant, TLS, missing psql and malformed fixture output; no raw error is printed. Never enable paid IPv4 resources or change network restrictions to make this work.
+
+## Hosted browser runner compatibility
+
+Both hosted Education Chromium workflows pin ubuntu-24.04 and Python 3.12 for Playwright 1.56.0. The previously floating ubuntu-latest runner resolved to Ubuntu 26.04, on which this Playwright release refused to install Chromium. Retain the real browser install and pre-write launch check; do not skip them. If installation fails before the backend step, independently confirm the fresh attempt remains unused before a new approved dispatch. No staging data changes are needed for this runner correction.
