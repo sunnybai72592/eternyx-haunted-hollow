@@ -1,4 +1,5 @@
-import { compileLocalPreviewModules } from "@/lib/developerLocalPreviewModules.mjs";
+import { compileLocalPreviewModules, compileLocalPreviewBundle } from "@/lib/developerLocalPreviewModules.mjs";
+import { previewModuleLocation, previewScriptBaseLine } from "@/lib/developerPreviewLocations.mjs";
 import { acceptPreviewConsoleEvent, PREVIEW_LOG_LIMIT } from "@/lib/developerPreviewConsole.mjs";
 import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -70,17 +71,23 @@ export default function DeveloperProjectLab() {
   const previewFrame = useRef<HTMLIFrameElement>(null);
   const consoleSession = useRef("");
   const consoleCount = useRef(0);
-  const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string}>>([]);
+  const runtimeLocations=useRef<{base:number;lines:Record<number,{file:string;line:number}>}|null>(null);
+  const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string;location?:{line:number;column:number};source?:{file:string;line:number}}>>([]);
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{
       if(consoleCount.current>=PREVIEW_LOG_LIMIT)return;
       const row=acceptPreviewConsoleEvent(event,previewFrame.current?.contentWindow,consoleSession.current);
-      if(row){consoleCount.current++;setPreviewLogs(rows=>[...rows,row]);}
+      if(row){
+        consoleCount.current++;
+        const mapping=runtimeLocations.current;
+        const source=row.location&&mapping?previewModuleLocation(row.location.line,mapping.base,mapping.lines):null;
+        setPreviewLogs(rows=>[...rows,source?{...row,source}:row]);
+      }
     };
     window.addEventListener("message",receive);
     return ()=>window.removeEventListener("message",receive);
   },[]);
-  const clearPreviewSession=()=>{consoleSession.current="";consoleCount.current=0;setPreviewLogs([]);};
+  const clearPreviewSession=()=>{consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [importReplacing, setImportReplacing] = useState(false);
   const [importingFiles, setImportingFiles] = useState(false);
@@ -254,8 +261,10 @@ export default function DeveloperProjectLab() {
   const runPreview = () => {
     try {
       const session=crypto.randomUUID();
-      const html = previewDeveloperProject(project, selectedEntry, session,moduleMode?compileLocalPreviewModules(project,selectedModule):undefined);
-      clearPreviewSession();consoleSession.current=session;
+      const bundle=moduleMode?compileLocalPreviewBundle(project,selectedModule):null;
+      const html = previewDeveloperProject(project, selectedEntry, session,bundle?.script);
+      const mapping=bundle?{base:previewScriptBaseLine(previewDeveloperProject(project,selectedEntry,session,"")),lines:bundle.locations}:null;
+      clearPreviewSession();consoleSession.current=session;runtimeLocations.current=mapping;
       setPreviewHtml(html);
       setPreviewSource(previewSignature);
       setPreviewRun((n) => n + 1);
@@ -630,8 +639,8 @@ export default function DeveloperProjectLab() {
             </div>
             <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Runtime console</h3><Button size="sm" variant="outline" onClick={()=>setPreviewLogs([])}>Clear console</Button></div>
-              <p className="text-xs text-slate-400">Untrusted preview output, memory only. First 100 messages per run, up to 500 characters each. Objects are not expanded. Clear does not reset the run limit. Never log secrets.</p>
-              <div className="max-h-56 overflow-auto space-y-1 font-mono text-xs" aria-label="Runtime messages">{previewLogs.length?previewLogs.map((row,i)=><p key={i} className="break-words whitespace-pre-wrap"><span className="text-cyan-300">[{row.level}]</span> {row.text}</p>):<p className="text-slate-500">No runtime messages.</p>}</div>
+              <p className="text-xs text-slate-400">Untrusted preview output, memory only. First 100 messages per run, up to 500 characters each. Objects are not expanded. Error locations are untrusted browser diagnostics; source links are available only for unambiguous module lines in the current preview. Clear does not reset the run limit. Never log secrets.</p>
+              <div className="max-h-56 overflow-auto space-y-1 font-mono text-xs" aria-label="Runtime messages">{previewLogs.length?previewLogs.map((row,i)=><p key={i} className="break-words whitespace-pre-wrap"><span className="text-cyan-300">[{row.level}]</span> {row.text}{row.source ? <button type="button" disabled={previewStale} className="ml-2 underline text-cyan-300 disabled:opacity-50" onClick={()=>{const target=project.files.find(f=>f.name===row.source?.file);if(target&&row.source&&!previewStale)jumpToMatch({file:target.name,index:developerLinePosition(target.content,row.source.line).index,length:0});}}>{row.source.file}:{row.source.line}</button> : row.location ? <span className="ml-2 text-slate-400">Preview line {row.location.line}:{row.location.column}</span> : null}</p>):<p className="text-slate-500">No runtime messages.</p>}</div>
             </section>
             <p className="text-xs leading-5 text-amber-200"><ShieldCheck className="mr-1 inline h-4 w-4" />Sandboxed opaque-origin frame with restrictive CSP. External requests, forms, and subresources are blocked by preview policy; browser navigation behavior varies. Never run untrusted code or paste secrets. This is not a VM or production security guarantee.</p>
           </CardContent>
