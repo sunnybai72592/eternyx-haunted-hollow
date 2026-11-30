@@ -573,7 +573,7 @@ export default function DeveloperProjectLab() {
               <Button onClick={runPreview} disabled={!selectedEntry}><Play className="mr-2 h-4 w-4" />Run preview</Button>
               <Button size="sm" variant="outline" disabled={!selectedEntry} onClick={exportStandalonePreview}><Download className="mr-2 h-4 w-4"/>Export standalone HTML</Button>
               {previewHtml !== null && <Button size="sm" variant="outline" onClick={()=>{setPreviewHtml(null);setPreviewSource("");}}>Stop preview</Button>}
-              {previewStale && <span className="text-xs text-amber-300">Preview differs from the selected page or current files</span>}
+              {previewStale && <span className="text-xs text-amber-300">Preview is older than your current files or selected page</span>}
             </div>
             <div className="space-y-2">
               <label htmlFor="project-preview-entry" className="text-sm font-medium">HTML preview entry</label>
