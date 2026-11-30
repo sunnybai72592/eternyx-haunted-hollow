@@ -14,7 +14,7 @@ const migrations=[
 ["050000_docker_operation_review","ded63b44239ff9607d18432c9a3cb04214600a79"],
 ["070000_docker_signed_command_dispatch","7bf5d8d1bf212bd150f92d9a548fdb03eb42c93e"],
 ["080000_docker_dispatch_receipt_recovery","b5247c4678bf7200cb371c83e6165fb78931b8ad"],
-["090000_docker_lab_incident_triage","daab3f088aa6a5bb0a5f8425835ba32357bdb2"],
+["090000_docker_lab_incident_triage","daab3f088aa6a5bb0a5f5a8425835ba32357bdb2"],
 ["100000_docker_incident_containment","39637d0abed5b719d33913a92069e18843e3b0d6"],
 ["110000_docker_release_review_history","05d655cfc56e8767ef69679d8aebd3c4181cc59e"],
 ["120000_docker_reviewer_accountability_and_event_chain","04434f6c9f8cf0e7743edbb6dc1a2f41663a3ea8"],
@@ -27,6 +27,7 @@ const functions=[
 ["docker-command-dispatch",false,"cd412922960b58d886d95e9e489d2edf520ec8de"]
 ];
 function source(path,pin){
+ if(pin!==undefined&&!/^[a-f0-9]{40}$/.test(pin))throw Error("Malformed reviewed Git blob pin: "+path);
  const committed=git("rev-parse","HEAD:"+path);
  const worktree=git("hash-object","--no-filters","--",path);
  if(committed!==worktree||(pin&&committed!==pin))throw Error("Unreviewed source drift: "+path);
