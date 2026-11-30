@@ -24,7 +24,7 @@ const steps=getWorkflowPreset("clean");
 
 async function loadActualWorker(database,config={}){
   let captured;
-  const original=await readFile(sourceUrl,"utf8");
+  const original=await readFile(config.oneShotAcceptance===true?new URL("../scripts/automation-staging-one-shot-worker.ts.txt",import.meta.url):sourceUrl,"utf8");
   // Actual unchanged handler (aside from compiled TypeScript typing). Strip
   // static imports so the isolated Node VM can inject real pure crypto and
   // workflow functions; no Supabase network/Deno runtime is involved.
@@ -596,11 +596,11 @@ test("no recursive retry or additional claim is performed after an ambiguous lea
   assert.equal(r.body.schedulerEnabled,undefined);
 });
 
-const stageConfig={SUPABASE_URL:"https://mhodwvypfbxafamkrgsk.supabase.co"};
+const stageConfig={oneShotAcceptance:true,SUPABASE_URL:"https://mhodwvypfbxafamkrgsk.supabase.co"};
 const acceptanceBody=JSON.stringify({action:"acceptance_tick"});
 test("one-shot action is denied on production and unrelated projects",async()=>{
  for(const cfg of [{SUPABASE_URL:"https://wcncuarekaofmfurbtbh.supabase.co"},{SUPABASE_URL:"https://offline-fixture.invalid"}]){
-  const db=makeDb();const r=await tick(db,{body:acceptanceBody},cfg);
+  const db=makeDb();const r=await tick(db,{body:acceptanceBody},{...cfg,oneShotAcceptance:true});
   assert.equal(r.status,403);assert.equal(db.calls.length,0);
  }
 });
