@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/authStore";
-import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment, validateDraftReceipt, validateNextRevision, revisionSchema } from "@/lib/educationLmsContract.mjs";
+import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment, validateDraftReceipt, validateNextRevision, revisionSchema, learnerAnalyticsSchema, validateInstructorAnalytics } from "@/lib/educationLmsContract.mjs";
 
 // Staging-only and disabled by default. No production origin or fallback.
 const STAGING_URL="https://mhodwvypfbxafamkrgsk.supabase.co";
@@ -86,3 +86,8 @@ export async function changeCourseEnrollment(owner:string,course:string,student:
  if(typeof active!=="boolean")throw Error("Invalid enrollment decision.");
  if(await rpc(owner,"education_lms_enroll",{p_course:idSchema.parse(course),p_student:idSchema.parse(student),p_active:active})!==true)throw Error("Enrollment change not confirmed.");
 }
+
+export type LearnerAnalytics={active_courses:number;completed_courses:number;total_lessons:number;completed_lessons:number;through_utc:string;daily:{day:string;completed:number}[]};
+export type InstructorAnalytics={course_id:string;lesson_count:number;active_learners:number;completed_learners:number|null;completed_lessons:number|null};
+export async function learnerAnalytics(owner:string):Promise<LearnerAnalytics>{return learnerAnalyticsSchema.parse(await rpc(owner,"education_lms_learner_analytics"));}
+export async function instructorAnalytics(owner:string,course:CourseSummary):Promise<InstructorAnalytics>{return validateInstructorAnalytics(await rpc(owner,"education_lms_instructor_analytics",{p_course:idSchema.parse(course.id)}),course.id,course.lesson_count);}
