@@ -1,6 +1,24 @@
 import ts from "typescript";
 import {normalizeDeveloperProject} from "./developerProjectLab.mjs";
 export const TYPECHECK_LIMIT=80;
+// Exact installed React 18 declaration set. Project code never chooses asset URLs.
+export const REACT_TYPE_FILES=Object.freeze({
+ "/vendor/react/index.d.ts":"@types/react/index.d.ts",
+ "/vendor/react/global.d.ts":"@types/react/global.d.ts",
+ "/vendor/react-dom/index.d.ts":"@types/react-dom/index.d.ts",
+ "/vendor/react-dom/client.d.ts":"@types/react-dom/client.d.ts",
+ "/vendor/prop-types/index.d.ts":"@types/prop-types/index.d.ts",
+ "/vendor/csstype/index.d.ts":"csstype/index.d.ts"
+});
+export async function loadReactTypeLibraries(read){
+ const result=new Map();
+ for(const [key,path] of Object.entries(REACT_TYPE_FILES)){
+  const source=await read(path);
+  if(typeof source!=="string"||!source.length||source.length>3000000)throw new Error("React compiler declarations unavailable.");
+  result.set(key,source);
+ }
+ return result;
+}
 const LIB=/^lib\.(?:es(?:5|201[5-9]|202[0-2])(?:\.[a-z0-9]+)*|dom(?:\.iterable)?|decorators(?:\.legacy)?)\.d\.ts$/;
 export async function loadTypecheckLibraries(read){
  const libs=new Map(),queue=["lib.es2022.d.ts","lib.dom.d.ts","lib.dom.iterable.d.ts"];
@@ -15,26 +33,38 @@ export async function loadTypecheckLibraries(read){
  }
  return libs;
 }
-export function checkProjectTypes(project,libraries){
+export function checkProjectTypes(project,libraries,reactLibraries=undefined){
  const valid=normalizeDeveloperProject(project);
- const files=new Map(valid.files.filter(f=>/\.(?:ts|js|json)$/i.test(f.name)).map(f=>["/project/"+f.name,f.content]));
- const roots=[...files.keys()].filter(name=>/\.(?:ts|js)$/i.test(name));
- const typed=roots.filter(name=>/\.ts$/i.test(name));
+ const files=new Map(valid.files.filter(f=>/\.(?:ts|tsx|js|jsx|json)$/i.test(f.name)).map(f=>["/project/"+f.name,f.content]));
+ const roots=[...files.keys()].filter(name=>/\.(?:ts|tsx|js|jsx)$/i.test(name));
+ const typed=roots.filter(name=>/\.tsx?$/i.test(name));
  if(!typed.length)return {filesChecked:0,issues:[],truncated:false};
  const all=new Map(files);
+ const useReact=reactLibraries!==undefined;
+ if(useReact){
+  for(const key of Object.keys(REACT_TYPE_FILES)){
+   const source=reactLibraries.get(key);
+   if(typeof source!=="string"||!source.length||source.length>3000000)throw new Error("React compiler declarations incomplete.");
+   all.set(key,source);
+  }
+  roots.push("/vendor/react/index.d.ts");
+ }else if(typed.some(name=>/\.tsx$/i.test(name)))throw new Error("React compiler declarations incomplete.");
  for(const [name,source] of libraries){if(!LIB.test(name)||typeof source!=="string")throw new Error("Invalid compiler library.");all.set("/lib/"+name,source);}
- const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,allowJs:true,checkJs:false,resolveJsonModule:true,allowImportingTsExtensions:true,esModuleInterop:true,skipLibCheck:true,types:[],lib:["lib.es2022.d.ts","lib.dom.d.ts","lib.dom.iterable.d.ts"]};
+ const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,jsx:ts.JsxEmit.React,noEmit:true,allowJs:true,checkJs:false,resolveJsonModule:true,allowImportingTsExtensions:true,esModuleInterop:true,skipLibCheck:true,types:[],lib:["lib.es2022.d.ts","lib.dom.d.ts","lib.dom.iterable.d.ts"]};
  const host={
   getSourceFile:(name,languageVersion)=>all.has(name)?ts.createSourceFile(name,all.get(name),languageVersion,true):undefined,
   getDefaultLibFileName:()=>"/lib/lib.es2022.d.ts",getDefaultLibLocation:()=>"/lib",
   writeFile:()=>{throw new Error("Type checking cannot emit files.");},
   getCurrentDirectory:()=>"/project",getCanonicalFileName:name=>name,useCaseSensitiveFileNames:()=>true,getNewLine:()=>"\n",
-  fileExists:name=>all.has(name),readFile:name=>all.get(name),directoryExists:name=>["/","/lib","/project"].includes(name),getDirectories:()=>[],
-  resolveModuleNames:names=>names.map(spec=>{
-   if(!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:js|ts|json)$/i.test(spec))return undefined;
+  fileExists:name=>all.has(name),readFile:name=>all.get(name),directoryExists:name=>["/","/lib","/project","/vendor","/vendor/react","/vendor/react-dom","/vendor/prop-types","/vendor/csstype"].includes(name),getDirectories:()=>[],
+  resolveModuleNames:(names,containingFile)=>names.map(spec=>{
+   const vendor=useReact&&({react:"/vendor/react/index.d.ts","react-dom/client":"/vendor/react-dom/client.d.ts",...(containingFile.startsWith("/vendor/")?{"react-dom":"/vendor/react-dom/index.d.ts","prop-types":"/vendor/prop-types/index.d.ts",csstype:"/vendor/csstype/index.d.ts"}:{})})[spec];
+   if(typeof vendor==="string"&&all.has(vendor))return {resolvedFileName:vendor,extension:ts.Extension.Dts,isExternalLibraryImport:true};
+   if(!containingFile.startsWith("/project/"))return undefined;
+   if(!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:js|ts|jsx|tsx|json)$/i.test(spec))return undefined;
    const name="/project/"+spec.slice(2);
    if(!files.has(name))return undefined;
-   return {resolvedFileName:name,extension:/\.d\.ts$/i.test(name)?ts.Extension.Dts:/\.ts$/i.test(name)?ts.Extension.Ts:/\.json$/i.test(name)?ts.Extension.Json:ts.Extension.Js,isExternalLibraryImport:false};
+   return {resolvedFileName:name,extension:/\.d\.ts$/i.test(name)?ts.Extension.Dts:/\.tsx$/i.test(name)?ts.Extension.Tsx:/\.jsx$/i.test(name)?ts.Extension.Jsx:/\.ts$/i.test(name)?ts.Extension.Ts:/\.json$/i.test(name)?ts.Extension.Json:ts.Extension.Js,isExternalLibraryImport:false};
   })
  };
  const program=ts.createProgram(roots,options,host);

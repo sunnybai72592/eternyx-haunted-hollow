@@ -57,10 +57,16 @@ export function createDeveloperProject(template = "starter", id = "new-project")
       { name: "index.html", content: '<main><h1>Simple landing page</h1><p>A lightweight, responsive page.</p><a href="#features">See features</a><section id="features"><h2>Features</h2><p>Update the text and styles to customize.</p></section></main>' },
       { name: "styles.css", content: "body{font:16px system-ui;color:#1f2937;margin:0;background:#e2e8f0}main{max-width:760px;margin:auto;padding:64px 24px}h1{font-size:clamp(2rem,6vw,4rem)}section{margin-top:70px;padding:24px;border-radius:16px;background:#fff}" },
     ],
+    react: [
+      {name:"index.html",content:'<main id="root"></main>'},
+      {name:"styles.css",content:"body{font:16px system-ui;background:#e2e8f0;color:#172033}.panel{max-width:520px;margin:40px auto;background:white;padding:24px;border-radius:16px}button{padding:10px 16px;cursor:pointer}"},
+      {name:"app.tsx",content:'import React, {useState} from "react";\nimport {createRoot} from "react-dom/client";\nimport {Counter} from "./Counter.tsx";\nfunction App(){const [count,setCount]=useState<number>(0);return <section className="panel"><h1>ETERNYX React starter</h1><Counter count={count} onIncrease={()=>setCount(value=>value+1)}/></section>;}\ncreateRoot(document.getElementById("root")!).render(<App/>);'},
+      {name:"Counter.tsx",content:'import React from "react";\ninterface Props {count:number;onIncrease:()=>void}\nexport function Counter({count,onIncrease}:Props){return <><p id="count">{count}</p><button id="increase" type="button" onClick={onIncrease}>Increase</button></>;}'}
+    ],
     blank: [{ name: "index.html", content: "<main><h1>Untitled project</h1></main>" }],
   };
   if (!Object.hasOwn(templates, template)) throw new Error("Unknown project template.");
-  return normalizeDeveloperProject({ id, name: template === "starter" ? "My first project" : template === "landing" ? "Landing page" : "Untitled project", files: templates[template] });
+  return normalizeDeveloperProject({ id, name: template === "starter" ? "My first project" : template === "landing" ? "Landing page" : template === "react" ? "React starter" : "Untitled project", files: templates[template] });
 }
 
 export function addDeveloperFile(project, name, content = "") {
