@@ -3,6 +3,17 @@ import { createInvestigation } from './securityInvestigationUtils.mjs';
 export const INCIDENT_HANDOFF_MAX_BYTES=256*1024;
 const schema='eternyx.incident-draft.v1';
 const bytes=value=>new TextEncoder().encode(value).length;
+function investigationSummary(incident){
+ const summary=[
+  'Imported analyst draft; not independently verified.',
+  'Scenario: '+INCIDENT_PLAYBOOKS[incident.type].label,
+  'Reported response status: '+incident.status,
+  'Reported affected services: '+(incident.affectedServices||'Not supplied'),
+  incident.summary
+ ].join('\n');
+ if(summary.length>4000)throw Error('Investigation summary exceeds 4,000 characters including handoff context.');
+ return summary;
+}
 export function exportIncidentDraft({incident,timeline,completedActions}){
  const briefing=validateIncident(incident);
  if(briefing.title==='New incident (draft)')throw Error('Enter a specific incident title.');
@@ -12,6 +23,7 @@ export function exportIncidentDraft({incident,timeline,completedActions}){
   const row=validateTimelineEntry(entry);
   return {...row,timestamp:new Date(row.timestamp).toISOString()};
  }),completedActions:[...new Set(completedActions)].sort((a,b)=>a-b)};
+ investigationSummary(briefing);
  const raw=JSON.stringify(result);
  if(bytes(raw)>INCIDENT_HANDOFF_MAX_BYTES)throw Error('Incident draft exceeds size limit.');
  return raw;
@@ -23,13 +35,7 @@ export function importIncidentDraft(raw,engagement,ownerId,target,makeId=()=>cry
  // Validate again, ignore all extra fields (including supplied IDs or evidence).
  const data=JSON.parse(exportIncidentDraft(input));
  const incident=data.incident;
- const summary=[
-  'Imported analyst draft; not independently verified.',
-  'Scenario: '+INCIDENT_PLAYBOOKS[incident.type].label,
-  'Reported response status: '+incident.status,
-  'Reported affected services: '+(incident.affectedServices||'Not supplied'),
-  incident.summary
- ].join('\n');
+ const summary=investigationSummary(incident);
  const completed=new Set(data.completedActions);
  const snapshot=createInvestigation({
   target,title:incident.title,summary,investigator:incident.commander,priority:incident.severity,
