@@ -19,6 +19,7 @@ def load(name,file):
 
 v=load("live","labs-runner-fixed-vsock.py")
 e=load("exercise","labs-http-exercise-check.py")
+broker=load("private_verifier","labs-fixed-guest-verifier.py")
 PROFILE="http-security-exercise-v1"
 BODIES=({"status":"ready"},{"role":"learner","data":"synthetic"},
         {"error":"forbidden"},{"error":"not_found"},{"error":"method_not_allowed"})
@@ -140,6 +141,13 @@ def fixed_guest_gateway(path,attest,verifier,bound_session,deadline,*,exchange=t
             raise FixedAccessDenied("Fixed guest access expired")
         return raw
     return request
+
+
+def fixed_guest_broker_gateway(path,attest,connection,bound_session,deadline,*,exchange=transact):
+    # The operator-owned broker socket is inherited, never created from a
+    # learner-provided path. The caller owns and closes its lifetime.
+    verifier=broker.BrokerVerifier(connection,bound_session,deadline)
+    return fixed_guest_gateway(path,attest,verifier,bound_session,deadline,exchange=exchange)
 
 
 def protected_guest_diagnostic(path,attest,*,exchange=transact):
