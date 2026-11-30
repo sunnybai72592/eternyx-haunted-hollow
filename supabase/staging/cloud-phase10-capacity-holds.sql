@@ -62,13 +62,13 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.cloud_rehearse_capacity_hold(uuid,smallint,uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.cloud_rehearse_capacity_hold(uuid,smallint,uuid,uuid) TO service_role;
 
-CREATE FUNCTION public.cloud_release_capacity_hold(p_owner uuid,p_request_id uuid)
+CREATE FUNCTION public.cloud_release_capacity_hold(p_owner uuid,p_plan_instance_id uuid,p_request_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $fn$
 DECLARE h public.cloud_capacity_holds%ROWTYPE; t timestamptz;
 BEGIN
- IF p_owner IS NULL OR p_request_id IS NULL THEN RETURN jsonb_build_object('ok',false,'reason','invalid_request'); END IF;
+ IF p_owner IS NULL OR p_plan_instance_id IS NULL OR p_request_id IS NULL THEN RETURN jsonb_build_object('ok',false,'reason','invalid_request'); END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(20261130,pg_catalog.hashtext(p_owner::text));
- SELECT * INTO h FROM public.cloud_capacity_holds WHERE owner_id=p_owner AND request_id=p_request_id FOR UPDATE;
+ SELECT * INTO h FROM public.cloud_capacity_holds WHERE owner_id=p_owner AND plan_instance_id=p_plan_instance_id AND request_id=p_request_id FOR UPDATE;
  IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'reason','not_found'); END IF;
  t:=pg_catalog.clock_timestamp();
  IF h.released_at IS NOT NULL THEN RETURN jsonb_build_object('ok',true,'reused',true,'state','released','actual_capacity_reserved',false,'execution_authorized',false); END IF;
@@ -76,5 +76,5 @@ BEGIN
  UPDATE public.cloud_capacity_holds SET released_at=t WHERE owner_id=p_owner AND request_id=p_request_id;
  RETURN jsonb_build_object('ok',true,'reused',false,'state','released','actual_capacity_reserved',false,'execution_authorized',false);
 END $fn$;
-REVOKE ALL ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid,uuid) TO service_role;
