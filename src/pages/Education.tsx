@@ -11,6 +11,7 @@ import {
   prioritizeEducationCatalog,
 } from "@/lib/educationCatalogProgress.mjs";
 import { educationAttemptNavigation } from "@/lib/educationAttemptNavigation.mjs";
+import { educationLmsEnabled } from "@/lib/educationLmsRpc";
 import { atomicCbtEnabled } from "@/lib/educationCbtRpc";
 import { publicationRpcEnabled, listEnrolledEducationTests } from "@/lib/educationPublicationRpc";
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,12 @@ export default function Education() {
           </p>
         </header>
 
+        {educationLmsEnabled && !authLoading && isAuthenticated && (
+          <section aria-label="Hosted learning courses" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
+            <div><h2 className="font-semibold">Course Studio &amp; Classroom</h2><p className="mt-1 text-sm text-muted-foreground">Access enrolled courses, persistent learning progress and verified instructor authoring.</p></div>
+            <Button asChild variant="outline"><Link to="/education/courses">Open courses <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true"/></Link></Button>
+          </section>
+        )}
         <section aria-label="Structured study paths" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-semibold text-foreground">Build and follow real study paths</h2>
