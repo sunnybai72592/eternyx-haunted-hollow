@@ -1,3 +1,4 @@
+import { MEDIATED_EVIDENCE, downloadPrivateEvidence, uploadPrivateEvidence } from "@/lib/privateEvidenceClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Archive, ClipboardCheck, Download, FileText, Loader2, Plus, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
@@ -148,6 +149,9 @@ export default function SecurityCaseWorkspace() {
     const objectPath = userId + "/" + selected.id + "/" + crypto.randomUUID() + "-" + file.name;
     setWorking(true); setError(""); setNotice("");
     try {
+      if (MEDIATED_EVIDENCE) {
+        await uploadPrivateEvidence(userId, selected.id, file, CASE_MARKER);
+      } else {
       const upload = await supabase.storage.from("pentest-evidence").upload(objectPath, file, {
         contentType: "application/json", upsert: false,
       });
@@ -162,6 +166,7 @@ export default function SecurityCaseWorkspace() {
         throw new Error("Case metadata was not registered. " + (cleanup.error
           ? "Orphan cleanup also failed; contact support. "
           : "The unregistered file was cleaned up. ") + registered.error.message);
+      }
       }
       setDirty(false);
       setNotice("Private case snapshot saved and audit metadata registered. New changes require a new snapshot.");
@@ -180,7 +185,7 @@ export default function SecurityCaseWorkspace() {
     }
     setWorking(true); setError(""); setNotice("");
     try {
-      const { data, error: downloadError } = await supabase.storage.from("pentest-evidence").download(record.storage_path);
+      const { data, error: downloadError } = await downloadPrivateEvidence(record, userId, selected.id, () => supabase.storage.from("pentest-evidence").download(record.storage_path));
       if (downloadError || !data) throw new Error("Private case could not be downloaded.");
       if (data.size > MAX_CASE_BYTES) throw new Error("Case file exceeds the allowed size.");
       const parsed = parseCaseSnapshot(await data.text(), selected, userId);

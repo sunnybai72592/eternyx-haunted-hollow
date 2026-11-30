@@ -1,3 +1,4 @@
+import { downloadPrivateEvidence } from "@/lib/privateEvidenceClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Activity, ArrowLeft, ArrowRight, Download, FileClock, FileSearch, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
@@ -116,7 +117,7 @@ export default function SecurityCaseIntelligence() {
         !item.storage_path.startsWith(userId + "/" + selected.id + "/")) {
       throw new Error("Evidence metadata does not match this private engagement.");
     }
-    const { data, error: downloadError } = await supabase.storage.from("pentest-evidence").download(item.storage_path);
+    const { data, error: downloadError } = await downloadPrivateEvidence(item, userId, selected.id, () => supabase.storage.from("pentest-evidence").download(item.storage_path));
     if (downloadError || !data) throw new Error("Private snapshot download failed.");
     if (data.size < 1 || data.size > MAX_CASE_BYTES) throw new Error("Snapshot is outside the supported size range.");
     return parseCaseSnapshot(await data.text(), selected, userId);

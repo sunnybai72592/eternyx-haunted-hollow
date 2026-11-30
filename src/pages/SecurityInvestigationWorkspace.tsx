@@ -1,3 +1,4 @@
+import { MEDIATED_EVIDENCE, downloadPrivateEvidence, uploadPrivateEvidence } from "@/lib/privateEvidenceClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ClipboardList, Download, FileClock, Loader2, Plus, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
@@ -209,6 +210,9 @@ export default function SecurityInvestigationWorkspace() {
       const blob = new File([JSON.stringify(snapshot)], "security-investigation-" + crypto.randomUUID() + ".json", { type: "application/json" });
       if (blob.size < 1 || blob.size > INVESTIGATION_MAX_BYTES) throw new Error("Investigation snapshot is oversized.");
       const objectPath = userId + "/" + selected.id + "/" + crypto.randomUUID() + "-" + blob.name;
+      if (MEDIATED_EVIDENCE) {
+        await uploadPrivateEvidence(userId, selected.id, blob, INVESTIGATION_MARKER);
+      } else {
       const upload = await supabase.storage.from("pentest-evidence").upload(objectPath, blob, {
         contentType: "application/json", upsert: false,
       });
@@ -221,6 +225,7 @@ export default function SecurityInvestigationWorkspace() {
         const cleanup = await supabase.storage.from("pentest-evidence").remove([objectPath]);
         throw new Error("Case metadata registration failed: " + registered.error.message +
           (cleanup.error ? ". Unregistered object cleanup failed; contact support." : ". Unregistered object cleaned up."));
+      }
       }
       editCase({ createdAt: snapshot.createdAt });
       setDirty(false);
@@ -240,7 +245,7 @@ export default function SecurityInvestigationWorkspace() {
     }
     setWorking(true); setError(""); setNotice("");
     try {
-      const download = await supabase.storage.from("pentest-evidence").download(record.storage_path);
+      const download = await downloadPrivateEvidence(record, userId, selected.id, () => supabase.storage.from("pentest-evidence").download(record.storage_path));
       if (download.error || !download.data || download.data.size > INVESTIGATION_MAX_BYTES) {
         throw new Error("Private investigation file could not be downloaded safely.");
       }
