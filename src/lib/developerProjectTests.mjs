@@ -70,7 +70,7 @@ export function normalizeDeveloperTestCase(testCase) {
     }
   }
   if (DEVELOPER_INTEGRATION_KINDS.includes(testCase.kind) && developerIntegrationKindForFile(file) !== testCase.kind) {
-    throw new Error("Integration checks require index.html, a .css source or a .js source, respectively.");
+    throw new Error("Integration checks require index.html, a .css source or a .js/.ts source, respectively.");
   }
   if (testCase.kind === "html-anchor-exists") {
     if (file.toLowerCase() !== "index.html" || !SAFE_ANCHOR.test(expected)) {

@@ -86,7 +86,7 @@ export function inspectDeveloperProject(project) {
       if (externalUrl) push("warning", "blocked-css-url", file.name, lineNumber(content, externalUrl.index),
         "External CSS resources are blocked by the isolated preview.");
     }
-    if (extension === "js") {
+    if (extension === "js" || extension === "ts") {
       const network = /\b(?:fetch\s*\(|XMLHttpRequest\b|WebSocket\s*\()/g.exec(content);
       if (network) push("warning", "blocked-network", file.name, lineNumber(content, network.index),
         "Network APIs are blocked by preview CSP; this is a static advisory, not JavaScript execution analysis.");
