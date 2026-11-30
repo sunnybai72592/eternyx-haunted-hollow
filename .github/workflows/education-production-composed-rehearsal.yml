@@ -42,7 +42,9 @@ jobs:
           exit 1
       - name: Reconstruct audited production differences and existing billing before upgrade
         run: |
-          for file in tests/sql/education-db-bootstrap.sql tests/sql/education-db-production-identity-fixture.sql tests/sql/education-db-production-identity-guard.sql scripts/sql/education-production-review-auth-fk.sql tests/sql/education-db-production-identity-post.sql supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql tests/sql/education-db-production-composed-fixture.sql supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql tests/sql/education-db-production-composed-billing.sql; do
+          # Establish native production-shaped column types before installing policies
+          # that depend on them. The actual upgrade never changes these column types.
+          for file in tests/sql/education-db-bootstrap.sql tests/sql/education-db-production-identity-fixture.sql tests/sql/education-db-production-identity-guard.sql scripts/sql/education-production-review-auth-fk.sql tests/sql/education-db-production-identity-post.sql tests/sql/education-db-production-composed-fixture.sql supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql tests/sql/education-db-production-composed-billing.sql; do
             echo "Rehearsing $file"
             docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
