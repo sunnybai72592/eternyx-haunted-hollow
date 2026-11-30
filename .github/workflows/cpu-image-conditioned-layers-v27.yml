@@ -1,4 +1,4 @@
-name: CPU image conditioned layers V27 and V28
+name: CPU image conditioned layers V27 to V29
 on:
   pull_request:
     paths:
@@ -13,6 +13,8 @@ on:
       - "gpu-worker/train_native_rich_appearance.py"
       - "gpu-worker/generate_image_conditioned_layers.py"
       - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/tests/test_refined_image_animation.py"
       - "gpu-worker/tests/test_single_image_animation.py"
       - "gpu-worker/train_learned_layered_scene.py"
       - "gpu-worker/train_pace_scene_diffusion.py"
@@ -40,6 +42,8 @@ on:
       - "gpu-worker/train_native_rich_appearance.py"
       - "gpu-worker/generate_image_conditioned_layers.py"
       - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/tests/test_refined_image_animation.py"
       - "gpu-worker/tests/test_single_image_animation.py"
       - "gpu-worker/train_learned_layered_scene.py"
       - "gpu-worker/train_pace_scene_diffusion.py"
@@ -81,5 +85,7 @@ jobs:
           ffmpeg -hide_banner -encoders | grep libx264
       - name: Verify V28 source admission, extraction and duration contracts
         run: python -m unittest discover -s gpu-worker/tests -p 'test_single_image_animation.py' -v
+      - name: Verify V29 masks, preview integrity and independent motion
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_refined_image_animation.py' -v
       - name: Train and verify actual generated MP4
         run: python -m unittest discover -s gpu-worker/tests -p 'test_image_conditioned_layers.py' -v
