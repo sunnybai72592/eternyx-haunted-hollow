@@ -3,9 +3,9 @@ import {Link} from "react-router-dom";
 import {AlertTriangle,Cloud,Container,RefreshCw,ShieldAlert,ShieldCheck,Server,Activity,Clock3} from "lucide-react";
 import {supabase} from "@/integrations/supabase/client";
 import {useAuthStore} from "@/store/authStore";
-import {buildCloudHostedOwnerSummary} from "@/lib/cloudHostedOwnerSummary.mjs";
+import {buildCloudHostedOwnerSummary,buildCloudGovernanceSummary,isCloudSampleFresh,CLOUD_SAMPLE_TTL_MS} from "@/lib/cloudHostedOwnerSummary.mjs";
 
-type HostedSummary=ReturnType<typeof buildCloudHostedOwnerSummary>;
+type HostedSummary=ReturnType<typeof buildCloudHostedOwnerSummary> & {governance:ReturnType<typeof buildCloudGovernanceSummary>};
 type State={ownerId:string|null;loading:boolean;error:string;summary:HostedSummary|null};
 const unavailable:State={ownerId:null,loading:false,error:"",summary:null};
 
@@ -33,56 +33,97 @@ export default function HostedCloudControlCenter(){
  const isAuthenticated=useAuthStore(s=>s.isAuthenticated);
  const owner=isAuthenticated?userId:null;
  const serial=useRef(0);
+ const inFlight=useRef(false);
+ const [autoRefresh,setAutoRefresh]=useState(false);
  const [state,setState]=useState<State>(unavailable);
 
  const load=useCallback(async()=>{
   const token=++serial.current;
-  if(!owner){setState(unavailable);return;}
+  if(!owner||document.visibilityState!=="visible"||!navigator.onLine){setState(unavailable);return;}
+  inFlight.current=true;
+  const deadline=window.setTimeout(()=>{
+   if(serial.current!==token)return;
+   serial.current++;inFlight.current=false;
+   setState({ownerId:owner,loading:false,error:"Account request timed out. Refresh to retry.",summary:null});
+  },15000);
   setState({ownerId:owner,loading:true,error:"",summary:null});
   try{
-   const before=await supabase.auth.getUser();
+   const session=await supabase.auth.getSession();
+   const accessToken=session.data.session?.access_token;
+   if(session.error||session.data.session?.user.id!==owner||!accessToken)throw Error("Account identity unavailable.");
+   const before=await supabase.auth.getUser(accessToken);
    if(before.error||before.data.user?.id!==owner||before.data.user.is_anonymous)
     throw new Error("Account identity unavailable.");
    // These are the existing owner-scoped protected endpoints; no new
    // connector credentials, arbitrary URLs, mutation actions or Docker socket.
    const [enrollment,control]=await Promise.all([
-    supabase.functions.invoke("docker-enrollment",{body:{action:"list"}}),
-    supabase.functions.invoke("docker-control",{body:{action:"list"}})
+    supabase.functions.invoke("docker-enrollment",{body:{action:"list"},headers:{Authorization:"Bearer "+accessToken}}),
+    supabase.functions.invoke("docker-control",{body:{action:"list"},headers:{Authorization:"Bearer "+accessToken}})
    ]);
    if(enrollment.error||control.error)
     throw new Error("Hosted account endpoint unavailable.");
    const after=await supabase.auth.getSession();
-   if(after.error||after.data.session?.user.id!==owner)
+   if(after.error||after.data.session?.user.id!==owner||after.data.session.access_token!==accessToken||
+      useAuthStore.getState().user?.id!==owner||!useAuthStore.getState().isAuthenticated||document.visibilityState!=="visible"||!navigator.onLine)
     throw new Error("Account identity changed during refresh.");
-   const summary=buildCloudHostedOwnerSummary(enrollment.data,control.data);
+   const summary={...buildCloudHostedOwnerSummary(enrollment.data,control.data),governance:buildCloudGovernanceSummary(control.data,owner)};
+   if(!isCloudSampleFresh(summary.observedAt))throw Error("Hosted observation stale.");
    if(serial.current!==token)return;
    setState({ownerId:owner,loading:false,error:"",summary});
   }catch(error){
    if(serial.current!==token)return;
    setState({ownerId:owner,loading:false,error:errorMessage(error),summary:null});
+  }finally{
+   window.clearTimeout(deadline);
+   if(serial.current===token)inFlight.current=false;
   }
  },[owner]);
 
  useEffect(()=>{
   void load();
-  return ()=>{serial.current++;};
+  return ()=>{serial.current++;inFlight.current=false;};
  },[load]);
 
- // Return-to-tab revalidation is bounded and opt-in to visibility, not an
- // unattended poll or costly cloud worker. Never retain a stale server sample.
+ // Expire visible samples even when the user never switches tabs. No hidden polling.
  useEffect(()=>{
-  const onVisible=()=>{
-   if(!owner||document.visibilityState!=="visible")return;
-   const current=state.ownerId===owner?state.summary:null;
-   if(current&&Date.now()-Date.parse(current.observedAt)>120000)void load();
+  if(!owner||state.ownerId!==owner||!state.summary)return;
+  const expire=()=>setState(current=>current.ownerId===owner&&current.summary===state.summary?
+    {...current,summary:null,error:"Account observation expired. Refresh for current records."}:current);
+  const timeout=window.setTimeout(expire,Math.max(0,CLOUD_SAMPLE_TTL_MS-(Date.now()-Date.parse(state.summary.observedAt))));
+  return ()=>window.clearTimeout(timeout);
+ },[owner,state.ownerId,state.summary]);
+
+ useEffect(()=>{
+  const invalidate=()=>{
+   serial.current++;inFlight.current=false;setState(unavailable);
   };
+  const onVisible=()=>{
+   if(document.visibilityState!=="visible"){invalidate();return;}
+   if(owner&&!inFlight.current)void load();
+  };
+  const onOnline=()=>{if(owner&&document.visibilityState==="visible"&&!inFlight.current)void load();};
   document.addEventListener("visibilitychange",onVisible);
-  return ()=>document.removeEventListener("visibilitychange",onVisible);
- },[owner,state.ownerId,state.summary,load]);
+  window.addEventListener("offline",invalidate);
+  window.addEventListener("online",onOnline);
+  return ()=>{
+   document.removeEventListener("visibilitychange",onVisible);
+   window.removeEventListener("offline",invalidate);
+   window.removeEventListener("online",onOnline);
+  };
+ },[owner,load]);
+ useEffect(()=>{setAutoRefresh(false);},[owner]);
+ useEffect(()=>{
+  if(!owner||!autoRefresh)return;
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==="visible"&&navigator.onLine&&!inFlight.current)void load();
+  },60000);
+  return ()=>window.clearInterval(timer);
+ },[owner,autoRefresh,load]);
 
  const own=state.ownerId===owner;
- const summary=own?state.summary:null;
+ const summary=own&&state.summary&&isCloudSampleFresh(state.summary.observedAt)?state.summary:null;
  const loading=owner&&own&&state.loading;
+ const governance=summary?.governance;
  const error=owner&&own?state.error:"";
  return <section className="rounded-2xl border border-cyan-500/25 bg-card p-5 sm:p-7" aria-labelledby="cloud-hosted-title">
   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -95,12 +136,12 @@ export default function HostedCloudControlCenter(){
      These are <strong>not</strong> a live Docker Engine or Kubernetes cluster connection.
     </p>
    </div>
-   {owner&&<button type="button" disabled={Boolean(loading)} onClick={()=>void load()}
+   {owner&&<div className="flex flex-wrap items-center gap-3"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={autoRefresh} onChange={e=>setAutoRefresh(e.target.checked)} className="h-4 w-4 accent-cyan-500"/> Auto-refresh (visible tab)</label><button type="button" disabled={Boolean(loading)} onClick={()=>void load()}
       className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-500/40 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50"
       aria-label="Refresh my hosted cloud control records">
       <RefreshCw className={"h-4 w-4"+(loading?" animate-spin":"")}/>
       {loading?"Refreshing…":"Refresh"}
-    </button>}
+    </button></div>}
   </div>
   {!owner?<div className="mt-5 rounded-xl border border-border bg-muted/20 p-5">
    <p className="font-medium">Sign in to load your protected infrastructure records</p>
@@ -116,7 +157,7 @@ export default function HostedCloudControlCenter(){
    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
     <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-cyan-500"/> Authenticated account API responded</span>
     <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/> Sampled {readableTime(summary.observedAt)}</span>
-    <span>Refresh or revisit for updates · no background polling</span>
+    <span>{autoRefresh?"Foreground refresh every minute":"Manual refresh or revisit"} · expires after two minutes</span>
    </div>
    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
     {[
@@ -171,6 +212,15 @@ export default function HostedCloudControlCenter(){
       {r.requiresAttention&&<p className="mt-2 text-xs font-semibold text-amber-500">Needs human reconciliation — no automatic retry</p>}
      </div>)}</div>}
    </article>
+   {governance&&<article className="rounded-xl border border-border p-4" aria-labelledby="cloud-governance-title">
+    <h3 id="cloud-governance-title" className="font-semibold">Release governance</h3>
+    <p className="mt-2 text-xs text-muted-foreground">Bounded account review records, not independent deployment approval.</p>
+    <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 text-sm">
+     {([["Owned reviews",governance.ownedCount],["Awaiting review",governance.awaitingReview],["Reviewed",governance.reviewed],["Blocked",governance.blocked],["Incoming invitations",governance.incomingPending],["Audit events in window",governance.auditEvents]] as const).map(([label,count])=><div key={label} className="rounded-lg bg-muted/30 p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{count}</dd></div>)}
+    </dl>
+    {governance.recentReviews.length===0?<p className="mt-3 text-sm text-muted-foreground">No owned review records returned.</p>:<ul className="mt-3 space-y-2">{governance.recentReviews.map(review=><li key={review.id} className="rounded-lg border border-border p-3 text-sm"><span className="font-mono">{review.commit}…</span> · {review.state.replaceAll("_"," ")}<p className="mt-1 text-xs text-muted-foreground">Updated {readableTime(review.updatedAt)}</p></li>)}</ul>}
+    <Link to="/integrations/docker-control" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-cyan-500/40 px-4 text-sm font-medium">Manage release reviews and invitations</Link>
+   </article>}
    <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 p-4">
     <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500"/>
     <div className="text-sm leading-6">
