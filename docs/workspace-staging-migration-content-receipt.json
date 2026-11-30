@@ -1,0 +1,97 @@
+{
+  "schema": "eternyx.workspace.staging-migration-content-receipt.v1",
+  "project_ref": "mhodwvypfbxafamkrgsk",
+  "source_commit": "48efef23645e97fb74c219e46324b5deee5653cb",
+  "read_only": true,
+  "algorithm": "sha256 UTF-8 exact SQL text",
+  "recorded_payloads_matched": 14,
+  "history_versions_reconciled": false,
+  "live_catalog_bodies_verified": false,
+  "production_certified": false,
+  "migrations": [
+    {
+      "file": "20261123050000_workspace_owner_projects_tasks_items.sql",
+      "version": "20261125150110",
+      "sha256": "2d3c884913e723cc5b75b9ed7d8a599a210a5a7850e68aa017136982cca1b4c6",
+      "statement_count": 1
+    },
+    {
+      "file": "20261123180000_workspace_revision_history_and_archive_guards.sql",
+      "version": "20261125150117",
+      "sha256": "5bbbf9602fe36d4d9bce65976d1ec4b3f5c956deb80fff5a4442323d45163bf8",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124010000_workspace_owner_quotas_and_pinned.sql",
+      "version": "20261125150121",
+      "sha256": "310fec9bcf2461a766e27c81da3231f8c27fd7c413d4cf3263c3590f6161f090",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124030000_workspace_task_priorities_and_safe_purge.sql",
+      "version": "20261125150126",
+      "sha256": "bb7a81b2e21aa11e0ff0b0175adca662cee3617b180adaab022dfa0eef8dd6dc",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124050000_workspace_task_details_checklists.sql",
+      "version": "20261125150131",
+      "sha256": "d388772ddb326c078f3f2b9b69ecd91e2c2981efc409f5a36c5f5e30a2811bae",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124070000_workspace_checklist_restore_batches.sql",
+      "version": "20261125150136",
+      "sha256": "5240ebdf76d3febf1bd9692d93bf6da52d00a4df73df36926a9043afe4e633b6",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124090000_workspace_import_sessions.sql",
+      "version": "20261125150140",
+      "sha256": "99684a92505afbb0cf20bbaeb8e801db7fdfe3b6bf2d119d2b30b3719af5cca5",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124110000_workspace_import_recovery_review_and_discard.sql",
+      "version": "20261125150143",
+      "sha256": "6621dd9a1aa96ec796755dd7a5d0706736cb6dd72fdfa398b86ce6505cea6b29",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124130000_workspace_import_protection_and_integrity.sql",
+      "version": "20261125150146",
+      "sha256": "41b4e57a6c96aca3e368b5e518ca847006e8f8a9f9cdba420b908e1642ccb7fe",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124150000_workspace_reconciliation_receipts.sql",
+      "version": "20261125150149",
+      "sha256": "04e65c542649cc0af6bbc18c5db4aba9d88ae407d03275d03d8bf955562266ad",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124170000_workspace_team_spaces.sql",
+      "version": "20261125150157",
+      "sha256": "b67e6cfcc40296046bb7404509e781f53f1e16fd8c7848533e3ada07cce39619",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124190000_workspace_team_discussions_checklists.sql",
+      "version": "20261125150201",
+      "sha256": "74ab3ec1b3db50df55994d2de5adfb022f77b40a5eca501603eb42d6b603ccfd",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124210000_workspace_team_realtime_notifications.sql",
+      "version": "20261125150208",
+      "sha256": "bc9265c09c085b8a902f69ba78997a886fc06af2c4b76deb9262e262bcacbc1e",
+      "statement_count": 1
+    },
+    {
+      "file": "20261124230000_workspace_team_notification_snapshot.sql",
+      "version": "20261125150211",
+      "sha256": "e56464823ecc925896c36156669f042649be7f9c65539bf07973081be688738c",
+      "statement_count": 1
+    }
+  ]
+}

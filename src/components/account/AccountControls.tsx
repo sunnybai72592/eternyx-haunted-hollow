@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/store/authStore';
@@ -16,7 +16,7 @@ const card = 'rounded-2xl border border-white/[0.09] bg-[#0a1322]/90 p-5 sm:p-6 
 const field = 'h-11 rounded-xl border-white/[0.10] bg-[#070e19]/85 text-sm text-slate-100 placeholder:text-slate-600';
 const lbl = 'text-[11px] uppercase tracking-[0.14em] text-slate-400';
 
-export default function AccountControls() {
+function AccountControlsContent() {
   const navigate = useNavigate();
   const { user, setProfile, updatePassword } = useAuthStore();
   const [syncing, setSyncing] = useState(false);
@@ -27,6 +27,11 @@ export default function AccountControls() {
   const [signingOut, setSigningOut] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [checkingDeletion,setCheckingDeletion]=useState(false);
+  const [deletionReady,setDeletionReady]=useState(false);
+  const [deletionReview,setDeletionReview]=useState('');
+  const deletionEpoch=useRef(0);
+  const deletionLock=useRef(false);
 
   if (!user) return null;
 
@@ -83,16 +88,45 @@ export default function AccountControls() {
     navigate('/auth', { replace: true });
   };
 
+  const checkDeletion = async () => {
+    if(deletionLock.current)return;
+    const id=user.id,token=++deletionEpoch.current;
+    deletionLock.current=true;setCheckingDeletion(true);setDeletionReady(false);setDeletionReview('');
+    const current=()=>deletionEpoch.current===token&&useAuthStore.getState().user?.id===id;
+    try{
+      const {data,error}=await supabase.functions.invoke('delete-account',{body:{action:'check'}});
+      if(!current())return;
+      if(error||data?.schema!=='eternyx.account-deletion.workspace-preflight.v1'||data?.owner_id!==id||
+         data?.cleanup_started!==false||typeof data?.eligible!=='boolean'){
+        setDeletionReview('Deletion safety could not be verified. No deletion was requested. Contact support.');return;
+      }
+      if(!data.eligible){
+        setDeletionReview('Shared Workspace records require review before deletion. Contact support; your files have not been removed.');return;
+      }
+      setDeletionReady(true);
+      setDeletionReview('Workspace preflight passed. Export any private projects you need first. The server checks again before cleanup; other account dependencies may still block deletion.');
+    }catch{if(current())setDeletionReview('Deletion review unavailable. No deletion was requested.');}
+    finally{if(current()){deletionLock.current=false;setCheckingDeletion(false);}}
+  };
   const deleteAccount = async () => {
-    setDeleting(true);
-    const { data, error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
-    setDeleting(false);
-    if (error || data?.error) {
-      return toast({ title: 'Account not deleted', description: data?.error || 'Please try again.', variant: 'destructive' });
-    }
-    await supabase.auth.signOut();
-    toast({ title: 'Account deleted', description: 'Your ETERNYX account has been removed.' });
-    navigate('/', { replace: true });
+    const id=user.id;
+    if(!deletionReady||confirmText!=='DELETE'||deletionLock.current||useAuthStore.getState().user?.id!==id)return;
+    deletionLock.current=true;setDeleting(true);setDeletionReady(false);
+    try{
+      const verified=await supabase.auth.getUser();
+      if(verified.error||verified.data.user?.id!==id||useAuthStore.getState().user?.id!==id)
+        throw Error('Identity changed');
+      const {data,error}=await supabase.functions.invoke('delete-account',{body:{confirm:'DELETE'}});
+      if(useAuthStore.getState().user?.id!==id)return;
+      if(error||data?.success!==true){
+        setDeletionReview('Deletion was not confirmed. Some cleanup may already have occurred. Contact support before retrying.');return;
+      }
+      await supabase.auth.signOut();
+      toast({title:'Account deleted',description:'Your ETERNYX account has been removed.'});
+      navigate('/',{replace:true});
+    }catch{
+      if(useAuthStore.getState().user?.id===id)setDeletionReview('Deletion was not confirmed. Contact support before retrying.');
+    }finally{if(useAuthStore.getState().user?.id===id){deletionLock.current=false;setDeleting(false);}}
   };
 
   return (
@@ -148,19 +182,26 @@ export default function AccountControls() {
           <div className="rounded-xl border border-red-300/20 bg-red-400/[0.08] p-3 text-red-200"><Trash2 className="h-5 w-5" /></div>
           <div><h2 className="font-semibold text-white">Delete account</h2><p className="mt-1 text-xs leading-5 text-slate-400">Permanently removes your profile, picture and sign-in. This can’t be undone — download a backup first.</p></div>
         </div>
-        <AlertDialog onOpenChange={() => setConfirmText('')}>
+        <AlertDialog onOpenChange={(open)=>{
+          if(deleting)return;
+          deletionEpoch.current++;deletionLock.current=false;setCheckingDeletion(false);
+          setConfirmText('');setDeletionReady(false);setDeletionReview('');
+          if(open)void checkDeletion();
+        }}>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" className="mt-5 h-11 w-full rounded-xl"><Trash2 className="mr-2 h-4 w-4" /> Delete my account</Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="rounded-2xl border-red-400/20 bg-[#0a1322]">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-white">Delete your ETERNYX account?</AlertDialogTitle>
-              <AlertDialogDescription>Type <span className="font-mono font-semibold text-red-200">DELETE</span> to confirm. Everything tied to {user.email} will be removed.</AlertDialogDescription>
+              <AlertDialogDescription>Type <span className="font-mono font-semibold text-red-200">DELETE</span> to confirm. Account deletion is irreversible. Shared Workspace records may need separate review. Your account backup does not include Workspace project archives.</AlertDialogDescription>
             </AlertDialogHeader>
-            <Input autoFocus value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" className={field} />
+            {checkingDeletion&&<p role="status" className="text-sm text-slate-300">Checking Workspace deletion eligibility…</p>}
+            {deletionReview&&<p role="status" className="text-sm text-slate-300">{deletionReview}</p>}
+            <Input disabled={!deletionReady||deleting} autoFocus value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" className={field} />
             <AlertDialogFooter>
               <AlertDialogCancel className="rounded-xl">Keep my account</AlertDialogCancel>
-              <Button variant="destructive" disabled={confirmText !== 'DELETE' || deleting} onClick={deleteAccount} className="rounded-xl">
+              <Button variant="destructive" disabled={!deletionReady || checkingDeletion || confirmText !== 'DELETE' || deleting} onClick={deleteAccount} className="rounded-xl">
                 {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Delete forever
               </Button>
             </AlertDialogFooter>
@@ -169,4 +210,9 @@ export default function AccountControls() {
       </section>
     </div>
   );
+}
+
+export default function AccountControls(){
+  const owner=useAuthStore(state=>state.user?.id??null);
+  return <AccountControlsContent key={owner??"anonymous"}/>;
 }
