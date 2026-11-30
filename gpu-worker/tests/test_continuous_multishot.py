@@ -1,0 +1,251 @@
+"""V19 actual train/holdout and independent appearance-change gates."""
+import hashlib
+import importlib.util
+import itertools
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
+@unittest.skipUnless(importlib.util.find_spec("numpy") and shutil.which("ffmpeg") and shutil.which("ffprobe"),"Requires NumPy and FFmpeg")
+class ContinuousMultishotTests(unittest.TestCase):
+    def test_prompt(self):
+        import train_long_parallax_scene as v
+        self.assertEqual(len(v.vocabulary()),512)
+        p=v.parse_prompt("red circle left and blue triangle right steady on horizontal high large bright striped")
+        self.assertEqual(p[-3:],("large","bright","striped"))
+        with self.assertRaises(ValueError):v.parse_prompt("red circle left and blue triangle right steady on horizontal high huge bright striped")
+
+    def test_fit_and_controls(self):
+        import numpy as np
+        import train_long_parallax_scene as v
+        from render_video_timeline import sha256,probe,video_info
+        bases=sorted(v.v15.vocabulary())
+        appearances=list(itertools.product(v.SIZES,v.LIGHTS,v.SURFACES))
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);media=root/"media";media.mkdir();rows=[];yy,xx=np.mgrid[:96,:128]
+            withheld=[]
+            for j,base in enumerate(bases):
+                bits=j%8
+                for split,index in (("train",bits),("train",bits^7),("holdout",bits^4)):
+                    p=base+appearances[index]
+                    if split=="holdout":withheld.append(p)
+                    off=int(split=="holdout")
+                    path=media/("-".join(p)+"-"+split+".mp4")
+                    light=.72 if p[10]=="dim" else 1.
+                    bg=((24+55*(xx/127 if p[7]=="horizontal" else yy/95)+5*np.sin(xx*.23)*np.cos(yy*.31))*light+off).astype(np.uint8)
+                    raw=np.broadcast_to(bg[None,:,:,None],(64,96,128,3)).copy()
+                    for slot in (1,0):
+                        c,o,a=p[slot*3:slot*3+3];ch=0 if c=="red" else 2
+                        for i in range(64):
+                            phase=(i/63)**((2 if p[6]=="accelerating" else 1)+.03*off)
+                            cx=round(25+78*(phase if a=="right" else 1-phase))+off
+                            cy=(30 if p[8]=="high" else 60)+8*slot+off
+                            rad=11 if p[9]=="small" else 17
+                            mask=(xx-cx)**2+(yy-cy)**2<=rad**2 if o=="circle" else ((yy>=cy-rad)&(yy<=cy+rad)&(abs(xx-cx)<=(yy-cy+rad)/2))
+                            intensity=np.full(xx.shape,200*light)
+                            if p[11]=="striped":intensity*=np.where(((xx-cx+rad)//5)%2==0,1.,.63)
+                            raw[i,mask]=0;raw[i,:,:,ch][mask]=intensity[mask].astype(np.uint8)
+                    subprocess.run(["ffmpeg","-nostdin","-v","error","-f","rawvideo","-pixel_format","rgb24","-video_size","128x96",
+                        "-framerate","16","-i","pipe:0","-threads","1","-c:v","libx264","-pix_fmt","yuv420p",str(path)],
+                        input=raw.tobytes(),capture_output=True,check=True,timeout=30)
+                    rows.append({"file":path.name,"sha256":sha256(path),"front":list(p[:3]),"back":list(p[3:6]),"pace":p[6],"scene":p[7],
+                                 "placement":p[8],"size":p[9],"lighting":p[10],"surface":p[11],"split":split,"rights_ref":"original synthetic fixture"})
+            manifest=root/"manifest.json";manifest.write_text(json.dumps(rows))
+            cal=[]
+            for camera,light_motion in itertools.product(v.CAMERAS,v.LIGHT_MOTION):
+                for variant in range(3):
+                    split="holdout" if variant==2 else "train"
+                    # Nonperiodic grayscale texture with variation between source files.
+                    rng=np.random.default_rng(100+variant)
+                    base=50+12*np.sin(xx*.19+variant)+9*np.cos(yy*.24)+rng.uniform(0,15,xx.shape)
+                    frames=[]
+                    for i in range(64):
+                        phase=i/63
+                        far=round((9 if camera=="pan" else 4 if camera=="parallax" else 0)*phase)
+                        near=round((9 if camera=="pan" else 11 if camera=="parallax" else 0)*phase)
+                        gain=1+.24*phase if light_motion=="rising" else 1.
+                        # Explicit fixture bands, independent of model resampler.
+                        offset=np.where(yy<48,far,near)
+                        gray=np.clip(base[yy,np.clip(xx+offset,0,127)]*gain,0,255).astype(np.uint8)
+                        frames.append(np.repeat(gray[...,None],3,axis=-1))
+                    path=media/f"cal-{camera}-{light_motion}-{variant}.mp4"
+                    subprocess.run(["ffmpeg","-nostdin","-v","error","-f","rawvideo","-pixel_format","rgb24","-video_size","128x96",
+                        "-framerate","16","-i","pipe:0","-threads","1","-c:v","libx264","-crf","10","-pix_fmt","yuv420p",str(path)],
+                        input=np.stack(frames).tobytes(),capture_output=True,check=True,timeout=30)
+                    cal.append({"file":path.name,"sha256":sha256(path),"camera":camera,"light_motion":light_motion,"split":split,"rights_ref":"original synthetic calibration"})
+            calibration=root/"calibration.json";calibration.write_text(json.dumps(cal))
+            report=v.train(media,manifest,root/"trained",calibration)
+            self.assertEqual(report["calibration"]["holdout_examples"],6)
+            self.assertLess(report["calibration"]["shift_mae"],1.0)
+            self.assertLess(report["calibration"]["gain_mae"],.04)
+            self.assertEqual({tuple(p) for p in report["unseen"]},set(withheld))
+            self.assertEqual(report["holdout"]["unseen"]["examples"],64)
+            self.assertLess(report["holdout"]["unseen"]["mean_mse"],.08)
+            checkpoint=root/"trained/model.json";model,unseen=v.load(checkpoint)
+            self.assertGreater(float(np.mean(np.abs(model["alpha"][:,:,0]-model["alpha"][:,:,1]))),.01)
+            def diagnostics(p):
+                rgb=v.render(model,p,5).astype(float);slots=[];centers=[]
+                for slot in (0,1):
+                    c,o,a=p[slot*3:slot*3+3];energy=v.chroma(rgb,c)
+                    first,last=v.observed(energy[0]),v.observed(energy[-1])
+                    if first is None or last is None:raise AssertionError("Missing endpoint")
+                    dx=last[0][0]-first[0][0];centers.append((first[0],last[0]))
+                    areas=[];means=[];stds=[];votes=0
+                    for i in list(range(6))+list(range(58,64)):
+                        frame=energy[i];mask=frame>=max(15,float(frame.max())*.40)
+                        ys,xs=np.where(mask)
+                        if len(xs)<8:continue
+                        areas.append(int(mask.sum()))
+                        core=mask.copy()
+                        for _ in range(2):
+                            padded=np.pad(core,1,constant_values=False)
+                            core=core&padded[:-2,1:-1]&padded[2:,1:-1]&padded[1:-1,:-2]&padded[1:-1,2:]
+                        if core.any():means.append(float(frame[core].mean()));stds.append(float(frame[core].std()))
+                        crop=mask[ys.min():ys.max()+1,xs.min():xs.max()+1]
+                        gy,gx=np.mgrid[:crop.shape[0],:crop.shape[1]]
+                        gx=(gx+.5)/crop.shape[1]*2-1;gy=(gy+.5)/crop.shape[0]*2-1
+                        templates={"circle":gx**2+gy**2<=1,"triangle":abs(gx)<=(gy+1)/2}
+                        scores={k:np.sum(crop&m)/max(1,np.sum(crop|m)) for k,m in templates.items()}
+                        votes+=max(scores,key=scores.get)==o
+                    slots.append({"area":float(np.mean(areas)) if areas else 0,"brightness":float(np.mean(means)) if means else 0,
+                        "texture_std":float(np.mean(stds)) if stds else 0,"shape_votes":int(votes),
+                        "direction":bool(dx>0 if a=="right" else dx<0)})
+                lum=rgb.mean(axis=-1)
+                h=float(lum[:,:4,-4:].mean()-lum[:,:4,:4].mean());z=float(lum[:,-4:,:4].mean()-lum[:,:4,:4].mean())
+                return {"slots":slots,"scene":bool(h>max(0,z) if p[7]=="horizontal" else z>max(0,h)),
+                    "crossing":bool((centers[0][0][0]-centers[1][0][0])*(centers[0][1][0]-centers[1][1][0])<0)}
+            held=[diagnostics(p) for p in withheld]
+            shapes=sum(all(s["shape_votes"]>6 for s in d["slots"]) for d in held)
+            directions=sum(all(s["direction"] for s in d["slots"]) for d in held)
+            scenes=sum(d["scene"] for d in held);crossings=sum(d["crossing"] for d in held)
+            # Matched one-factor comparisons across eight different base scenes.
+            sizes=[];lights=[];surfaces=[]
+            for j in range(8):
+                base=bases[j*8+j]
+                matched={a:diagnostics(base+a)["slots"] for a in appearances}
+                for a in appearances:
+                    x=matched[a]
+                    if a[0]=="small":
+                        y=matched[("large",a[1],a[2])]
+                        sizes.append(all(b["area"]>1.5*c["area"] for c,b in zip(x,y)))
+                    if a[1]=="dim":
+                        y=matched[(a[0],"bright",a[2])]
+                        lights.append(all(b["brightness"]>c["brightness"]+15 for c,b in zip(x,y)))
+                    if a[2]=="solid":
+                        y=matched[(a[0],a[1],"striped")]
+                        surfaces.append(all(b["texture_std"]>c["texture_std"]+4 for c,b in zip(x,y)))
+            print(json.dumps({"holdout":report["holdout"],"shape_pass":shapes,"direction_pass":directions,
+                "scene_pass":scenes,"crossing_pass":crossings,"size_pass":sum(sizes),"light_pass":sum(lights),
+                "surface_pass":sum(surfaces),"paired_comparisons_each":32},allow_nan=False))
+            self.assertGreaterEqual(shapes,56)
+            self.assertEqual(directions,64);self.assertEqual(scenes,64);self.assertEqual(crossings,64)
+            self.assertGreaterEqual(sum(sizes),28);self.assertGreaterEqual(sum(lights),28);self.assertGreaterEqual(sum(surfaces),24)
+            p=withheld[0]
+            locked=v.render(model,p,5,"locked","constant").astype(float)
+            pan=v.render(model,p,5,"pan","constant").astype(float)
+            rising=v.render(model,p,5,"locked","rising").astype(float)
+            parallax=v.render(model,p,5,"parallax","constant").astype(float)
+            # Independent generated-video checks, not merely parameter inequality.
+            self.assertLess(float(np.mean((pan[-1,:,14:-14]-locked[-1,:,23:-5])**2)),15)
+            self.assertGreater(float(np.mean((pan[-1]-locked[-1])**2)),10)
+            self.assertGreater(float(rising[-1].mean()/locked[-1].mean()),1.15)
+            self.assertLess(abs(float(rising[0].mean()/locked[0].mean())-1),.03)
+            self.assertGreater(float(np.std(model["background"][0,0,...,0]-model["background"][0,0,...,0].mean(axis=0))),1)
+            # At final frame upper and lower background regions must move differently.
+            far_error=float(np.mean((parallax[-1,:8,14:-14]-locked[-1,:8,18:-10])**2))
+            near_error=float(np.mean((parallax[-1,-8:,14:-14]-locked[-1,-8:,25:-3])**2))
+            self.assertLess(far_error,10);self.assertLess(near_error,10)
+            self.assertGreater(model["camera_curve"][2,-1,1]-model["camera_curve"][2,-1,0],5)
+            self.assertLessEqual(float(np.max(np.abs(np.diff(model["camera_curve"],axis=1)))),1.5)
+            target=v.render(model,p,5,"parallax","rising")
+            self.assertEqual(len({frame.tobytes() for frame in target}),64)
+            # Measure native locked-camera trajectory continuity outside crossing.
+            max_steps=[]
+            for slot in (0,1):
+                energy=v.chroma(locked,p[slot*3])
+                centers=[v.observed(frame) for frame in energy]
+                for i in list(range(1,12))+list(range(53,64)):
+                    self.assertIsNotNone(centers[i]);self.assertIsNotNone(centers[i-1])
+                    max_steps.append(float(np.linalg.norm(centers[i][0]-centers[i-1][0])))
+            self.assertLess(max(max_steps),5)
+            print(json.dumps({"calibration":report["calibration"],"camera_final_shift":model["camera_curve"][1,-1].tolist(),
+                "parallax_final_shift":model["camera_curve"][2,-1].tolist(),"far_alignment_mse":far_error,"near_alignment_mse":near_error,
+                "light_final_gain":float(model["light_curve"][1,-1]),"generated_light_ratio":float(rising[-1].mean()/locked[-1].mean()),
+                "max_endpoint_centroid_step":max(max_steps),"distinct_frames":64}))
+            self.assertTrue(np.array_equal(target,v.render(model,p,5,"parallax","rising")))
+            bad=[dict(r) for r in rows];bad[0]["sha256"]=bad[1]["sha256"];manifest.write_text(json.dumps(bad))
+            with self.assertRaisesRegex(ValueError,"hash mismatch|duplicate"):v.dataset(media,manifest)
+            shutil.rmtree(media)
+            prompt=" ".join(p[:3])+" and "+" ".join(p[3:7])+" on "+" ".join(p[7:])
+            receipt=v.generate(checkpoint,root/"generated",prompt=prompt+" parallax rising",seed=5)
+            self.assertTrue(receipt["unseen_training_combination"])
+            self.assertEqual(receipt["raw_sample_sha256"],hashlib.sha256(target.tobytes()).hexdigest())
+            self.assertEqual(video_info(probe(root/"generated/native.mp4",count_frames=True)),(128,96,64))
+            self.assertEqual(video_info(probe(root/"generated/generated.mp4",count_frames=True)),(512,384,64))
+            self.assertEqual(receipt["video_sha256"],sha256(root/"generated/generated.mp4"))
+            self.assertFalse(receipt["source_media_used_at_inference"])
+            self.assertEqual(receipt["seconds"],4)
+            self.assertEqual(receipt["distinct_raw_frames"],64)
+            print(json.dumps({"generation":receipt},allow_nan=False))
+            import generate_continuous_multishot as v19
+            value={"prompt":prompt,"seed":5,"shots":[
+                {"frames":40,"camera":"locked","light_motion":"constant","transition":"cut","transition_frames":0},
+                {"frames":44,"camera":"pan","light_motion":"rising","transition":"smooth","transition_frames":8},
+                {"frames":44,"camera":"parallax","light_motion":"constant","transition":"smooth","transition_frames":8}]}
+            frames,tracks,offsets,gains=v19.render(model,value)
+            self.assertEqual(frames.shape,(128,96,128,3))
+            self.assertEqual(len({f.tobytes() for f in frames}),128)
+            self.assertLess(float(np.max(np.linalg.norm(np.diff(tracks,axis=1),axis=-1))),3)
+            for boundary in (40,84):
+                np.testing.assert_allclose(offsets[boundary],offsets[boundary-1])
+                self.assertAlmostEqual(float(gains[boundary]),float(gains[boundary-1]))
+                self.assertLess(float(np.mean(np.abs(frames[boundary].astype(float)-frames[boundary-1]))/255),.04)
+            # Compare the same continuous world under a different camera schedule.
+            locked_plan={**value,"shots":[{**s,"camera":"locked","light_motion":"constant"} for s in value["shots"]]}
+            locked,locked_tracks,_,_=v19.render(model,locked_plan)
+            np.testing.assert_array_equal(tracks,locked_tracks)
+            self.assertFalse(np.array_equal(frames[-1],locked[-1]))
+            # Image-based endpoint identity and path continuity outside occlusion.
+            # Recover centroids from actual rendered chroma and correct for learned camera offset.
+            shape_votes=[]
+            for slot in (0,1):
+                color,obj,action=p[slot*3:slot*3+3];energy=v.chroma(frames.astype(float),color)
+                observations=[v.observed(e) for e in energy]
+                self.assertIsNotNone(observations[0]);self.assertIsNotNone(observations[-1])
+                start=observations[0][0][0]+offsets[0,1];end=observations[-1][0][0]+offsets[-1,1]
+                self.assertTrue(end>start if action=="right" else end<start)
+                votes=0
+                for i in list(range(8))+list(range(120,128)):
+                    mask=energy[i]>=max(15,float(energy[i].max())*.4)
+                    y,x=np.where(mask)
+                    if len(x)<8:continue
+                    crop=mask[y.min():y.max()+1,x.min():x.max()+1]
+                    gy,gx=np.mgrid[:crop.shape[0],:crop.shape[1]]
+                    gx=(gx+.5)/crop.shape[1]*2-1;gy=(gy+.5)/crop.shape[0]*2-1
+                    templates={"circle":gx**2+gy**2<=1,"triangle":abs(gx)<=(gy+1)/2}
+                    scores={k:float(np.sum(crop&m)/max(1,np.sum(crop|m))) for k,m in templates.items()}
+                    votes+=max(scores,key=scores.get)==obj
+                shape_votes.append(votes)
+            self.assertTrue(all(n>8 for n in shape_votes))
+            invalid={**value,"shots":[{**s} for s in value["shots"]]}
+            invalid["shots"][0]["frames"]=39
+            with self.assertRaises(ValueError):v19.plan(invalid)
+            invalid={**value,"shots":[{**s} for s in value["shots"]]}
+            invalid["shots"][1]["transition_frames"]=100
+            with self.assertRaises(ValueError):v19.plan(invalid)
+            plan_path=root/"sequence.json";plan_path.write_text(json.dumps(value))
+            sequence=v19.generate(checkpoint,plan_path,root/"sequence")
+            self.assertEqual(sequence["raw_sample_sha256"],hashlib.sha256(frames.tobytes()).hexdigest())
+            self.assertEqual(sequence["seconds"],8)
+            self.assertEqual(sequence["distinct_raw_frames"],128)
+            self.assertEqual(video_info(probe(root/"sequence/native.mp4",count_frames=True)),(128,96,128))
+            self.assertEqual(video_info(probe(root/"sequence/generated.mp4",count_frames=True)),(512,384,128))
+            self.assertEqual(sequence["video_sha256"],sha256(root/"sequence/generated.mp4"))
+            self.assertFalse(sequence["source_media_used_at_inference"])
+            print(json.dumps({"sequence":sequence,"endpoint_shape_votes":shape_votes},allow_nan=False))
+
