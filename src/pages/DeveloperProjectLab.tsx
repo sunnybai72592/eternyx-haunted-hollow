@@ -1,3 +1,4 @@
+import ProjectPeerRevisionPanel from "@/components/developer/ProjectPeerRevisionPanel";
 import { applyLocalCompletion } from "@/lib/developerIntelligence.mjs";
 import { bundledPreviewReact } from "@/lib/developerPreviewReactBrowser.mjs";
 import { exportProjectTypeReport } from "@/lib/developerTypecheck.mjs";
@@ -691,6 +692,7 @@ export default function DeveloperProjectLab() {
       <ProjectDependencyPanel project={project} baseline={savedBaseline} onJump={jumpToMatch} />
       <ProjectReleaseHandoffPanel project={project} baseline={savedBaseline} onJump={jumpToMatch} />
       <ProjectRevisionReviewPanel project={project} savedBaseline={savedBaseline} onJump={jumpToMatch} onRestore={restoreSavedFile} />
+      <ProjectPeerRevisionPanel key={project.id} project={project} baseline={savedBaseline} onApply={(next,expected)=>{if(JSON.stringify(project)!==expected||next.id!==project.id)return false;const applied=commit(()=>next);if(!applied)return false;clearPreviewSession();setPreviewHtml(null);setPreviewSource("");if(!applied.files.some(f=>f.name===activeFile))setActiveFile(applied.files[0].name);return true;}} />
       <ProjectTestSuitePanel key={project.id} project={project} onJump={jumpToMatch} />
       <ProjectRecoveryPanel project={project} dirty={dirty} onRestore={handleRecovery} />
       <Card className="border-slate-800 bg-slate-900/70 text-white">
