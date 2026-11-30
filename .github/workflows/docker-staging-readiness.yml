@@ -7,6 +7,8 @@ on:
       - '.github/workflows/docker-staging-readonly-manual.yml'
       - 'src/lib/dockerStagingAcceptance.mjs'
       - 'scripts/docker-staging-acceptance.mjs'
+      - 'scripts/cloud-staging-deployment-plan.mjs'
+      - 'scripts/cloud-staging-catalog-preflight.sql'
       - 'tests/docker-staging-acceptance.test.mjs'
       - 'docs/DOCKER_STAGING_ACCEPTANCE.md'
       - 'supabase/migrations/20261123*docker*.sql'
@@ -27,6 +29,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify Cloud staging source candidate
+        if: github.head_ref == 'fix/docker-cloud-staging-release-gate-20261130'
+        run: |
+          node --check scripts/cloud-staging-deployment-plan.mjs
+          node scripts/cloud-staging-deployment-plan.mjs > "$RUNNER_TEMP/cloud-source-candidate.json"
       - name: Test manual staging gates with fake non-network transports
         run: node --test tests/docker-staging-acceptance.test.mjs
       - name: Start disposable isolated PostgreSQL 17
