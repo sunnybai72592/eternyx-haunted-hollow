@@ -29,7 +29,7 @@ test('reject oversize, malformed and unsupported drafts without silent truncatio
  assert.throws(()=>exportIncidentDraft({...draft,timeline:Array(101).fill(event)}),/100/);
  assert.throws(()=>exportIncidentDraft({...draft,completedActions:[999]}),/checklist/i);
  assert.throws(()=>exportIncidentDraft({...draft,incident:{...incident,title:'New incident (draft)'}}),/specific/);
- assert.throws(()=>read(exportIncidentDraft({...draft,incident:{...incident,summary:'x'.repeat(4000)}})),/summary/i);
+ assert.throws(()=>exportIncidentDraft({...draft,incident:{...incident,summary:'x'.repeat(4000)}}),/summary/i);
 });
 test('untrusted file identity, evidence and closure fields are ignored',()=>{
  const raw=JSON.parse(exportIncidentDraft(draft));
