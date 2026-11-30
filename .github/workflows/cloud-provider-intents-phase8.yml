@@ -1,0 +1,46 @@
+name: Cloud Phase 8 provider registry acceptance
+on:
+  pull_request:
+    paths:
+      - 'src/components/cloud/CloudProviderRegistry.tsx'
+      - 'src/lib/cloudProviderIntents.mjs'
+      - 'src/pages/CloudIntegrations.tsx'
+      - 'supabase/staging/cloud-phase8-provider-intents.sql'
+      - 'tests/cloud-provider-intents.test.mjs'
+      - 'tests/sql/cloud-provider-intents-acceptance.sql'
+      - '.github/workflows/cloud-provider-intents-phase8.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/cloud-provider-intents.test.mjs
+      - name: Start disposable network-isolated PostgreSQL
+        run: |
+          docker run --detach --rm --network none --name cloud-registry-ci -e POSTGRES_PASSWORD=isolated_ci_only postgres:17-alpine
+          for i in $(seq 1 45); do
+            if docker exec cloud-registry-ci pg_isready -U postgres >/dev/null 2>&1; then sleep 2; break; fi
+            sleep 1
+          done
+          docker exec cloud-registry-ci pg_isready -U postgres
+      - name: Bootstrap synthetic Supabase claims and apply candidate
+        run: |
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE SET search_path='' AS $$
+            SELECT jsonb_build_object('is_anonymous',current_setting('request.jwt.claim.is_anonymous',true))
+          $$;
+          GRANT EXECUTE ON FUNCTION auth.jwt() TO authenticated;
+          SQL
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase8-provider-intents.sql
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-provider-intents-acceptance.sql
+      - name: Remove disposable test database
+        if: always()
+        run: docker rm -f cloud-registry-ci || true
