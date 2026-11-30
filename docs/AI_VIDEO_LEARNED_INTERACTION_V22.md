@@ -1,0 +1,10 @@
+# V22 independent event timing and learned paired response
+
+V21 verified 32/32 timing, 64/64 appearance, 4/4 pixel comparisons and 44-frame early/late turn shift. V22 composes independently timed V21 return/pause trajectories and learns a vertical response coefficient per slot from matched pass/yield source footage. The horizontal-distance Gaussian proximity feature (16 pixels) is explicitly chosen, not learned; its amplitude is least-squares fitted from differences between paired observations. No collision physics, contact, general causality or diffusion claim. Both objects remain visible in separate lanes. V22 uses stable small bright solid blue-circle/red-triangle appearance from V18; V21 dynamic appearance remains available separately.
+
+16 direction/placement/timing pairings; 12 paired training conditions and four wholly withheld paired conditions (32 distinct eight-second source files). CI repeats V18–V21 baseline tests plus 32 new clips (318 total), checks heldout response error and composed centroid error, independent timing on 16 conditions, actual rendered red-object vertical displacement and minimal blue-object response, exact source-free 128-frame MP4. Both base and V21 motion hashes bind the new checkpoint. Actual results pending CI. CPU only; no production or paid infrastructure changes.
+
+    python gpu-worker/train_learned_interaction.py train --model ./model-v18/model.json --motion ./timing-v21/motion.json --input ./pairs --manifest ./pairs.json --output ./interaction-v22
+    python gpu-worker/train_learned_interaction.py generate --model ./model-v18/model.json --motion ./timing-v21/motion.json --interaction ./interaction-v22/interaction.json --plan ./plan.json --output ./sequence-v22
+
+Manifest: file, sha256, direction, placement, timings (two early/late strings), interaction (pass/yield), split, rights_ref. Plan: V19 prompt/seed/shots plus timings and interaction; front event is return, back event pause. Native 128x96, 16 FPS, eight seconds. Prior versions preserved.
