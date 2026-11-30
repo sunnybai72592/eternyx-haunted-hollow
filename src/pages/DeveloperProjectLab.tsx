@@ -70,6 +70,7 @@ export default function DeveloperProjectLab() {
   const [importingFiles, setImportingFiles] = useState(false);
   const [lineTarget, setLineTarget] = useState("1");
   const [previewMode, setPreviewMode] = useState("fluid");
+  const [previewEntry, setPreviewEntry] = useState("index.html");
   const previewScroller = useRef<HTMLDivElement>(null);
   // Width changes must not leave the new viewport horizontally offset.
   // Reset only on mode changes; ordinary scrolling and iframe state stay intact.
@@ -94,7 +95,10 @@ export default function DeveloperProjectLab() {
   const jsStale = jsValidation !== null && jsSource !== currentSource;
   const preflightStale = preflight !== null && preflightSource !== currentSource;
   const dirty = savedCopy !== JSON.stringify(project);
-  const previewStale = previewHtml !== null && previewSource !== currentSource;
+  const htmlEntries = project.files.filter(item=>/\.html$/i.test(item.name));
+  const selectedEntry = htmlEntries.find(item=>item.name===previewEntry)?.name || htmlEntries.find(item=>item.name.toLowerCase()==="index.html")?.name || htmlEntries[0]?.name || "";
+  const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource]);
+  const previewStale = previewHtml !== null && previewSource !== previewSignature;
   const findings = useMemo(() => checkDeveloperProject(project), [project]);
   const savedBaseline = useMemo(() => {
     try { return savedCopy ? normalizeDeveloperProject(JSON.parse(savedCopy)) : null; }
@@ -229,9 +233,9 @@ export default function DeveloperProjectLab() {
   };
   const runPreview = () => {
     try {
-      const html = previewDeveloperProject(project);
+      const html = previewDeveloperProject(project, selectedEntry);
       setPreviewHtml(html);
-      setPreviewSource(currentSource);
+      setPreviewSource(previewSignature);
       setPreviewRun((n) => n + 1);
       alert("Preview updated in an opaque-origin sandbox. Preview output is not a full security boundary.");
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Unable to preview.", true); }
@@ -297,7 +301,7 @@ export default function DeveloperProjectLab() {
   const exportStandalonePreview = () => {
     if (!window.confirm("Export a standalone HTML file containing your project JavaScript? Opening it outside ETERNYX may execute that code. Only open trusted code.")) return;
     try {
-      const html = previewDeveloperProject(project);
+      const html = previewDeveloperProject(project, selectedEntry);
       download("eternyx-standalone-preview.html", html, "text/html;charset=utf-8");
       alert("Exported an offline HTML preview. It is not a deployment, hosted URL, or security certification.");
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Preview export failed.", true); }
@@ -566,12 +570,21 @@ export default function DeveloperProjectLab() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="min-w-0 border-slate-800 bg-slate-900/70 text-white">
-          <CardHeader><CardTitle className="flex items-center gap-2"><WandSparkles className="h-5 w-5 text-cyan-300" />Run preview</CardTitle><CardDescription className="text-slate-400">Uses index.html, all CSS files and all JavaScript files, assembled locally. Only Run executes the preview. JSON/Markdown are editable but not served as network assets.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><WandSparkles className="h-5 w-5 text-cyan-300" />Run preview</CardTitle><CardDescription className="text-slate-400">Uses the selected HTML page, all CSS files and all JavaScript files, assembled locally. Only Run executes the preview. JSON/Markdown are editable but not served as network assets.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={runPreview}><Play className="mr-2 h-4 w-4" />Run preview</Button>
-              <Button size="sm" variant="outline" onClick={exportStandalonePreview}><Download className="mr-2 h-4 w-4"/>Export standalone HTML</Button>
-              {previewStale && <span className="text-xs text-amber-300">Preview is older than your current files</span>}
+              <Button onClick={runPreview} disabled={!selectedEntry}><Play className="mr-2 h-4 w-4" />Run preview</Button>
+              <Button size="sm" variant="outline" disabled={!selectedEntry} onClick={exportStandalonePreview}><Download className="mr-2 h-4 w-4"/>Export standalone HTML</Button>
+              {previewHtml !== null && <Button size="sm" variant="outline" onClick={()=>{setPreviewHtml(null);setPreviewSource("");}}>Stop preview</Button>}
+              {previewStale && <span className="text-xs text-amber-300">Preview is older than your current files or selected page</span>}
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="project-preview-entry" className="text-sm font-medium">HTML preview entry</label>
+              <select id="project-preview-entry" value={selectedEntry} disabled={!htmlEntries.length} onChange={e=>setPreviewEntry(e.target.value)} className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-white">
+                {!htmlEntries.length && <option value="">No HTML files</option>}
+                {htmlEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}
+              </select>
+              <p className="text-xs text-slate-400">Selecting a page does not execute code. Run or export explicitly; shared CSS and classic scripts remain global. Links do not load other project files automatically.</p>
             </div>
             <div role="group" aria-label="Preview viewport widths" className="flex flex-wrap gap-2">
               {PREVIEW_VIEWPORTS.map(view => <button key={view.id} type="button" aria-pressed={previewMode === view.id}

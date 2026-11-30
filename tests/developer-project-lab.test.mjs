@@ -124,3 +124,19 @@ test("fluid layout uses a shrinkable grid and nonanimated iframe dimensions", ()
   assert.ok(smoke.includes('hello.click()'));
   assert.ok(smoke.includes('to_have_text("Hello from the isolated preview!")'));
 });
+
+test("explicit multi-page preview retains shared assets and existing sandbox policy",()=>{
+  const project=addDeveloperFile(createDeveloperProject("starter"),"about.html","<h1>ABOUT PAGE</h1>");
+  const output=previewDeveloperProject(project,"about.html");
+  assert.match(output,/ABOUT PAGE/);
+  assert.doesNotMatch(output,/Build with ETERNYX/);
+  assert.match(output,/Hello from the isolated preview!/);
+  assert.match(output,/connect-src 'none'/);
+  assert.match(previewDeveloperProject(project),/Build with ETERNYX/);
+  assert.throws(()=>previewDeveloperProject(project,"app.js"),/HTML entry/);
+  assert.throws(()=>previewDeveloperProject(project,"missing.html"),/no longer exists/);
+  assert.throws(()=>previewDeveloperProject(project,"../about.html"),/File names/);
+  assert.match(studio,/id="project-preview-entry"/);
+  assert.match(studio,/previewDeveloperProject\(project, selectedEntry\)/);
+  assert.match(studio,/Stop preview/);
+});
