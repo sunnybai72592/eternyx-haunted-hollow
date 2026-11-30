@@ -1,4 +1,4 @@
-name: Cloud Phase 8 and 9 provider registry and resource planning acceptance
+name: Cloud Phase 8–10 registry, plans and capacity hold acceptance
 on:
   pull_request:
     paths:
@@ -6,6 +6,8 @@ on:
       - 'src/components/cloud/CloudResourcePlanning.tsx'
       - 'src/lib/cloudResourcePlans.mjs'
       - 'supabase/staging/cloud-phase9-resource-plans.sql'
+      - 'supabase/staging/cloud-phase10-capacity-holds.sql'
+      - 'tests/sql/cloud-capacity-holds-acceptance.sql'
       - 'tests/cloud-resource-plans.test.mjs'
       - 'tests/sql/cloud-resource-plans-acceptance.sql'
       - 'src/lib/cloudProviderIntents.mjs'
@@ -50,6 +52,35 @@ jobs:
         run: |
           docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase9-resource-plans.sql
           docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-resource-plans-acceptance.sql
+      - name: Apply Phase 10 and verify hold lifecycle and service-only grants
+        run: |
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase10-capacity-holds.sql
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-capacity-holds-acceptance.sql
+      - name: Compete for the final rehearsal quota slot using two transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A has exactly one unexpired hold from the lifecycle test; slots 1 and 4 are unused.
+          for slot in 1 4; do
+            (
+              docker exec cloud-registry-ci psql -U postgres -Atq -v ON_ERROR_STOP=1 -c "
+                SET ROLE service_role;
+                SELECT public.cloud_rehearse_capacity_hold(owner_id,slot,plan_instance_id,gen_random_uuid())
+                FROM public.cloud_resource_plans WHERE owner_id='11111111-1111-4111-8111-111111111111' AND slot=$slot;
+              " > "$RUNNER_TEMP/cloud-hold-$slot.json"
+            ) &
+            if [ "$slot" = 1 ]; then first=$!; else second=$!; fi
+          done
+          wait "$first"
+          wait "$second"
+          python3 - <<'PY'
+          import json, os, pathlib
+          results = [json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / f"cloud-hold-{slot}.json").read_text()) for slot in (1,4)]
+          admitted = [r for r in results if r.get("ok") is True and r.get("state") == "held" and r.get("actual_capacity_reserved") is False and r.get("execution_authorized") is False]
+          denied = [r for r in results if r.get("ok") is False and r.get("reason") == "rehearsal_quota"]
+          assert len(admitted) == len(denied) == 1, "Concurrent quota fence failed"
+          print("PASS concurrent final-slot admission")
+          PY
       - name: Remove disposable test database
         if: always()
         run: docker rm -f cloud-registry-ci || true
