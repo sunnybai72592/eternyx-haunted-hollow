@@ -81,7 +81,7 @@ export function buildPlaygroundDocument({ html = "", css = "", js = "", beforeBo
     "<style>body{font-family:system-ui,sans-serif;margin:20px;color:#172033;}",
     escapedCss,
     "</style>",
-    ...(beforeBodyScript ? ["<script>", String(beforeBodyScript).replace(/<\\/script/gi, "<\\\\/script"), "</script>"] : []),
+    ...(beforeBodyScript ? ["<script>", String(beforeBodyScript).replace(/<\/script/gi, "<\\/script"), "</script>"] : []),
     "</head><body>",
     String(html),
     "<script>", escapedJs, "</script></body></html>",
