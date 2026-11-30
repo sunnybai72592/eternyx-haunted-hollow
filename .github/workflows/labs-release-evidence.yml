@@ -27,4 +27,5 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/eternyx-labs-release-assessment.test.mjs
-      - run: node scripts/labs-release-assessment.mjs
+      # Explicit source-only check; default historical deployment gate stays strict.
+      - run: node scripts/labs-release-assessment.mjs --check-phase80-candidate

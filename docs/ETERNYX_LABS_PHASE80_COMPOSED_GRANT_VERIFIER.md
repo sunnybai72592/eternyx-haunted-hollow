@@ -16,3 +16,12 @@ source review and explicit approval. The existing SQL check does not
 establish live worker fence or dedicated-host identity: those remain
 release blockers. No real Auth, live KVM or public ingress acceptance
 is claimed from this rehearsal. No activation or paid resources.
+
+## Release-evidence compatibility
+The two intentional source changes differ from the original historical
+deployment pins. Do not replace historical observations or mark deployment
+current. The explicit offline candidate check pins both exact new Git
+blobs while requiring all remaining historical pins to match. Any other
+change, including modification of either candidate blob, fails that check.
+The default historical comparison still exits nonzero on drift.
+This is source-only reconciliation, not authorization or deployment evidence.
