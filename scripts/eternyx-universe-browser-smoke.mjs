@@ -20,10 +20,12 @@ try {
       for (const path of [...publicRoutes,...privateRoutes]) {
         const page = await context.newPage();
         const errors = [];
+        let checkpoint = 'DOCUMENT_RESPONSE';
         page.on('pageerror', () => errors.push('UNHANDLED_PAGE_ERROR'));
         try {
           const response = await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:20_000});
           assert.equal(response?.status(),200,'DOCUMENT_RESPONSE');
+          checkpoint = 'ROUTE_RENDER_OR_AUTH_REDIRECT';
           if(privateRoutes.includes(path)) {
             await page.waitForURL(origin+'/auth',{timeout:20_000});
             await page.locator('#main-content').waitFor({state:'visible',timeout:15_000});
@@ -36,13 +38,16 @@ try {
             },{},{timeout:20_000});
             assert.equal(new URL(page.url()).pathname,path,'UNEXPECTED_REDIRECT');
           }
+          checkpoint = 'RECOVERY_SCREEN';
           assert.equal(await page.getByTestId('eternyx-error-recovery').count(),0,'RECOVERY_SCREEN');
+          checkpoint = 'DOCUMENT_HORIZONTAL_OVERFLOW';
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth+2);
           assert.equal(overflow,false,'DOCUMENT_HORIZONTAL_OVERFLOW');
+          checkpoint = 'UNHANDLED_PAGE_ERROR';
           assert.deepEqual(errors,[],'UNHANDLED_PAGE_ERROR');
           report.push({viewport:viewport.width,path,status:'PASS'});
         } catch {
-          report.push({viewport:viewport.width,path,status:'FAIL'});
+          report.push({viewport:viewport.width,path,status:'FAIL',checkpoint});
         } finally { await page.close(); }
       }
     } finally { await context.close(); }
