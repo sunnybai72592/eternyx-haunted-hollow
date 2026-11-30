@@ -121,14 +121,14 @@ test("local ingress verifies every HTTP request, cannot cross sessions and never
   assert.notEqual(data.authorization, "Bearer " + allowed);
   assert.equal(ok.headers.get("cache-control"), "no-store");
   assert.equal(ok.headers.get("access-control-allow-origin"), null);
-  assert.deepEqual(seen, [[a, stolen, learnerJwt], [a, allowed, learnerJwt]]);
+  assert.deepEqual(seen, [[a, stolen, learnerJwt], [a, allowed, learnerJwt], [a, allowed, learnerJwt]]);
 
   live = false;
   const revoked = await fetch(root + "/api/tickets?ticket=102", {
     headers: { authorization: "Bearer " + allowed, "x-eternyx-auth-jwt": learnerJwt },
   });
   assert.equal(revoked.status, 403);
-  assert.equal(seen.length, 3);
+  assert.equal(seen.length, 4);
 
   assert.equal((await fetch(root + "/https://outside.invalid", {
     headers: { authorization: "Bearer " + allowed },
@@ -276,4 +276,57 @@ test("local ingress refuses redirects and bounded streaming overflow, then shuts
   assert.equal((await fetch(root+"/api/tickets",{headers})).status,200);
   await ingress.close();await ingress.close();
   await assert.rejects(fetch(root+"/api/tickets",{headers}));
+});
+
+test("POST is reauthorized after upload and before forwarding; no upstream side effect on denial",async(t)=>{
+  let forwarded=0,checks=0;
+  const upstream=createServer((req,res)=>{forwarded++;res.end("should not execute");});
+  const p=await listen(upstream);t.after(()=>shut(upstream));
+  const ingress=await startLocalIngress({sessionId:a,gatewayPort:p,gatewayToken:gatewaySecret,
+    verifier:{async check(){return ++checks===1;}}});
+  t.after(()=>ingress.close());
+  const response=await fetch("http://127.0.0.1:"+ingress.port+"/api/verify",{
+    method:"POST",headers:{authorization:"Bearer "+generateAccessToken(),"x-eternyx-auth-jwt":learnerJwt,"content-type":"application/json"},body:"{}"
+  });
+  assert.equal(response.status,403);assert.equal(checks,2);assert.equal(forwarded,0);
+  assert.equal(response.headers.get("cache-control"),"no-store");
+});
+test("revocation while upstream runs suppresses the buffered response; no retry",async(t)=>{
+  let live=true,forwarded=0,checks=0;
+  const upstream=createServer((req,res)=>{forwarded++;live=false;res.end("PRIVATE_SYNTHETIC_LAB_RESULT");});
+  const p=await listen(upstream);t.after(()=>shut(upstream));
+  const ingress=await startLocalIngress({sessionId:a,gatewayPort:p,gatewayToken:gatewaySecret,
+    verifier:{async check(){checks++;return live;}}});
+  t.after(()=>ingress.close());
+  const response=await fetch("http://127.0.0.1:"+ingress.port+"/api/tickets",{
+    headers:{authorization:"Bearer "+generateAccessToken(),"x-eternyx-auth-jwt":learnerJwt}
+  });
+  assert.equal(response.status,403);assert.equal(checks,2);assert.equal(forwarded,1);
+  assert.doesNotMatch(await response.text(),/PRIVATE_SYNTHETIC_LAB_RESULT/);
+});
+test("successful POST uses three checks; response-stage outage fails closed",async(t)=>{
+  let forwarded=0,checks=0,fail=false;
+  const upstream=createServer((req,res)=>{forwarded++;req.resume();req.on("end",()=>res.end("SYNTHETIC_RESULT"));});
+  const p=await listen(upstream);t.after(()=>shut(upstream));
+  const ingress=await startLocalIngress({sessionId:a,gatewayPort:p,gatewayToken:gatewaySecret,
+    verifier:{async check(){checks++;if(fail&&checks===6)throw Error("backend unavailable");return true;}}});
+  t.after(()=>ingress.close());
+  const url="http://127.0.0.1:"+ingress.port+"/api/verify";
+  const opts={method:"POST",headers:{authorization:"Bearer "+generateAccessToken(),"x-eternyx-auth-jwt":learnerJwt,"content-type":"application/json"},body:"{}"};
+  const first=await fetch(url,opts);assert.equal(first.status,200);assert.equal(await first.text(),"SYNTHETIC_RESULT");assert.equal(checks,3);
+  fail=true;
+  const second=await fetch(url,opts);assert.equal(second.status,503);assert.doesNotMatch(await second.text(),/SYNTHETIC_RESULT/);
+  assert.equal(checks,6);assert.equal(forwarded,2);
+});
+test("non-Boolean verifier success is never authority",async(t)=>{
+  let forwarded=0;
+  const upstream=createServer((req,res)=>{forwarded++;res.end("not authorized");});
+  const p=await listen(upstream);t.after(()=>shut(upstream));
+  const ingress=await startLocalIngress({sessionId:a,gatewayPort:p,gatewayToken:gatewaySecret,
+    verifier:{async check(){return {authorized:true};}}});
+  t.after(()=>ingress.close());
+  const response=await fetch("http://127.0.0.1:"+ingress.port+"/api/tickets",{
+    headers:{authorization:"Bearer "+generateAccessToken(),"x-eternyx-auth-jwt":learnerJwt}
+  });
+  assert.equal(response.status,503);assert.equal(forwarded,0);
 });
