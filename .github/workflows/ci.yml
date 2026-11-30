@@ -179,7 +179,7 @@ jobs:
   # Execute heavyweight combined SQL only on Automation/Docker PRs; the
   # standalone replay workflow remains available for explicit dispatch.
   combined-isolated-postgres:
-    if: github.event_name == 'pull_request' && (contains(github.head_ref, 'automation') || contains(github.head_ref, 'docker'))
+    if: github.event_name == 'pull_request' && (contains(github.head_ref, 'automation') || contains(github.head_ref, 'docker') || github.head_ref == 'feat/cloud-phase2-staging-deployment-candidate-20261125')
     name: Actually replay Automation + Docker SQL together in networkless PG17
     runs-on: ubuntu-latest
     timeout-minutes: 12
