@@ -581,6 +581,83 @@ def preview_isolation(page):
     editor=page.locator("#project-editor")
     editor.fill(editor.input_value() + "<!-- newer -->")
     expect(page.get_by_text("Preview is older than your current files")).to_be_visible()
+    module_runtime_console(page.context)
+
+
+def module_runtime_console(context):
+    # A separate, unsaved browser project; never disturb the earlier saved fixture.
+    fixture=context.new_page()
+    fixture.on("dialog",lambda dialog: dialog.accept())
+    def runtime_error(error):
+        # One intentional synthetic exception is checked in the visible console.
+        if "ETERNYX_EXPECTED_RUNTIME_EXCEPTION" not in str(error):
+            on_runtime_error(error)
+    fixture.on("pageerror",runtime_error)
+    fixture.on("response",on_asset_response)
+    try:
+        fixture.goto(ORIGIN + "/developer-studio/project-lab")
+        expect(fixture.get_by_role("heading",name="Local Project Lab")).to_be_visible()
+        project={"schema":"eternyx-developer-project-v1","name":"Runtime acceptance fixture","files":[
+            {"name":"index.html","content":"<main><p id='result'>Not executed</p></main>"},
+            {"name":"app.js","content":'import {answer} from "./helper.js"; document.querySelector("#result").textContent=String(answer); console.log("module-ready",answer); console.warn("runtime-warning"); setTimeout(()=>{throw new Error("ETERNYX_EXPECTED_RUNTIME_EXCEPTION")},0);'},
+            {"name":"helper.js","content":"export const answer=42;"},
+            {"name":"unused.js","content":'console.log("UNUSED_MODULE_RAN");'},
+            {"name":"broken.js","content":'import "./missing.js";'}
+        ]}
+        saved_before=store(fixture,PROJECT_KEY)
+        fixture.locator("#project-import").fill(json.dumps(project))
+        fixture.get_by_role("button",name="Import project",exact=True).click()
+        expect(fixture.locator("#project-name")).to_have_value("Runtime acceptance fixture")
+        frame=fixture.locator('iframe[title="Isolated project preview"]')
+        expect(frame).to_have_count(0)
+        fixture.get_by_label("Local JavaScript module mode",exact=True).check()
+        fixture.locator("#project-module-entry").select_option("app.js")
+        expect(frame).to_have_count(0)
+        messages=fixture.get_by_label("Runtime messages",exact=True)
+        with fixture.expect_download() as exported:
+            fixture.get_by_role("button",name="Export standalone HTML").click()
+        output=Path(exported.value.path()).read_text(encoding="utf-8")
+        assert "connect-src 'none'" in output and "module-ready" in output
+        assert "eternyx-preview-console-v1" not in output and "UNUSED_MODULE_RAN" not in output
+        expect(frame).to_have_count(0)
+        fixture.get_by_role("button",name="Run preview").click()
+        preview=fixture.frame_locator('iframe[title="Isolated project preview"]')
+        expect(preview.locator("#result")).to_have_text("42",timeout=15000)
+        expect(messages.get_by_text("module-ready 42",exact=False)).to_be_visible()
+        expect(messages.get_by_text("runtime-warning",exact=False)).to_be_visible()
+        expect(messages.get_by_text("ETERNYX_EXPECTED_RUNTIME_EXCEPTION",exact=False)).to_be_visible()
+        expect(messages.get_by_text("UNUSED_MODULE_RAN",exact=False)).to_have_count(0)
+        assert frame.get_attribute("sandbox")=="allow-scripts"
+        assert "connect-src 'none'" in frame.get_attribute("srcdoc")
+        # A parent-window postMessage with a real session identifier is not a
+        # message from the current opaque-origin frame and must be rejected.
+        fixture.evaluate("""() => {
+            const doc=document.querySelector('iframe[title="Isolated project preview"]').srcdoc;
+            const match=doc.match(/const session="([a-f0-9-]{36})"/i);
+            if(!match)throw new Error("Missing runtime session");
+            window.postMessage({type:"eternyx-preview-console-v1",session:match[1],level:"log",text:"FORGED_PARENT_MESSAGE"},"*");
+        }""")
+        fixture.get_by_role("button",name="Clear console").click()
+        expect(messages.get_by_text("No runtime messages.")).to_be_visible()
+        expect(messages.get_by_text("FORGED_PARENT_MESSAGE",exact=False)).to_have_count(0)
+        fixture.locator("#project-module-entry").select_option("broken.js")
+        expect(fixture.get_by_text("Preview is older than your current files",exact=False)).to_be_visible()
+        expect(preview.locator("#result")).to_have_text("42")
+        fixture.get_by_role("button",name="Stop preview").click()
+        expect(frame).to_have_count(0)
+        fixture.get_by_role("button",name="Run preview").click()
+        expect(fixture.get_by_text("Only exact local ./file.js imports are supported in broken.js",exact=False)).to_be_visible()
+        expect(frame).to_have_count(0)
+        fixture.locator("#project-module-entry").select_option("app.js")
+        fixture.get_by_role("button",name="Run preview").click()
+        expect(preview.locator("#result")).to_have_text("42",timeout=15000)
+        expect(messages.get_by_text("module-ready 42",exact=False)).to_have_count(1)
+        fixture.get_by_role("button",name="Stop preview").click()
+        expect(frame).to_have_count(0)
+        expect(messages.get_by_text("No runtime messages.")).to_be_visible()
+        assert store(fixture,PROJECT_KEY)==saved_before
+    finally:
+        fixture.close()
 
 def recovery_and_tamper(page):
     # Export only happens on click, and never leaks into the browser acceptance artifact.
