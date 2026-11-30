@@ -14,6 +14,8 @@ import { AlertCircle, Send, Upload, Trash2, FileText, Plus, MessageCircle } from
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { readActiveConversation, rememberConversation } from '@/lib/activeConversation.mjs';
+import { browserStreamEnabled } from '@/lib/ai/chat-browser-stream.mjs';
+import StagingChatStreamPilot from '@/components/ai/StagingChatStreamPilot';
 import { readPendingReceipt, savePendingReceipt, clearPendingReceipt, receiptStorage, classifyChatFailure, historyPage, HISTORY_PAGE_SIZE, HISTORY_MAX_SIZE } from '@/lib/ai/chat-recovery.mjs';
 
 import { readDnsExplanation, clearDnsExplanation } from "@/lib/dnsExplanation";
@@ -68,6 +70,7 @@ const EternixAI: React.FC = () => {
 
 const ChatWorkspace = ({ userId }: { userId: string }) => {
   const textOnlyPilot = import.meta.env.VITE_AI_CHAT_TEXT_ONLY_PILOT === 'true';
+  const browserPilot = browserStreamEnabled({ url: import.meta.env.VITE_SUPABASE_URL, textOnly: textOnlyPilot, flag: import.meta.env.VITE_AI_CHAT_BROWSER_STREAM_PILOT });
   const [messages, setMessages] = useState<Message[]>([]);
   const token = useLocation().state?.dnsExplanation;
   const [initialPrompt] = useState(() => readDnsExplanation(token, userId));
@@ -461,6 +464,9 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
           </p>
         </div>
 
+        {browserPilot && <StagingChatStreamPilot userId={userId} busy={isLoading} hasPendingReceipt={!!pendingReceipt}
+          onBusy={busy => { sendInFlight.current = busy; setIsLoading(busy); }}
+          onReceipt={setPendingReceipt} onSaved={() => { void loadSessions(userId); }} />}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Sidebar */}
           <div className="lg:col-span-1">
