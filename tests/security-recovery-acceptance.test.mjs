@@ -201,7 +201,10 @@ test("CLI does not contact network for --explain or --assess and does not emit r
   ETERNYX_PRODUCTION_PROJECT_REF:production
  }});
  assert.equal(missing.status,1);assert.equal(missing.stdout,"");
- const fixture=localDir({[FILES.plan]:JSON.stringify(plan(false))});
+ // The CLI intentionally uses the real clock. Refresh only this synthetic
+ // observation; fixed-clock library tests above retain their historical dates.
+ const fresh={...plan(false),observedAt:new Date(Date.now()-60000).toISOString()};
+ const fixture=localDir({[FILES.plan]:JSON.stringify(fresh)});
  try{
   const result=spawnSync(process.execPath,[cli,"--assess",fixture.folder],{encoding:"utf8",env:{
    ...process.env,ETERNYX_STAGING_PROJECT_REF:stage,ETERNYX_RECOVERY_PROJECT_REF:recovery,
@@ -210,6 +213,16 @@ test("CLI does not contact network for --explain or --assess and does not emit r
   assert.equal(result.status,0,result.stderr);
   assert.equal(JSON.parse(result.stdout).metrics.rtoSeconds,null);
   assert.match(result.stderr,/production BLOCKED/);
+  writeFileSync(join(fixture.folder,FILES.plan),JSON.stringify({
+   ...fresh,observedAt:new Date(Date.now()-8*86400000).toISOString()
+  }));
+  const stale=spawnSync(process.execPath,[cli,"--assess",fixture.folder],{encoding:"utf8",env:{
+   ...process.env,ETERNYX_STAGING_PROJECT_REF:stage,ETERNYX_RECOVERY_PROJECT_REF:recovery,
+   ETERNYX_PRODUCTION_PROJECT_REF:production
+  }});
+  assert.equal(stale.status,1);
+  assert.equal(stale.stdout,"");
+  assert.match(stale.stderr,/stale/);
  }finally{fixture.clear();}
 });
 test("UI never grants production authorization and remains consistent with read-only evidence import",()=>{
