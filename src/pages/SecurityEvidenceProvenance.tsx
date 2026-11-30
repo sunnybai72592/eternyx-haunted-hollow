@@ -1,3 +1,4 @@
+import { downloadPrivateEvidence } from "@/lib/privateEvidenceClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Download, FileClock, Fingerprint, Loader2, RefreshCw, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
@@ -144,7 +145,7 @@ export default function SecurityEvidenceProvenance() {
     try {
       const expected = normalizeExpectedSha256(expectedDigests[record.id]);
       const meta = validatePrivateEvidenceMetadata(record, engagement, owner);
-      const result = await supabase.storage.from("pentest-evidence").download(meta.objectPath);
+      const result = await downloadPrivateEvidence(record, owner, engagement.id, () => supabase.storage.from("pentest-evidence").download(meta.objectPath));
       if (result.error || !result.data) throw new Error("Private evidence object cannot be downloaded.");
       if (result.data.size !== meta.size) throw new Error("Downloaded bytes differ from registered metadata size.");
       const byteBuffer = await result.data.arrayBuffer();
@@ -172,7 +173,7 @@ export default function SecurityEvidenceProvenance() {
     try {
       const meta = inspectUnifiedEvidence(record, engagement, owner);
       if (!meta || meta.kind !== "investigation") throw new Error("Choose a registered private investigation snapshot.");
-      const result = await supabase.storage.from("pentest-evidence").download(meta.path);
+      const result = await downloadPrivateEvidence(record, owner, engagement.id, () => supabase.storage.from("pentest-evidence").download(meta.path));
       if (result.error || !result.data || result.data.size !== record.file_size ||
           result.data.size > meta.maxBytes) {
         throw new Error("Investigation snapshot is unavailable or has an invalid size.");
