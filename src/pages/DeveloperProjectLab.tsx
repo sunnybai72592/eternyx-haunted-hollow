@@ -44,7 +44,7 @@ import {
 } from "@/lib/developerProjectLab.mjs";
 
 type Project = ReturnType<typeof normalizeDeveloperProject>;
-type Template = "starter" | "landing" | "blank";
+type Template = "starter" | "landing" | "blank" | "react";
 type Feedback = { message: string; error: boolean } | null;
 
 function readSaved(): Project[] {
@@ -354,6 +354,7 @@ export default function DeveloperProjectLab() {
   const start = (kind: Template) => {
     if (!safeTransition()) return;
     applyProject(createDeveloperProject(kind, crypto.randomUUID()));
+    if(kind==="react"){setModuleMode(true);setModuleEntry("app.tsx");setPreviewEntry("index.html");}
     alert("Started a new " + kind + " project. Save explicitly to retain it in this browser.");
   };
   const importProject = () => {
@@ -689,9 +690,9 @@ export default function DeveloperProjectLab() {
         </CardContent>
       </Card>
       <Card className="border-slate-800 bg-slate-900/70 text-white">
-          <CardHeader><CardTitle>TypeScript semantic diagnostics</CardTitle><CardDescription className="text-slate-400">Explicit strict type checking for local .ts files (not JSX/TSX or React declarations) with bundled ES2022 and DOM declarations. No package resolution, code execution or emission.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>TypeScript semantic diagnostics</CardTitle><CardDescription className="text-slate-400">Explicit strict type checking for local .ts and .tsx files with bundled ES2022, DOM and React 18 declarations. Only bundled React and exact local dependencies; no installation, code execution or emission.</CardDescription></CardHeader>
           <CardContent className="space-y-2">
-            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={typeBusy||!project.files.some(f=>/\.ts$/i.test(f.name))} onClick={()=>void runTypecheck()}>{typeBusy?"Checking types…":"Check TypeScript types"}</Button><Button size="sm" variant="outline" disabled={!typeReport||typeStale||typeBusy} onClick={()=>{if(typeReport&&!typeStale)download("eternyx-typecheck.json",exportProjectTypeReport(typeReport));}}>Export type diagnostics</Button></div>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={typeBusy||!project.files.some(f=>/\.tsx?$/i.test(f.name))} onClick={()=>void runTypecheck()}>{typeBusy?"Checking types…":"Check TypeScript types"}</Button><Button size="sm" variant="outline" disabled={!typeReport||typeStale||typeBusy} onClick={()=>{if(typeReport&&!typeStale)download("eternyx-typecheck.json",exportProjectTypeReport(typeReport));}}>Export type diagnostics</Button></div>
             {typeReport&&<><p role="status" className="text-xs text-slate-300">{typeStale?"Type diagnostics are stale. Rerun on the current project.":typeReport.filesChecked+" TypeScript files checked · "+typeReport.issues.length+" error(s)"+(typeReport.truncated?" · truncated":"")}</p>
             <div className="max-h-56 space-y-2 overflow-auto" aria-label="TypeScript semantic findings">{typeReport.issues.map((issue,i)=><div key={i} className="text-xs"><button type="button" disabled={typeStale} className="underline text-cyan-300 disabled:opacity-50" onClick={()=>{const target=project.files.find(f=>f.name===issue.file);if(target&&!typeStale)jumpToMatch({file:target.name,index:developerLinePosition(target.content,issue.line,issue.column).index,length:0});}}>{issue.file}:{issue.line}:{issue.column} · TS{issue.code}</button><p className="break-words text-slate-300">{issue.message}</p></div>)}</div></>}
             <p className="text-xs text-slate-400">Local diagnostics are not runtime proof. Export contains locations and codes only, never diagnostic text or source. JavaScript dependencies are inferred, not fully checked.</p>
@@ -738,7 +739,7 @@ export default function DeveloperProjectLab() {
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={moduleMode} onChange={e=>setModuleMode(e.target.checked)}/>Local JavaScript module mode</label>
               {moduleMode && <><label htmlFor="project-module-entry" className="text-sm">JavaScript / TypeScript / JSX / TSX entry</label><select id="project-module-entry" value={selectedModule} onChange={e=>setModuleEntry(e.target.value)} className="h-10 w-full rounded-md bg-slate-950 border border-slate-700 px-3 text-white">{!jsEntries.length&&<option value="">No JavaScript or TypeScript files</option>}{jsEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></>}
-              <p className="text-xs text-slate-400">Module mode transpiles .js, .ts, .jsx and .tsx entries. JSX requires an explicit React import; react and react-dom/client are bundled locally. Semantic checking covers .ts files only, not JSX/TSX or React declarations. Declaration files are not runtime inputs. Use a default import such as import config from './config.json' for local JSON data. No other packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
+              <p className="text-xs text-slate-400">Module mode transpiles .js, .ts, .jsx and .tsx entries. JSX requires an explicit React import; react and react-dom/client are bundled locally. Semantic checking covers .ts and .tsx files with React declarations; JavaScript and JSX are inferred, not fully checked. Declaration files are not runtime inputs. Use a default import such as import config from './config.json' for local JSON data. No other packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
             </div>
             <div role="group" aria-label="Preview viewport widths" className="flex flex-wrap gap-2">
               {PREVIEW_VIEWPORTS.map(view => <button key={view.id} type="button" aria-pressed={previewMode === view.id}
@@ -808,8 +809,8 @@ export default function DeveloperProjectLab() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="border-slate-800 bg-slate-900/70 text-white">
           <CardHeader><CardTitle>New project templates</CardTitle><CardDescription className="text-slate-400">Create a starter, landing page, or blank HTML project. Unsaved edits are confirmed before replacement.</CardDescription></CardHeader>
-          <CardContent className="flex flex-wrap gap-2">{(["starter", "landing", "blank"] as Template[]).map((kind) =>
-            <Button variant="outline" key={kind} onClick={() => start(kind)}>{kind === "starter" ? "Interactive starter" : kind === "landing" ? "Landing page" : "Blank"}</Button>)}</CardContent>
+          <CardContent className="flex flex-wrap gap-2">{(["starter", "landing", "react", "blank"] as Template[]).map((kind) =>
+            <Button variant="outline" key={kind} onClick={() => start(kind)}>{kind === "starter" ? "Interactive starter" : kind === "landing" ? "Landing page" : kind === "react" ? "React TypeScript starter" : "Blank"}</Button>)}</CardContent>
         </Card>
         <Card className="border-slate-800 bg-slate-900/70 text-white">
           <CardHeader><CardTitle>Saved on this browser</CardTitle><CardDescription className="text-slate-400">Maximum {MAX_SAVED_PROJECTS} projects. Saving stores full source code in localStorage on this device, not in ETERNYX Workspace or cloud. Do not save secrets.</CardDescription></CardHeader>

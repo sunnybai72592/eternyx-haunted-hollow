@@ -662,6 +662,8 @@ def module_runtime_console(context):
         fixture.locator("#project-import").fill(json.dumps(react_project))
         fixture.get_by_role("button",name="Import project",exact=True).click()
         expect(fixture.locator("#project-name")).to_have_value("React runtime fixture")
+        fixture.get_by_role("button",name="Check TypeScript types",exact=True).click()
+        expect(fixture.get_by_text("1 TypeScript files checked · 0 error(s)",exact=True)).to_be_visible(timeout=30000)
         fixture.get_by_label("Local JavaScript module mode",exact=True).check()
         fixture.locator("#project-module-entry").select_option("app.tsx")
         expect(frame).to_have_count(0)
