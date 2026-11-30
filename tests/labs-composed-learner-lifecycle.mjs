@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
-import {createEvidence,admitEvidence,admitFencedEvidence,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
+import {createEvidence,admitEvidence,admitFencedEvidence,issueRuntimeSignerAuthorization,createReviewedRuntimeEvidence,createReviewedEvidenceAdmission,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 
 const name=process.argv[2];
@@ -121,9 +121,28 @@ assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations
 query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
 assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","authenticated"),/permission denied/i);
 assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","anon"),/permission denied/i);
-assert.equal((await admit(ea)).recorded,true);
-assert.equal((await admit(eb)).recorded,true);
-await assert.rejects(admit(ea));
+// Independent synthetic reviewer and runtime keys. The reviewed path is
+// now the positive admission route; the earlier low-level negative tests
+// still exercise the DB fence independently of cryptography.
+const reviewer=generateKeyPairSync("ed25519");
+const reviewFields={reviewerPrivateKey:reviewer.privateKey,signerPublicKey:publicKey,workerOwner:owner,workerFence:fence,bundleSha:bundle,
+ validFrom:Date.now()-1000,validUntil:Date.now()+120000};
+const authorization=issueRuntimeSignerAuthorization(reviewFields);
+const reviewedAdmit=createReviewedEvidenceAdmission({reviewerPublicKey:reviewer.publicKey,
+ reviewerFingerprint:publicKeyFingerprint(reviewer.privateKey),rpc});
+const reviewed=input=>({authorization,signerPublicKey:publicKey,expected:input.expected,responses,
+ proof:createReviewedRuntimeEvidence({authorization,expected:input.expected,responses,privateKey,now:Date.now()})});
+const ra=reviewed(ea),rb=reviewed(eb);
+const foreignReviewer=generateKeyPairSync("ed25519");
+const foreign=issueRuntimeSignerAuthorization({...reviewFields,reviewerPrivateKey:foreignReviewer.privateKey});
+const refenced=issueRuntimeSignerAuthorization({...reviewFields,workerFence:"ffffffff-ffff-4fff-8fff-ffffffffffff"});
+await assert.rejects(reviewedAdmit({...ra,authorization:foreign}));
+await assert.rejects(reviewedAdmit({...ra,authorization:refenced}));
+assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations;","postgres"),"0");
+assert.equal((await reviewedAdmit(ra)).recorded,true);
+assert.equal((await reviewedAdmit(rb)).recorded,true);
+await assert.rejects(reviewedAdmit(ra));
+console.log("PASS independent synthetic reviewer pin, reviewed signer and fence binding, certificate substitution denial");
 console.log("PASS fenced observation: wrong owner, wrong fence, expired lease, direct RPC denial, valid signed evidence and replay");
 await assert.rejects(submit(B,sa,ta));await assert.rejects(submit(A,sa,tb));
 const grade=await submit(A,sa,ta,{...answers,"authorization-denial":200});
