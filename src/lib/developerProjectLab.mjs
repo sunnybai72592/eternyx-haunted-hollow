@@ -1,3 +1,4 @@
+import { previewConsoleBootstrap } from "./developerPreviewConsole.mjs";
 import { buildPlaygroundDocument } from "./eternyxLabs.mjs";
 
 export const PROJECT_SCHEMA = "eternyx-developer-project-v1";
@@ -102,7 +103,7 @@ export function checkDeveloperProject(project) {
   return findings;
 }
 
-export function previewDeveloperProject(project, entryName = "index.html") {
+export function previewDeveloperProject(project, entryName = "index.html", consoleSession = undefined) {
   const valid = normalizeDeveloperProject(project);
   checkProjectFileName(entryName);
   if (!/\.html$/i.test(entryName)) throw new Error("Select an HTML entry file.");
@@ -111,7 +112,7 @@ export function previewDeveloperProject(project, entryName = "index.html") {
   const css = valid.files.filter((file) => file.name.toLowerCase().endsWith(".css")).map((file) => file.content).join("\n");
   const js = valid.files.filter((file) => file.name.toLowerCase().endsWith(".js")).map((file) => file.content).join("\n;\n");
   // Security inherited from existing ETERNYX Labs preview: CSP plus iframe sandbox=allow-scripts
-  return buildPlaygroundDocument({ html: entry.content, css, js });
+  return buildPlaygroundDocument({ html: entry.content, css, js, beforeBodyScript: consoleSession ? previewConsoleBootstrap(consoleSession) : "" });
 }
 
 export function exportDeveloperProject(project) {
