@@ -21,6 +21,23 @@ GRANT="rx_"+"a"*64
 JWT=".".join(["x"*32]*3)
 
 class IsolatedVerifierTest(unittest.TestCase):
+    def test_composed_guest_diagnostic_reuses_actual_isolated_broker(self):
+        calls=[]
+        def exchange(path,payload,deadline):
+            self.assertEqual(path,"fixture")
+            self.assertEqual(payload,m.e.request("GET","/health"))
+            calls.append(payload)
+            return fixture.response(0)
+        report=m.isolated_broker_guest_diagnostic("fixture",lambda:None,NODE,exchange=exchange)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(report["isolatedBrokerGuestExchanges"],2)
+        for key in ("isolatedBrokerGuestExchangeVerified","isolatedBrokerResponseRevocationVerified",
+                    "isolatedBrokerCrossSessionDenied","isolatedBrokerNonAllowlistedRouteDenied",
+                    "isolatedBrokerResourcesCleaned"):
+            self.assertIs(report[key],True)
+        self.assertIs(report["isolatedBrokerGuestCredentialsForwarded"],False)
+        self.assertIs(report["isolatedBrokerRealAuthVerified"],False)
+
     def test_root_owned_copy_and_actual_unprivileged_networkless_broker(self):
         self.assertEqual(os.geteuid(),0)
         # Disposable root-owned copy; CI checkout is not a host trust anchor.

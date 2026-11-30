@@ -207,6 +207,55 @@ def protected_guest_diagnostic(path,attest,*,exchange=transact):
             "publicIngressVerified":False}
 
 
+def isolated_broker_guest_diagnostic(path,attest,node,*,exchange=transact):
+    """One combined synthetic verifier and guest path; no actual Auth call."""
+    launcher=load("isolated_launcher","labs-isolated-verifier-launcher.py")
+    grant="rx_"+"a"*64
+    jwt=".".join(["x"*32]*3)
+    calls=[]
+    def audited_exchange(socket_path,payload,deadline):
+        v.require(socket_path==path and payload==e.request("GET","/health"),
+                  "unexpected composed guest request")
+        v.require(grant.encode() not in payload and jwt.encode() not in payload,
+                  "credential reached composed guest")
+        calls.append(payload)
+        return exchange(socket_path,payload,deadline)
+    with launcher.prepare_disposable_rehearsal(HERE.parent,node) as (root,executable):
+        with launcher.isolated_rehearsal(root,executable) as connection:
+            gateway=fixed_guest_broker_gateway(path,attest,connection,launcher.SESSION,
+                                               time.monotonic()+12,exchange=audited_exchange)
+            args=(launcher.SESSION,grant,jwt,"GET","/health")
+            def deny(*values):
+                try:
+                    gateway(*values)
+                except FixedAccessDenied:
+                    return
+                raise RuntimeError("Unauthorized composed guest response")
+            deny("223e4567-e89b-42d3-a456-426614174001",grant,jwt,"GET","/health")
+            deny(launcher.SESSION,grant,jwt,"GET","/health?unexpected=1")
+            v.require(not calls,"invalid composed request forwarded")
+            row=e.parse(gateway(*args))
+            v.require(row["status"]==200 and row["body"]==BODIES[0],
+                      "composed guest response missing")
+            # The broker's third check authorizes forwarding, fourth denies
+            # release, and fifth denies the subsequent request. Child exit
+            # verifies all five checks, so a dead broker cannot fake success.
+            deny(*args)
+            v.require(len(calls)==2,"response revocation exchange missing")
+            deny(*args)
+            v.require(len(calls)==2,"post-revocation request forwarded")
+        v.require(connection.fileno()==-1,"private connection still open")
+    v.require(not root.exists(),"owned verifier workspace remains")
+    return {"isolatedBrokerGuestExchangeVerified":True,
+            "isolatedBrokerResponseRevocationVerified":True,
+            "isolatedBrokerCrossSessionDenied":True,
+            "isolatedBrokerNonAllowlistedRouteDenied":True,
+            "isolatedBrokerResourcesCleaned":True,
+            "isolatedBrokerGuestCredentialsForwarded":False,
+            "isolatedBrokerRealAuthVerified":False,
+            "isolatedBrokerGuestExchanges":2}
+
+
 def transcript_handoff(captured,bundle,result):
     v.require(len(captured)==1 and len(bundle)==1,"exactly one cleaned transcript required")
     v.require(isinstance(result,dict) and result.get("fixedAssertionsPassed")==6 and
@@ -223,7 +272,8 @@ def transcript_handoff(captured,bundle,result):
         "ownedResourcesCleaned":True,"diagnosticOnly":True
     },separators=(",",":"))
 
-def main(source,*,transcript_bridge=False):
+def main(source,*,transcript_bridge=False,isolated_broker_node=None):
+    v.require(isolated_broker_node is None or transcript_bridge,"composed diagnostic requires transcript bridge")
     captured=[]
     bundle=[]
     def run(work,report):
@@ -232,6 +282,8 @@ def main(source,*,transcript_bridge=False):
             result=mission(path,attest,capture=captured.append if transcript_bridge else None)
             if transcript_bridge:
                 result.update(protected_guest_diagnostic(path,attest))
+            if isolated_broker_node is not None:
+                result.update(isolated_broker_guest_diagnostic(path,attest,isolated_broker_node))
             return result
         return v.exercise(work,report,mission=exercise_mission)
     result=v.main(source,exercise_runner=run,profile=PROFILE)
@@ -246,6 +298,12 @@ def main(source,*,transcript_bridge=False):
         print(transcript_handoff(captured,bundle,result),flush=True)
 
 if __name__=="__main__":
-    if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and sys.argv[2]!="--transcript-bridge"):
-        raise SystemExit("expected same-run fixed exercise bundle [--transcript-bridge]")
-    main(pathlib.Path(sys.argv[1]).resolve(strict=True),transcript_bridge=len(sys.argv)==3)
+    args=sys.argv[1:]
+    if len(args) not in (1,2,4) or (len(args)>=2 and args[1]!="--transcript-bridge") or (len(args)==4 and args[2]!="--isolated-broker-node"):
+        raise SystemExit("expected same-run fixed exercise bundle [--transcript-bridge [--isolated-broker-node ABSOLUTE_NODE]]")
+    node=None
+    if len(args)==4:
+        node=pathlib.Path(args[3])
+        v.require(node.is_absolute(),"absolute node executable required")
+        node=node.resolve(strict=True)
+    main(pathlib.Path(args[0]).resolve(strict=True),transcript_bridge=len(args)>=2,isolated_broker_node=node)

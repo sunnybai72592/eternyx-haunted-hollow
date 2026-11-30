@@ -88,7 +88,7 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           python3 -I -B scripts/labs-prepare-authenticated-guest.py --http-exercise "$work"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 7606252 --output "$work/release.tgz" 'https://github.com/firecracker-microvm/firecracker/releases/download/v1.18.0/firecracker-v1.18.0-x86_64.tgz'
-          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B scripts/labs-runner-http-exercise.py "$work" --transcript-bridge | tee "$work/diagnostic.log" | node scripts/labs-verify-fixed-transcript.mjs
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B scripts/labs-runner-http-exercise.py "$work" --transcript-bridge --isolated-broker-node "$(command -v node)" | tee "$work/diagnostic.log" | node scripts/labs-verify-fixed-transcript.mjs
           python3 -I -B - "$work/diagnostic.log" <<'PY'
           import json,sys
           rows=[]
@@ -106,5 +106,10 @@ jobs:
           if row.get("protectedFixedGuestExchanges")!=5 or any(row.get(k) is not True for k in required) or any(
               row.get(k) is not False for k in ("guestCredentialsForwarded","realLearnerAuthVerified","publicIngressVerified","providerActivationAllowed","productionReleaseReady")):
               raise SystemExit("protected fixed guest acceptance incomplete")
-          print("PASS protected fixed guest transport, synthetic authorization and revocation, cleanup")
+          composed=("isolatedBrokerGuestExchangeVerified","isolatedBrokerResponseRevocationVerified",
+                    "isolatedBrokerCrossSessionDenied","isolatedBrokerNonAllowlistedRouteDenied","isolatedBrokerResourcesCleaned")
+          if row.get("isolatedBrokerGuestExchanges")!=2 or any(row.get(k) is not True for k in composed) or any(
+              row.get(k) is not False for k in ("isolatedBrokerGuestCredentialsForwarded","isolatedBrokerRealAuthVerified")):
+              raise SystemExit("isolated broker and live guest composition incomplete")
+          print("PASS protected fixed guest transport, isolated verifier composition, synthetic authorization and revocation, cleanup")
           PY

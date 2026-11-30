@@ -9,6 +9,8 @@ import pathlib
 import socket
 import stat
 import subprocess
+import shutil
+import tempfile
 
 UID=22003
 GID=22003
@@ -81,3 +83,21 @@ def isolated_rehearsal(root,node):
                 proc.wait(timeout=5)
                 raise RuntimeError("Isolated verifier failed to exit")
             require(proc.returncode==0)
+
+@contextlib.contextmanager
+def prepare_disposable_rehearsal(source,node):
+    """CI-only copy of reviewed checkout inputs, not a host provenance claim."""
+    require(os.geteuid()==0 and isinstance(source,pathlib.Path) and isinstance(node,pathlib.Path))
+    require(source.is_absolute() and node.is_absolute())
+    with tempfile.TemporaryDirectory(prefix="eternyx-verifier-",dir="/var/lib") as tmp:
+        root=pathlib.Path(tmp)
+        root.chmod(0o755)
+        for rel in FILES:
+            dest=root/rel
+            dest.parent.mkdir(parents=True,exist_ok=True,mode=0o755)
+            shutil.copyfile(source/rel,dest)
+            dest.chmod(0o444)
+        executable=root/"node"
+        shutil.copyfile(node,executable)
+        executable.chmod(0o555)
+        yield root,executable
