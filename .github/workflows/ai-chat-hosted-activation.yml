@@ -7,6 +7,9 @@ on:
       - 'supabase/functions/_shared/ai-provider-stream.mjs'
       - 'supabase/functions/_shared/ai-chat-stream-delivery.mjs'
       - 'src/lib/ai/chat-stream-client.mjs'
+      - 'src/lib/ai/chat-browser-stream.mjs'
+      - 'src/components/ai/StagingChatStreamPilot.tsx'
+      - 'scripts/build-cloudflare-staging.mjs'
       - 'scripts/ai-chat-staging-stream-acceptance.mjs'
       - '.github/workflows/ai-chat-staging-stream-acceptance.yml'
       - 'supabase/functions/_shared/ai-chat-staging-pilot.mjs'
@@ -29,4 +32,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs tests/ai-chat-recovery.test.mjs tests/ai-chat-provider-stream.test.mjs tests/ai-chat-stream-delivery.test.mjs
+      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs tests/ai-chat-recovery.test.mjs tests/ai-chat-provider-stream.test.mjs tests/ai-chat-stream-delivery.test.mjs tests/ai-chat-browser-stream.test.mjs
