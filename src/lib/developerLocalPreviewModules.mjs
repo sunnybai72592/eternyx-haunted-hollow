@@ -5,22 +5,36 @@ import { normalizeDeveloperProject } from "./developerProjectLab.mjs";
 // No eval, package installation, URL fetching, or external module resolution.
 export function compileLocalPreviewModules(project, entryName) {
   const valid=normalizeDeveloperProject(project);
-  const files=new Map(valid.files.filter(f=>/\.js$/i.test(f.name)).map(f=>[f.name,f.content]));
-  if(!files.has(entryName))throw new Error("Select a local JavaScript entry.");
+  const files=new Map(valid.files.filter(f=>/\.(?:js|json)$/i.test(f.name)).map(f=>[f.name,f.content]));
+  if(typeof entryName!=="string"||!/\.js$/i.test(entryName)||!files.has(entryName))throw new Error("Select a local JavaScript entry.");
   const compiled=new Map(),active=new Set();
   function visit(name){
     if(active.has(name))throw new Error("Circular module dependencies are not supported.");
     if(compiled.has(name))return;
     active.add(name);
     const source=files.get(name);
+    if(/\.json$/i.test(name)){
+      try{JSON.parse(source);}catch{throw new Error("Invalid JSON in "+name);}
+      // Parse the original text in the sandbox, not an object literal: preserves
+      // own "__proto__" keys and exact JSON semantics. Escape every '<' so the
+      // embedded data cannot terminate an HTML script or change its tokenization.
+      const literal=JSON.stringify(source).replace(/</g,"\\u003c");
+      compiled.set(name,'Object.defineProperty(exports,"__esModule",{value:true});exports.default=JSON.parse('+literal+');');
+      active.delete(name);
+      return;
+    }
     const ast=ts.createSourceFile(name,source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.JS);
     if(ast.parseDiagnostics.length)throw new Error("JavaScript syntax error in "+name);
-    function resolve(spec){
-      if(!spec||!ts.isStringLiteral(spec)||!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.js$/i.test(spec.text)||!files.has(spec.text.slice(2)))throw new Error("Only exact local ./file.js imports are supported in "+name);
+    function resolve(spec,node){
+      if(!spec||!ts.isStringLiteral(spec)||!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:js|json)$/i.test(spec.text)||!files.has(spec.text.slice(2)))throw new Error("Only exact local ./file.js imports are supported in "+name);
+      if(/\.json$/i.test(spec.text)){
+        if(!ts.isImportDeclaration(node)||!node.importClause?.name||node.importClause.namedBindings||node.importClause.isTypeOnly||node.attributes)
+          throw new Error("JSON supports a default import only, without import attributes, in "+name);
+      }
       visit(spec.text.slice(2));
     }
     function scan(node){
-      if(ts.isImportDeclaration(node)||ts.isExportDeclaration(node)&&node.moduleSpecifier)resolve(node.moduleSpecifier);
+      if(ts.isImportDeclaration(node)||ts.isExportDeclaration(node)&&node.moduleSpecifier)resolve(node.moduleSpecifier,node);
       if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword)throw new Error("Dynamic imports are not supported.");
       if(ts.isMetaProperty(node)&&node.keywordToken===ts.SyntaxKind.ImportKeyword)throw new Error("import.meta is not supported.");
       if(ts.isAwaitExpression(node)){

@@ -594,7 +594,7 @@ export default function DeveloperProjectLab() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="min-w-0 border-slate-800 bg-slate-900/70 text-white">
-          <CardHeader><CardTitle className="flex items-center gap-2"><WandSparkles className="h-5 w-5 text-cyan-300" />Run preview</CardTitle><CardDescription className="text-slate-400">Uses the selected HTML page, all CSS files and all JavaScript files, assembled locally. Only Run executes the preview. JSON/Markdown are editable but not served as network assets.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><WandSparkles className="h-5 w-5 text-cyan-300" />Run preview</CardTitle><CardDescription className="text-slate-400">Uses the selected HTML page and shared CSS, with classic scripts or a selected module graph. Only Run executes the preview. JSON can be imported locally in module mode; no data files are served as network assets.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={runPreview} disabled={!selectedEntry}><Play className="mr-2 h-4 w-4" />Run preview</Button>
@@ -613,7 +613,7 @@ export default function DeveloperProjectLab() {
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={moduleMode} onChange={e=>setModuleMode(e.target.checked)}/>Local JavaScript module mode</label>
               {moduleMode && <><label htmlFor="project-module-entry" className="text-sm">JavaScript entry</label><select id="project-module-entry" value={selectedModule} onChange={e=>setModuleEntry(e.target.value)} className="h-10 w-full rounded-md bg-slate-950 border border-slate-700 px-3 text-white">{!jsEntries.length&&<option value="">No JavaScript files</option>}{jsEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></>}
-              <p className="text-xs text-slate-400">Module mode compiles the selected entry and its static local imports only. No external packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
+              <p className="text-xs text-slate-400">Module mode compiles the selected entry and its static local imports only. Use a default import such as import config from './config.json' for local JSON data. No external packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
             </div>
             <div role="group" aria-label="Preview viewport widths" className="flex flex-wrap gap-2">
               {PREVIEW_VIEWPORTS.map(view => <button key={view.id} type="button" aria-pressed={previewMode === view.id}
