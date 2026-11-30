@@ -1,5 +1,7 @@
 """Fast independent V28 preparation and rendering contracts."""
 import hashlib
+import importlib.util
+import shutil
 import json
 from pathlib import Path
 import struct
@@ -9,8 +11,10 @@ import unittest
 from unittest.mock import patch
 import zlib
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import numpy as np
-import generate_single_image_animation as v
+HAS_CPU_DEPS = bool(importlib.util.find_spec("numpy") and shutil.which("ffmpeg") and shutil.which("ffprobe"))
+if HAS_CPU_DEPS:
+    import numpy as np
+    import generate_single_image_animation as v
 
 def png(path,rgb):
     h,w,c=rgb.shape
@@ -28,6 +32,7 @@ def fixture():
           {"box":[114,75,32,32],"seed":[130,90],"threshold":85}]
     return rgb,rows
 
+@unittest.skipUnless(HAS_CPU_DEPS, "Requires NumPy and FFmpeg; exercised in dedicated CPU workflow")
 class SingleImageTests(unittest.TestCase):
     def test_preparation(self):
         rgb,rows=fixture();bg,layers,anchors,fitted,holes=v.prepare(rgb,rows)
