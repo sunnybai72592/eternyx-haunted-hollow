@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { courseDraftSchema,courseProgress } from "@/lib/educationLmsContract.mjs";
-import { educationLmsEnabled,verifiedCourseInstructor,ownedCourses,enrolledCourses,openCourse,createCourse,requestCourseReview,completeCourseLesson } from "@/lib/educationLmsRpc";
+import { educationLmsEnabled,verifiedCourseInstructor,ownedCourses,enrolledCourses,openCourse,createCourse,requestCourseReview,completeCourseLesson,loadCourseDraft,saveCourseDraft } from "@/lib/educationLmsRpc";
 import type { Draft,Lesson } from "@/lib/educationLmsRpc";
 
 const empty=():Lesson=>({title:"",body:"",minutes:20});
@@ -34,6 +34,9 @@ function AccountLms({owner}:{owner:string}){
  const [selected,setSelected]=useState<string|null>(null);
  const [lesson,setLesson]=useState(1);
  const [draft,setDraft]=useState<Draft>(initial);
+ const [editing,setEditing]=useState<{id:string;revision:number;baseline:string}|null>(null);
+ const dirty=editing?JSON.stringify(draft)!==editing.baseline:JSON.stringify(draft)!==JSON.stringify(initial());
+ const [reviewConfirm,setReviewConfirm]=useState(false);
  const [confirm,setConfirm]=useState(false);
  const [busy,setBusy]=useState(false);
  const lock=useRef(false);
@@ -63,6 +66,25 @@ function AccountLms({owner}:{owner:string}){
    lock.current=false;
   }
  }
+ function clearEditor(){setDraft(initial());setEditing(null);setConfirm(false);setReviewConfirm(false);}
+ function recover(id:string){
+  if(dirty&&!window.confirm("Discard unsaved editor changes and load the selected course?"))return;
+  void act(async()=>{
+   const row=await loadCourseDraft(owner,id);
+   if(useAuthStore.getState().user?.id!==owner)return;
+   const d={title:row.title,description:row.description,lessons:row.lessons};
+   setDraft(d);setConfirm(false);setReviewConfirm(false);
+   setEditing(row.state==="draft"?{id:row.id,revision:row.revision,baseline:JSON.stringify(d)}:null);
+  },"Course content recovered. Rejected content can only be saved as a new private course.");
+ }
+ function saveEditor(){
+  if(!editing){void act(()=>createCourse(owner,draft),"Private course saved. Reopen it below before requesting review.",clearEditor);return;}
+  const snapshot=editing,content=draft;
+  void act(async()=>{
+   const revision=await saveCourseDraft(owner,snapshot.id,snapshot.revision,content);
+   if(useAuthStore.getState().user?.id===owner){setEditing({id:snapshot.id,revision,baseline:JSON.stringify(content)});setConfirm(false);setReviewConfirm(false);}
+  },"Draft revision saved.");
+ }
  function switchMode(next:"learn"|"author"){setMode(next);setSelected(null);setNotice("");setError("");}
  return <section className="space-y-5">
   <div className="flex flex-wrap gap-2">
@@ -90,19 +112,20 @@ function AccountLms({owner}:{owner:string}){
    </CardContent></Card>}
   </>}
   {mode==="author"&&(!approved?<p role="status">Checking verified instructor access…</p>:<>
-   <Card><CardHeader><CardTitle>Author a new course</CardTitle><p className="text-sm text-muted-foreground">Saved courses are immutable in this version. Review content before creating a private draft.</p></CardHeader><CardContent className="space-y-4">
+   <Card><CardHeader><CardTitle>{editing?"Edit private course draft":"Author a new course"}</CardTitle><p className="text-sm text-muted-foreground">{editing?"Saved revision "+editing.revision+" · "+(dirty?"Unsaved changes":"Saved content"):"Create a private course. Rejected courses can be copied into a new draft."} Pending and published content cannot be edited.</p></CardHeader><CardContent className="space-y-4">
     <fieldset disabled={busy} className="space-y-4"><label className="block space-y-1">Course title<input className={field} maxLength={160} value={draft.title} onChange={e=>{setDraft(d=>({...d,title:e.target.value}));setConfirm(false);}}/></label>
     <label className="block space-y-1">Description<textarea className={field} maxLength={1500} value={draft.description} onChange={e=>{setDraft(d=>({...d,description:e.target.value}));setConfirm(false);}}/></label>
     <p>{draft.lessons.length} / 50 lessons</p>
     {draft.lessons.map((l,i)=><div key={i} className="space-y-3 rounded-xl border border-border p-4"><div className="flex flex-wrap items-center gap-2"><h3 className="mr-auto font-semibold">Lesson {i+1}</h3><Button type="button" variant="outline" size="icon" aria-label={"Move lesson "+(i+1)+" up"} disabled={i===0} onClick={()=>reorder(i,-1)}><ArrowUp className="h-4 w-4"/></Button><Button type="button" variant="outline" size="icon" aria-label={"Move lesson "+(i+1)+" down"} disabled={i===draft.lessons.length-1} onClick={()=>reorder(i,1)}><ArrowDown className="h-4 w-4"/></Button><Button type="button" variant="outline" size="icon" aria-label={"Remove lesson "+(i+1)} disabled={draft.lessons.length===1} onClick={()=>{setDraft(d=>({...d,lessons:d.lessons.filter((_,j)=>j!==i)}));setConfirm(false);}}><Trash2 className="h-4 w-4"/></Button></div>
     <label className="block space-y-1">Lesson {i+1} title<input className={field} maxLength={160} value={l.title} onChange={e=>change(i,{title:e.target.value})}/></label><label className="block space-y-1">Reading and activities<textarea className={field} rows={6} maxLength={10000} value={l.body} onChange={e=>change(i,{body:e.target.value})}/></label><label className="block space-y-1">Estimated minutes<input type="number" min={1} max={180} className={field} value={l.minutes} onChange={e=>change(i,{minutes:Number(e.target.value)})}/></label></div>)}
     <Button variant="outline" disabled={draft.lessons.length>=50} onClick={()=>{setDraft(d=>({...d,lessons:[...d.lessons,empty()]}));setConfirm(false);}}><Plus className="mr-2 h-4 w-4"/>Add lesson</Button>
-    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed the complete course and understand the saved version cannot be edited yet.</label>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I reviewed the complete course content before saving.</label>
     {!valid&&<p className="text-sm text-muted-foreground">Enter valid titles, lesson content and durations; total course content must stay under 200 KB.</p>}
-    <Button disabled={!valid||!confirm||busy} onClick={()=>void act(()=>createCourse(owner,draft),"Private course saved. Request publication review below.",()=>{setDraft(initial());setConfirm(false);})}>Save private course</Button></fieldset>
+    <div className="flex flex-wrap gap-2"><Button disabled={!valid||!confirm||busy||(!!editing&&!dirty)} onClick={saveEditor}>{editing?"Save draft revision":"Save private course"}</Button><Button variant="outline" disabled={busy} onClick={()=>{if(!dirty||window.confirm("Discard unsaved changes?"))clearEditor();}}>New course</Button></div>
+    {editing&&!dirty&&owned.isSuccess&&!owned.isFetching&&owned.data.some(c=>c.id===editing.id&&c.state==="draft")&&<div className="space-y-2 rounded-lg border p-3"><label className="flex gap-2"><input type="checkbox" checked={reviewConfirm} onChange={e=>setReviewConfirm(e.target.checked)}/>Submit this exact saved revision for independent review. Editing will be locked.</label><Button disabled={busy||!reviewConfirm} onClick={()=>void act(()=>requestCourseReview(owner,editing.id,editing.revision),"Publication review requested.",clearEditor)}>Request review</Button></div>}</fieldset>
    </CardContent></Card>
    <h2 className="text-xl font-bold">My authored courses</h2>
-   {owned.isFetching?<p role="status">Loading owned courses…</p>:owned.isError?<p role="alert">Could not load authored courses. Refresh access.</p>:owned.isSuccess&&(owned.data.length===0?<p>No saved courses.</p>:owned.data.map(c=><Card key={c.id}><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><h3 className="break-words font-semibold">{c.title}</h3><p className="text-sm text-muted-foreground">{c.lesson_count} lessons · {c.state}</p></div>{c.state==="draft"&&<Button disabled={busy} variant="outline" onClick={()=>void act(()=>requestCourseReview(owner,c.id),"Publication review requested.")}>Request review</Button>}</CardContent></Card>))}
+   {owned.isFetching?<p role="status">Loading owned courses…</p>:owned.isError?<p role="alert">Could not load authored courses. Refresh access.</p>:owned.isSuccess&&(owned.data.length===0?<p>No saved courses.</p>:owned.data.map(c=><Card key={c.id}><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><h3 className="break-words font-semibold">{c.title}</h3><p className="text-sm text-muted-foreground">{c.lesson_count} lessons · {c.state}</p></div>{(c.state==="draft"||c.state==="rejected")&&<Button disabled={busy} variant="outline" onClick={()=>recover(c.id)}>{c.state==="draft"?"Recover / edit draft":"Copy rejected course"}</Button>}</CardContent></Card>))}
   </>)}
  </section>;
 }

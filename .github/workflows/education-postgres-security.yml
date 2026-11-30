@@ -132,6 +132,10 @@ jobs:
         run: |
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-admin.sql
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-admin.sql
+      - name: Apply revision-aware LMS draft recovery and verify stale-write rejection
+        run: |
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-drafts.sql
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-drafts.sql
       - name: Destroy temporary database
         if: always()
         run: docker rm --force eternyx-education-db-ci || true
