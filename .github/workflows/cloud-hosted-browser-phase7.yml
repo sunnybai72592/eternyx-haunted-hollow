@@ -1,0 +1,52 @@
+name: Cloud Phase 7 browser acceptance (synthetic only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/cloud/**'
+      - 'src/pages/CloudIntegrations.tsx'
+      - 'src/lib/cloudHostedOwnerSummary.mjs'
+      - 'src/store/authStore.ts'
+      - 'src/integrations/supabase/client.ts'
+      - 'tests/browser/cloud_hosted_local.py'
+      - '.github/workflows/cloud-hosted-browser-phase7.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Desktop and mobile Cloud route in isolated Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://offline-cloud.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_cloud_browser_fixture_nonproduction
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: python3 -m py_compile tests/browser/cloud_hosted_local.py
+      - run: node --test tests/cloud-hosted-owner-control-phase1.test.mjs
+      - run: npm ci
+      - run: npm run build
+      - name: Run browser acceptance without any real backend keys
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cloud-browser"
+          "$RUNNER_TEMP/cloud-browser/bin/pip" install --disable-pip-version-check playwright==1.56.0
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/cloud-preview.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ >/dev/null
+          "$RUNNER_TEMP/cloud-browser/bin/python" tests/browser/cloud_hosted_local.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-phase7-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/cloud-phase7-browser.json
+          if-no-files-found: warn
+          retention-days: 7
