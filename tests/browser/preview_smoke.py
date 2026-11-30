@@ -319,7 +319,7 @@ def chat(page):
         assert request["sessionId"] is None and request["message"] == prompt
         for role, content in [("user", prompt), ("assistant", answer)]:
             turns.append({"id": str(len(turns)), "role": role, "content": content,
-                          "created_at": "2026-01-01T00:00:00Z"})
+                          "created_at": f"2026-01-01T00:00:00.{len(turns):03d}Z"})
         route.fulfill(json={"success": True, "sessionId": session, "response": answer})
 
     def sessions(route):
@@ -329,7 +329,13 @@ def chat(page):
         history_attempts.append(route.request.url)
         if len(history_attempts) == 1:
             return route.fulfill(status=503, json={"message": "Temporary failure"})
-        route.fulfill(json=turns)
+        # Match PostgREST's requested newest-first ordering, including the
+        # deterministic ID tie-breaker and bounded history query.
+        from urllib.parse import parse_qs, urlsplit
+        query = parse_qs(urlsplit(route.request.url).query)
+        assert query.get("order") == ["created_at.desc,id.desc"]
+        assert query.get("limit") == ["51"]
+        route.fulfill(json=sorted(turns, key=lambda row: (row["created_at"], row["id"]), reverse=True))
 
     page.route("**/functions/v1/eternyx-ai-chat", send)
     page.route("**/rest/v1/conversation_sessions?**", sessions)
