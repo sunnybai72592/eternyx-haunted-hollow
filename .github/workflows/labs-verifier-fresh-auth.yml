@@ -1,0 +1,57 @@
+name: LABS fresh dormant verifier acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-verifier-fresh-auth.yml'
+      - 'scripts/labs-verifier-fresh-auth.mjs'
+      - 'tests/labs-verifier-fresh-auth.test.mjs'
+      - 'scripts/labs-staging-fresh-auth.mjs'
+      - 'src/lib/eternyxLabsStagingReadiness.mjs'
+      - 'infrastructure/cyber-range/ingress/server.mjs'
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Two existing staging sign-ins and six dormant synthetic grant checks
+        type: choice
+        required: true
+        options:
+          - DENY
+          - I_APPROVE_TWO_LABS_SIGNINS_AND_DORMANT_VERIFIER_CHECKS
+permissions:
+  contents: read
+jobs:
+  offline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - run: node --test tests/labs-verifier-fresh-auth.test.mjs
+  staging-verifier:
+    needs: offline-contract
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_TWO_LABS_SIGNINS_AND_DORMANT_VERIFIER_CHECKS' }}
+    environment: eternyx-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: true
+          submodules: false
+      - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
+      - name: Verify real staging identities and dormant ingress
+        env:
+          ETERNYX_LABS_VERIFIER_CONSENT: ${{ inputs.approval }}
+          ETERNYX_LABS_STAGING_REF: ${{ vars.ETERNYX_LABS_STAGING_REF }}
+          ETERNYX_LABS_PRODUCTION_REF: ${{ vars.ETERNYX_LABS_PRODUCTION_REF }}
+          ETERNYX_LABS_STAGING_PUBLIC_KEY: ${{ secrets.ETERNYX_LABS_STAGING_PUBLIC_KEY }}
+          ETERNYX_LABS_TEST_EMAIL_A: ${{ secrets.ETERNYX_LABS_TEST_EMAIL_A }}
+          ETERNYX_LABS_TEST_PASSWORD_A: ${{ secrets.ETERNYX_LABS_TEST_PASSWORD_A }}
+          ETERNYX_LABS_TEST_EMAIL_B: ${{ secrets.ETERNYX_LABS_TEST_EMAIL_B }}
+          ETERNYX_LABS_TEST_PASSWORD_B: ${{ secrets.ETERNYX_LABS_TEST_PASSWORD_B }}
+        run: |
+          node scripts/labs-verifier-fresh-auth.mjs --check-config
+          node scripts/labs-verifier-fresh-auth.mjs --run
