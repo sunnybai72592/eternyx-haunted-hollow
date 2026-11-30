@@ -5,6 +5,9 @@ on:
       - '.github/workflows/labs-live-http-exercise.yml'
       - 'scripts/labs-runner-http-exercise.py'
       - 'scripts/labs-fixed-guest-verifier.py'
+      - 'scripts/labs-isolated-verifier-launcher.py'
+      - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-rehearsal.mjs'
+      - 'tests/labs-isolated-verifier-launcher-test.py'
       - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs'
       - 'infrastructure/cyber-range/ingress/server.mjs'
       - 'tests/labs-fixed-guest-verifier-test.py'
@@ -55,6 +58,10 @@ jobs:
           python3 -B tests/labs-http-exercise-image-test.py
           python3 -B tests/labs-runner-http-exercise-test.py
           python3 -B tests/labs-fixed-guest-verifier-test.py
+      - name: Rehearse isolated verifier identity and networkless IPC
+        run: |
+          set -euo pipefail
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B tests/labs-isolated-verifier-launcher-test.py "$(command -v node)"
   live-exercise:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_EPHEMERAL_HTTP_SECURITY_EXERCISE' }}
     needs: offline-contract
