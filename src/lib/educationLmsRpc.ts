@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/authStore";
-import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema } from "@/lib/educationLmsContract.mjs";
+import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment } from "@/lib/educationLmsContract.mjs";
 
 // Staging-only and disabled by default. No production origin or fallback.
 const STAGING_URL="https://mhodwvypfbxafamkrgsk.supabase.co";
@@ -49,4 +49,32 @@ export async function requestCourseReview(owner:string,id:string){
 export async function completeCourseLesson(owner:string,id:string,number:number){
  if(!Number.isInteger(number)||number<1||number>50)throw Error("Invalid lesson.");
  if(await rpc(owner,"education_lms_complete",{p_course:idSchema.parse(id),p_lesson:number})!==true)throw Error("Completion not confirmed.");
+}
+
+export type ReviewContent=Draft & {id:string};
+export type CourseEnrollment={course_id:string;student_id:string;state:"active"|"revoked"|"not_enrolled";completed_count:number};
+export async function verifiedCourseAdmin(owner:string){
+ const result=await rpc(owner,"is_admin");
+ if(typeof result!=="boolean")throw Error("Admin verification unavailable.");
+ return result;
+}
+export async function pendingCourseReviews(owner:string):Promise<CourseSummary[]>{return reviewQueueSchema.parse(await rpc(owner,"education_lms_review_queue"));}
+export async function readCourseReview(owner:string,course:CourseSummary):Promise<ReviewContent>{
+ return validateReviewContent(await rpc(owner,"education_lms_review_content",{p_course:idSchema.parse(course.id)}),course.id,course.lesson_count);
+}
+export async function decideCourseReview(owner:string,id:string,approve:boolean){
+ if(typeof approve!=="boolean"||await rpc(owner,"education_lms_review",{p_course:idSchema.parse(id),p_approve:approve})!==true)throw Error("Review decision not confirmed.");
+}
+export async function publishedCourses(owner:string,after:string|null):Promise<CourseSummary[]>{
+ const rows=publishedCourseSchema.parse(await rpc(owner,"education_lms_admin_published",{p_after:after===null?null:idSchema.parse(after)}));
+ if(rows.some((r,i)=>r.id<=(i===0?(after??""):rows[i-1].id)))throw Error("Invalid catalog cursor");
+ return rows;
+}
+export async function inspectCourseEnrollment(owner:string,course:CourseSummary,student:string):Promise<CourseEnrollment>{
+ const id=idSchema.parse(student);
+ return validateEnrollment(await rpc(owner,"education_lms_admin_enrollment",{p_course:idSchema.parse(course.id),p_student:id}),course.id,id,course.lesson_count);
+}
+export async function changeCourseEnrollment(owner:string,course:string,student:string,active:boolean){
+ if(typeof active!=="boolean")throw Error("Invalid enrollment decision.");
+ if(await rpc(owner,"education_lms_enroll",{p_course:idSchema.parse(course),p_student:idSchema.parse(student),p_active:active})!==true)throw Error("Enrollment change not confirmed.");
 }
