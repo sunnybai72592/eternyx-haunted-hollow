@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/authStore";
-import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment, validateDraftReceipt, validateNextRevision, revisionSchema, learnerAnalyticsSchema, validateInstructorAnalytics } from "@/lib/educationLmsContract.mjs";
+import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment, validateDraftReceipt, validateNextRevision, revisionSchema, learnerAnalyticsSchema, validateInstructorAnalytics, lmsEntitlementSchema } from "@/lib/educationLmsContract.mjs";
 
 // Staging-only and disabled by default. No production origin or fallback.
 const STAGING_URL="https://mhodwvypfbxafamkrgsk.supabase.co";
@@ -91,3 +91,6 @@ export type LearnerAnalytics={active_courses:number;completed_courses:number;tot
 export type InstructorAnalytics={course_id:string;lesson_count:number;active_learners:number;completed_learners:number|null;completed_lessons:number|null};
 export async function learnerAnalytics(owner:string):Promise<LearnerAnalytics>{return learnerAnalyticsSchema.parse(await rpc(owner,"education_lms_learner_analytics"));}
 export async function instructorAnalytics(owner:string,course:CourseSummary):Promise<InstructorAnalytics>{return validateInstructorAnalytics(await rpc(owner,"education_lms_instructor_analytics",{p_course:idSchema.parse(course.id)}),course.id,course.lesson_count);}
+
+export type LmsEntitlement="allowed"|"not_entitled"|"sandbox_only"|"unavailable";
+export async function learningEntitlement(owner:string):Promise<LmsEntitlement>{return lmsEntitlementSchema.parse(await rpc(owner,"education_lms_entitlement"));}

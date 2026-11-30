@@ -6,7 +6,7 @@ import {useAuthStore} from "@/store/authStore";
 import {Button} from "@/components/ui/button";
 import {Card,CardHeader,CardTitle,CardContent} from "@/components/ui/card";
 import {Progress} from "@/components/ui/progress";
-import {educationLmsEnabled,learnerAnalytics,instructorAnalytics,ownedCourses,verifiedCourseInstructor} from "@/lib/educationLmsRpc";
+import {educationLmsEnabled,learnerAnalytics,instructorAnalytics,ownedCourses,verifiedCourseInstructor,learningEntitlement} from "@/lib/educationLmsRpc";
 const options={retry:false,staleTime:0,gcTime:0,refetchOnWindowFocus:"always" as const,refetchOnReconnect:"always" as const};
 const percent=(a:number,b:number)=>b?Math.round(a*100/b):0;
 function Metric({label,value}:{label:string;value:number|string}){return <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-bold tabular-nums">{value}</p></CardContent></Card>;}
@@ -21,20 +21,22 @@ export default function EducationLmsAnalytics(){
 function AccountAnalytics({owner}:{owner:string}){
  const cache=useQueryClient();
  const [selected,setSelected]=useState("");
- const learner=useQuery({...options,queryKey:["education-lms",owner,"analytics"],queryFn:()=>learnerAnalytics(owner)});
+ const entitlement=useQuery({...options,queryKey:["education-lms",owner,"entitlement"],queryFn:()=>learningEntitlement(owner)});
+ const learningAllowed=entitlement.isSuccess&&!entitlement.isFetching&&entitlement.data==="allowed";
+ const learner=useQuery({...options,queryKey:["education-lms",owner,"analytics"],queryFn:()=>learnerAnalytics(owner),enabled:learningAllowed});
  const role=useQuery({...options,queryKey:["education-lms",owner,"analytics-role"],queryFn:()=>verifiedCourseInstructor(owner)});
  const approved=role.isSuccess&&!role.isFetching&&role.data===true;
  const courses=useQuery({...options,queryKey:["education-lms",owner,"analytics-owned"],queryFn:()=>ownedCourses(owner),enabled:approved});
  const published=approved&&courses.isSuccess&&!courses.isFetching?courses.data.filter(c=>c.state==="published"):[];
  const course=published.find(c=>c.id===selected);
  const cohort=useQuery({...options,queryKey:["education-lms",owner,"analytics-cohort",course?.id],queryFn:()=>instructorAnalytics(owner,course!),enabled:!!course&&approved});
- const a=learner.isSuccess&&!learner.isFetching?learner.data:null;
+ const a=learningAllowed&&learner.isSuccess&&!learner.isFetching?learner.data:null;
  const c=approved&&course&&cohort.isSuccess&&!cohort.isFetching?cohort.data:null;
  const max=a?Math.max(1,...a.daily.map(d=>d.completed)):1;
  return <section className="space-y-6">
   <Button variant="outline" onClick={()=>void cache.invalidateQueries({queryKey:["education-lms",owner]})}>Refresh analytics</Button>
   <h2 className="text-2xl font-bold">My learning progress</h2>
-  {learner.isFetching?<p role="status">Refreshing recorded progress…</p>:learner.isError?<p role="alert">Learning analytics unavailable. Refresh to retry.</p>:a&&<>
+  {!learningAllowed?<p role="status">Learning analytics requires verified course entitlement. Existing progress is preserved.</p>:learner.isFetching?<p role="status">Refreshing recorded progress…</p>:learner.isError?<p role="alert">Learning analytics unavailable. Refresh to retry.</p>:a&&<>
     <div className="grid gap-3 grid-cols-2 lg:grid-cols-4"><Metric label="Active courses" value={a.active_courses}/><Metric label="Completed courses" value={a.completed_courses}/><Metric label="Completed lessons" value={a.completed_lessons}/><Metric label="Remaining lessons" value={a.total_lessons-a.completed_lessons}/></div>
     <Card><CardHeader><CardTitle>Overall completion</CardTitle></CardHeader><CardContent className="space-y-3"><p>{a.total_lessons?percent(a.completed_lessons,a.total_lessons)+"%":"No enrolled lessons"} · {a.completed_lessons} / {a.total_lessons}</p><Progress value={percent(a.completed_lessons,a.total_lessons)} aria-label="Overall lesson completion"/><p className="text-sm text-muted-foreground">Only currently active enrollments are included.</p></CardContent></Card>
     <Card><CardHeader><CardTitle>30-day completion history</CardTitle><p className="text-sm text-muted-foreground">UTC dates through {a.through_utc}. Self-reported lesson completion records.</p></CardHeader><CardContent className="space-y-4">
