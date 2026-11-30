@@ -1,5 +1,6 @@
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { removeOwnedStorage } from "../_shared/workspace-storage-cleanup.mjs";
+import { inspectWorkspaceAccountDeletion } from "../_shared/workspace-account-delete-preflight.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +18,15 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   if (body?.confirm !== "DELETE") return json({ error: "Type DELETE to confirm." }, 400);
+
+  // Fail closed before irreversible file cleanup if shared work would block or be lost.
+  // This preflight is not a transaction spanning Storage/Auth; concurrent changes remain a risk.
+  try {
+    const workspace = await inspectWorkspaceAccountDeletion(supabase, user.id);
+    if (!workspace.allowed) return json({ error: "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
+  } catch {
+    return json({ error: "Workspace deletion safety could not be verified. No file cleanup was started." }, 503);
+  }
 
   // Never delete the Auth identity while its private Storage objects remain.
   // auth.users cascades Workspace DB rows, but Supabase Storage bytes need
