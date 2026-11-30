@@ -91,6 +91,7 @@ function AccountLms({owner}:{owner:string}){
    <Button variant={mode==="learn"?"default":"outline"} onClick={()=>switchMode("learn")} disabled={busy}>My classroom</Button>
    {approved&&<Button variant={mode==="author"?"default":"outline"} onClick={()=>switchMode("author")} disabled={busy}>Instructor studio</Button>}
    <Button variant="outline" disabled={busy} onClick={()=>void cache.invalidateQueries({queryKey:["education-lms",owner]})}>Refresh access</Button>
+   <Button asChild variant="outline"><Link to="/education/courses/analytics">Learning analytics</Link></Button>
   </div>
   {role.isError&&<p role="status" className="text-muted-foreground">Instructor authorization unavailable. Learner access is checked separately.</p>}
   {notice&&<p role="status" className="rounded-lg border border-primary/25 p-3">{notice}</p>}
