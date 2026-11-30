@@ -60,7 +60,7 @@ interface AuthState {
   initialize: () => void;
 }
 
-async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
+async function fetchUserProfile(userId: string): Promise<UserProfile | null | undefined> {
   // Don't let a slow or unreachable database freeze sign-in forever.
   const timeout = new Promise<{ data: null; error: Error }>((resolve) =>
     setTimeout(() => resolve({ data: null, error: new Error('Profile request timed out') }), 8000));
@@ -70,7 +70,8 @@ async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
   ]) as { data: any; error: any };
   if (error) {
     console.error('fetchUserProfile error', error);
-    return null;
+    // A failed lookup is not proof of an absent row. Never create on read failure.
+    return undefined;
   }
   if (!data) return null;
   return {
@@ -134,8 +135,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           if (error) throw error;
           const user = data.user;
           let profile = await fetchUserProfile(user.id);
-          if (!profile) profile = await createDefaultProfile(user);
-          set({ user, session: data.session, profile, isAuthenticated: true, isLoading: false });
+          if (profile === null) profile = await createDefaultProfile(user);
+          set({ user, session: data.session, profile: profile ?? null, isAuthenticated: true, isLoading: false });
           return { success: true };
         } catch (err: any) {
           set({ isLoading: false });
@@ -162,8 +163,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           // Wait for the confirmation/sign-in event before attempting an RLS-protected profile insert.
           if (data.session && data.user) {
             let profile = await fetchUserProfile(data.user.id);
-            if (!profile) profile = await createDefaultProfile(data.user, cleanUsername);
-            set({ user: data.user, session: data.session, profile, isAuthenticated: true, isLoading: false });
+            if (profile === null) profile = await createDefaultProfile(data.user, cleanUsername);
+            set({ user: data.user, session: data.session, profile: profile ?? null, isAuthenticated: true, isLoading: false });
             return { success: true, needsEmailConfirmation: false };
           }
           set({ user: null, session: null, profile: null, isAuthenticated: false, isLoading: false });
@@ -287,9 +288,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           setTimeout(async () => {
             try {
               let profile = await fetchUserProfile(currentUser.id);
-              if (!profile) profile = await createDefaultProfile(currentUser);
+              if (profile === null) profile = await createDefaultProfile(currentUser);
               if (loadVersion !== profileLoadVersion || get().user?.id !== currentUser.id) return;
-              set({ profile, isLoading: false });
+              set({ profile: profile ?? null, isLoading: false });
             } finally {
               if (profileLoadInFlightUserId === currentUser.id) {
                 profileLoadInFlightUserId = null;
@@ -347,9 +348,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           }
 
           let profile = await fetchUserProfile(user.id);
-          if (!profile) profile = await createDefaultProfile(user);
+          if (profile === null) profile = await createDefaultProfile(user);
           if (loadVersion !== profileLoadVersion || get().user?.id !== user.id) return;
-          set({ profile, isLoading: false });
+          set({ profile: profile ?? null, isLoading: false });
         }).catch((error) => {
           console.error('Unable to initialize authentication:', error);
           if (versionAtRequest !== authEventVersion) return;
