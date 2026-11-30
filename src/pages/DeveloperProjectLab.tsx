@@ -1,3 +1,4 @@
+import { applyLocalCompletion } from "@/lib/developerIntelligence.mjs";
 import { bundledPreviewReact } from "@/lib/developerPreviewReactBrowser.mjs";
 import { exportProjectTypeReport } from "@/lib/developerTypecheck.mjs";
 import { appendRuntimeHistory, summarizeRuntimeHistory } from "@/lib/developerRuntimeHistory.mjs";
@@ -139,6 +140,9 @@ export default function DeveloperProjectLab() {
   const [typeReport,setTypeReport]=useState<ReturnType<typeof import("@/lib/developerTypecheck.mjs").checkProjectTypes>|null>(null);
   const [typeSignature,setTypeSignature]=useState("");
   const [typeBusy,setTypeBusy]=useState(false);
+  const [symbolResult,setSymbolResult]=useState<{signature:string;file:string;position:number;data:ReturnType<typeof import("@/lib/developerIntelligence.mjs").inspectLocalSymbol>}|null>(null);
+  const [symbolBusy,setSymbolBusy]=useState(false);
+  const [symbolError,setSymbolError]=useState("");
   const [preflight, setPreflight] = useState<Awaited<ReturnType<typeof runDeveloperPreflight>> | null>(null);
   const [preflightSource, setPreflightSource] = useState("");
   const [preflightRunning, setPreflightRunning] = useState(false);
@@ -148,6 +152,15 @@ export default function DeveloperProjectLab() {
   const currentSource = JSON.stringify(project.files);
   const typeCurrent=JSON.stringify([project.id,currentSource]);
   const typeStale=typeReport!==null&&typeSignature!==typeCurrent;
+  const symbolStale=!!symbolResult&&(symbolResult.signature!==typeCurrent||symbolResult.file!==file.name);
+  const inspectSymbol=async()=>{
+    const editor=editorRef.current;if(!editor||symbolBusy||! /\.(?:js|jsx|ts|tsx)$/i.test(file.name))return;
+    const position=editor.selectionStart;
+    if(editor.selectionEnd!==position){setSymbolError("Place the caret at a symbol or completion prefix.");return;}
+    setSymbolBusy(true);setSymbolResult(null);setSymbolError("");
+    try{const {inspectBrowserSymbol}=await import("@/lib/developerTypecheckBrowser.mjs");const data=await inspectBrowserSymbol(project,file.name,position);setSymbolResult({signature:typeCurrent,file:file.name,position,data});}
+    catch{setSymbolError("Local symbol analysis unavailable.");}finally{setSymbolBusy(false);}
+  };
   const runTypecheck=async()=>{
     if(typeBusy)return;
     setTypeBusy(true);setTypeReport(null);
@@ -272,7 +285,7 @@ export default function DeveloperProjectLab() {
 
   const safeTransition = () => !dirty || window.confirm("You have unsaved project changes. Continue and discard them?");
   const applyProject = (next: Project, markSaved = false) => {
-    setRuntimeHistory([]);setSuitePlan([]);setSuiteStopOnFailure(false);setAssertElement("result");setAssertKind("exists");setAssertExpected("");
+    setSymbolResult(null);setSymbolError("");setRuntimeHistory([]);setSuitePlan([]);setSuiteStopOnFailure(false);setAssertElement("result");setAssertKind("exists");setAssertExpected("");
     setProject(next);
     setEditHistory(createDeveloperEditHistory(next.id));
     setActiveFile(next.files[0].name);
@@ -626,12 +639,23 @@ export default function DeveloperProjectLab() {
         </Card>
 
         <Card className="min-w-0 border-slate-800 bg-slate-900/70 text-white">
-          <CardHeader><CardTitle>Code editor · {file.name}</CardTitle><CardDescription className="text-slate-400">Plain text editor. Changes remain in memory until you click Save browser copy or Export. No compilation or IntelliSense is claimed.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Code editor · {file.name}</CardTitle><CardDescription className="text-slate-400">Plain text editor with explicit local symbol intelligence. Changes remain in memory until you click Save browser copy or Export.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <Label htmlFor="project-editor">File contents</Label>
             <Textarea id="project-editor" ref={editorRef} value={file.content} onChange={e => editTextWithHistory(e.target.value)}
               onKeyDown={handleEditorKeyDown} onClick={e => trackCursor(e.currentTarget)} onKeyUp={e => trackCursor(e.currentTarget)} onSelect={e => trackCursor(e.currentTarget)}
               spellCheck={false} className="min-h-[420px] max-h-[70vh] overflow-y-auto border-slate-700 bg-slate-950 font-mono text-sm text-slate-100" />
+            <section aria-label="Local symbol intelligence" className="rounded-lg border border-slate-700 p-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">Code intelligence</h3><Button size="sm" variant="outline" disabled={symbolBusy||!/\.(?:js|jsx|ts|tsx)$/i.test(file.name)} onClick={()=>void inspectSymbol()}>{symbolBusy?"Analyzing symbol…":"Inspect symbol at caret"}</Button></div>
+              <p className="text-xs text-slate-400">Place the caret at a symbol or partial identifier. Explicit local suggestions only; no automatic imports, external packages or code execution.</p>
+              {symbolError&&<p role="status" className="text-xs text-amber-300">{symbolError}</p>}
+              {symbolResult&&(symbolStale?<p className="text-xs text-amber-300">Symbol results are stale. Inspect again.</p>:<>
+                {symbolResult.data.hover&&<div className="space-y-1"><p className="font-mono text-xs break-words whitespace-pre-wrap">{symbolResult.data.hover.type}</p><p className="text-xs break-words whitespace-pre-wrap text-slate-400">{symbolResult.data.hover.documentation}</p></div>}
+                {symbolResult.data.definitions.map((match,i)=><Button key={i} variant="outline" size="sm" onClick={()=>jumpToMatch(match)}>Open definition: {match.file}</Button>)}
+                <div aria-label="Local code completions" className="max-h-40 overflow-auto flex flex-wrap gap-1">{symbolResult.data.completions.map((entry,i)=><Button key={i} size="sm" variant="ghost" onClick={()=>{const editor=editorRef.current;if(!editor||symbolStale||editor.selectionStart!==symbolResult.position||editor.selectionEnd!==symbolResult.position){setSymbolError("Caret moved. Inspect again before applying.");return;}try{const edit=applyLocalCompletion(file.content,entry);editTextWithHistory(edit.value);setSelection({file:file.name,index:edit.caret,length:0});setSymbolResult(null);}catch{setSymbolError("Completion could not be applied.");}}}>{entry.name}<span className="ml-1 text-xs text-slate-400">{entry.kind}</span></Button>)}</div>
+                {!symbolResult.data.hover&&!symbolResult.data.definitions.length&&!symbolResult.data.completions.length&&<p className="text-xs text-slate-400">No local symbol information at this position.</p>}
+              </>)}
+            </section>
             <div className="flex flex-wrap items-end gap-2">
               <div className="space-y-1"><Label htmlFor="editor-goto-line">Go to line</Label>
                 <Input id="editor-goto-line" type="number" min={1} max={file.content.split("\n").length}
