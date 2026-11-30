@@ -1,3 +1,4 @@
+import { bundledPreviewReact } from "@/lib/developerPreviewReactBrowser.mjs";
 import { exportProjectTypeReport } from "@/lib/developerTypecheck.mjs";
 import { appendRuntimeHistory, summarizeRuntimeHistory } from "@/lib/developerRuntimeHistory.mjs";
 import { RUNTIME_PLAN_STORAGE, saveRuntimePlan, loadRuntimePlan, deleteRuntimePlan, runtimeStepNeedsValue } from "@/lib/developerRuntimePlanStorage.mjs";
@@ -160,7 +161,7 @@ export default function DeveloperProjectLab() {
   const dirty = savedCopy !== JSON.stringify(project);
   const htmlEntries = project.files.filter(item=>/\.html$/i.test(item.name));
   const selectedEntry = htmlEntries.find(item=>item.name===previewEntry)?.name || htmlEntries.find(item=>item.name.toLowerCase()==="index.html")?.name || htmlEntries[0]?.name || "";
-  const jsEntries=project.files.filter(item=>/\.(?:js|ts)$/i.test(item.name)&&!/\.d\.ts$/i.test(item.name));
+  const jsEntries=project.files.filter(item=>/\.(?:js|ts|jsx|tsx)$/i.test(item.name)&&!/\.d\.ts$/i.test(item.name));
   const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
   const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
@@ -367,7 +368,7 @@ export default function DeveloperProjectLab() {
   const runPreview = () => {
     try {
       const session=crypto.randomUUID();
-      const bundle=moduleMode?compileLocalPreviewBundle(project,selectedModule):null;
+      const bundle=moduleMode?compileLocalPreviewBundle(project,selectedModule,bundledPreviewReact):null;
       const html = previewDeveloperProject(project, selectedEntry, session,bundle?.script);
       const mapping=bundle?{base:previewScriptBaseLine(previewDeveloperProject(project,selectedEntry,session,"")),lines:bundle.locations}:null;
       clearPreviewSession();consoleSession.current=session;runtimeLocations.current=mapping;
@@ -439,7 +440,7 @@ export default function DeveloperProjectLab() {
     if (!window.confirm("Export a standalone HTML file containing your project JavaScript? Opening it outside ETERNYX may execute that code. Only open trusted code.")) return;
     try {
       const html = moduleMode
-        ? previewDeveloperProject(project, selectedEntry, undefined, compileLocalPreviewModules(project, selectedModule))
+        ? previewDeveloperProject(project, selectedEntry, undefined, compileLocalPreviewModules(project, selectedModule,bundledPreviewReact))
         : previewDeveloperProject(project, selectedEntry);
       download("eternyx-standalone-preview.html", html, "text/html;charset=utf-8");
       alert("Exported an offline HTML preview. It is not a deployment, hosted URL, or security certification.");
@@ -567,7 +568,7 @@ export default function DeveloperProjectLab() {
       <section className="rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-950/70 via-slate-950 to-cyan-950/50 p-6 sm:p-9">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">ETERNYX · Developer Studio</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Local Project Lab</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Edit multi-file HTML, CSS, JavaScript, TypeScript, JSON, and text projects. Preview runs only when you click Run. This is an isolated browser learning workbench, not a remote IDE or cloud code execution environment.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Edit multi-file HTML, CSS, JavaScript, TypeScript, JSX, TSX, JSON, and text projects. Preview runs only when you click Run. This is an isolated browser learning workbench, not a remote IDE or cloud code execution environment.</p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-400"><span>Up to 12 files</span><span>·</span><span>Explicit local save</span><span>·</span><span>Versioned JSON export</span><span>·</span><span>No backend required</span></div>
       </section>
 
@@ -604,7 +605,7 @@ export default function DeveloperProjectLab() {
               <Button variant="outline" size="sm" disabled={!newFileName.trim() || project.files.length >= MAX_PROJECT_FILES} onClick={createFile}><FilePlus2 className="mr-2 h-4 w-4" />Add file</Button></div>
             <div className="space-y-2 border-t border-slate-800 pt-3">
               <Label htmlFor="project-local-file-import">Import local text files</Label>
-              <Input id="project-local-file-import" type="file" multiple accept=".html,.css,.js,.ts,.json,.md,.txt"
+              <Input id="project-local-file-import" type="file" multiple accept=".html,.css,.js,.ts,.jsx,.tsx,.json,.md,.txt"
                 aria-describedby="project-local-file-help" disabled={importingFiles}
                 onChange={event => void importLocalFiles(event.currentTarget)}
                 className="border-slate-700 bg-slate-950 text-xs text-white file:text-cyan-200" />
@@ -688,7 +689,7 @@ export default function DeveloperProjectLab() {
         </CardContent>
       </Card>
       <Card className="border-slate-800 bg-slate-900/70 text-white">
-          <CardHeader><CardTitle>TypeScript semantic diagnostics</CardTitle><CardDescription className="text-slate-400">Explicit strict type checking for local .ts files with bundled ES2022 and DOM declarations. No package resolution, code execution or emission.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>TypeScript semantic diagnostics</CardTitle><CardDescription className="text-slate-400">Explicit strict type checking for local .ts files (not JSX/TSX or React declarations) with bundled ES2022 and DOM declarations. No package resolution, code execution or emission.</CardDescription></CardHeader>
           <CardContent className="space-y-2">
             <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={typeBusy||!project.files.some(f=>/\.ts$/i.test(f.name))} onClick={()=>void runTypecheck()}>{typeBusy?"Checking types…":"Check TypeScript types"}</Button><Button size="sm" variant="outline" disabled={!typeReport||typeStale||typeBusy} onClick={()=>{if(typeReport&&!typeStale)download("eternyx-typecheck.json",exportProjectTypeReport(typeReport));}}>Export type diagnostics</Button></div>
             {typeReport&&<><p role="status" className="text-xs text-slate-300">{typeStale?"Type diagnostics are stale. Rerun on the current project.":typeReport.filesChecked+" TypeScript files checked · "+typeReport.issues.length+" error(s)"+(typeReport.truncated?" · truncated":"")}</p>
@@ -698,7 +699,7 @@ export default function DeveloperProjectLab() {
         </Card>
         <Card className="border-slate-800 bg-slate-900/70 text-white">
         <CardHeader><CardTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-cyan-300" />JavaScript syntax validation</CardTitle>
-          <CardDescription className="text-slate-400">Explicit, local syntax parser checks for .js and .ts files. No code execution, compilation, type checking or external requests; source text stays in this browser.</CardDescription></CardHeader>
+          <CardDescription className="text-slate-400">Explicit, local syntax parser checks for .js, .ts, .jsx and .tsx files. No code execution, compilation, type checking or external requests; source text stays in this browser.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" disabled={validatingJs} onClick={() => void validateJs()}><ListFilter className="mr-2 h-4 w-4" />{validatingJs ? "Parsing..." : "Validate JS syntax"}</Button>
@@ -736,8 +737,8 @@ export default function DeveloperProjectLab() {
             </div>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={moduleMode} onChange={e=>setModuleMode(e.target.checked)}/>Local JavaScript module mode</label>
-              {moduleMode && <><label htmlFor="project-module-entry" className="text-sm">JavaScript / TypeScript entry</label><select id="project-module-entry" value={selectedModule} onChange={e=>setModuleEntry(e.target.value)} className="h-10 w-full rounded-md bg-slate-950 border border-slate-700 px-3 text-white">{!jsEntries.length&&<option value="">No JavaScript or TypeScript files</option>}{jsEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></>}
-              <p className="text-xs text-slate-400">Module mode transpiles the selected .js or .ts entry and exact local imports. TypeScript is transpile-only, not semantic type checking; declaration files, TSX and external packages are not runtime inputs. Use a default import such as import config from './config.json' for local JSON data. No external packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
+              {moduleMode && <><label htmlFor="project-module-entry" className="text-sm">JavaScript / TypeScript / JSX / TSX entry</label><select id="project-module-entry" value={selectedModule} onChange={e=>setModuleEntry(e.target.value)} className="h-10 w-full rounded-md bg-slate-950 border border-slate-700 px-3 text-white">{!jsEntries.length&&<option value="">No JavaScript or TypeScript files</option>}{jsEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></>}
+              <p className="text-xs text-slate-400">Module mode transpiles .js, .ts, .jsx and .tsx entries. JSX requires an explicit React import; react and react-dom/client are bundled locally. Semantic checking covers .ts files only, not JSX/TSX or React declarations. Declaration files are not runtime inputs. Use a default import such as import config from './config.json' for local JSON data. No other packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
             </div>
             <div role="group" aria-label="Preview viewport widths" className="flex flex-wrap gap-2">
               {PREVIEW_VIEWPORTS.map(view => <button key={view.id} type="button" aria-pressed={previewMode === view.id}

@@ -11,8 +11,8 @@ export const DEVELOPER_INTEGRATION_KINDS = Object.freeze([
   "js-local-imports-resolve",
 ]);
 
-const KIND_FOR_EXTENSION = Object.freeze({ css: DEVELOPER_INTEGRATION_KINDS[1], js: DEVELOPER_INTEGRATION_KINDS[2], ts: DEVELOPER_INTEGRATION_KINDS[2] });
-const FILE_EXTENSION = /\.(?:html|css|js|ts|json|md|txt)$/i;
+const KIND_FOR_EXTENSION = Object.freeze({ css: DEVELOPER_INTEGRATION_KINDS[1], js: DEVELOPER_INTEGRATION_KINDS[2], ts: DEVELOPER_INTEGRATION_KINDS[2], jsx: DEVELOPER_INTEGRATION_KINDS[2], tsx: DEVELOPER_INTEGRATION_KINDS[2] });
+const FILE_EXTENSION = /\.(?:html|css|js|ts|jsx|tsx|json|md|txt)$/i;
 const SCHEMES = /^[a-z][a-z0-9+.-]*:/i;
 // Each source file is capped at 20,000 characters; 2,048 exceeds the maximum
 // number of non-overlapping supported literal references that can fit.
@@ -89,7 +89,7 @@ function checkReference(reference, lookup) {
 
 function applicableFiles(project, kind) {
   if (kind === "html-local-files-resolve") return project.files.filter(file => file.name.toLowerCase() === "index.html");
-  return project.files.filter(file => kind === "css-local-files-resolve" ? /\.css$/i.test(file.name) : /\.(?:js|ts)$/i.test(file.name));
+  return project.files.filter(file => kind === "css-local-files-resolve" ? /\.css$/i.test(file.name) : /\.(?:js|ts|jsx|tsx)$/i.test(file.name));
 }
 
 export function checkDeveloperProjectIntegration(project, kind, filename) {
