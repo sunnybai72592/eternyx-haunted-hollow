@@ -67,6 +67,7 @@ function makeDb(options={}){
     async rpc(name,args){
       calls.push({name,args});
       switch(name){
+        case "automation_claim_staging_schedule_once":
         case "automation_claim_due_schedule":
           return result(claims.shift()??{ok:false,reason:"empty"});
         case "automation_workflow_preflight":
@@ -593,4 +594,40 @@ test("no recursive retry or additional claim is performed after an ambiguous lea
   assert.equal(r.body.failed,1);
   assert.equal(r.body.deferred,0);
   assert.equal(r.body.schedulerEnabled,undefined);
+});
+
+const stageConfig={SUPABASE_URL:"https://mhodwvypfbxafamkrgsk.supabase.co"};
+const acceptanceBody=JSON.stringify({action:"acceptance_tick"});
+test("one-shot action is denied on production and unrelated projects",async()=>{
+ for(const cfg of [{SUPABASE_URL:"https://wcncuarekaofmfurbtbh.supabase.co"},{SUPABASE_URL:"https://offline-fixture.invalid"}]){
+  const db=makeDb();const r=await tick(db,{body:acceptanceBody},cfg);
+  assert.equal(r.status,403);assert.equal(db.calls.length,0);
+ }
+});
+test("one-shot action refuses missing worker credential and non-string action",async()=>{
+ const db=makeDb();
+ assert.equal((await tick(db,{body:acceptanceBody,headers:{}},stageConfig)).status,401);
+ assert.equal((await tick(db,{body:'{"action":["tick"]}'},stageConfig)).status,400);
+ assert.equal(db.calls.length,0);
+});
+test("one-shot handler uses real workflow and encryption but only the dedicated claim RPC",async()=>{
+ const db=makeDb({claims:[await claim({workflow_revision:1})]});
+ const r=await tick(db,{body:acceptanceBody},stageConfig);
+ assert.equal(r.status,200);assert.equal(r.body.processed,1);assert.equal(r.body.acceptanceMode,true);
+ assert.equal(r.body.schedulerEnabled,false);assert.equal(count(db,"automation_claim_staging_schedule_once"),1);
+ assert.equal(count(db,"automation_claim_due_schedule"),0);assert.equal(count(db,"automation_prune_schedule_outputs"),0);
+ const complete=db.calls.find(x=>x.name==="automation_complete_scheduled_run").args;
+ assert.equal(await decryptScheduledText(master,complete.p_output_ciphertext,complete.p_output_nonce,SCHEDULE_OUTPUT_BYTES),runLocalWorkflow(input,steps).output);
+});
+test("consumed or expired one-shot gate returns disabled without work",async()=>{
+ const db=makeDb({claims:[{ok:false,reason:"disabled"}]});
+ const r=await tick(db,{body:acceptanceBody},stageConfig);
+ assert.equal(r.status,200);assert.equal(r.body.processed,0);assert.equal(db.calls.length,1);
+});
+test("one-shot failure acknowledges disarmed lease and never retries",async()=>{
+ const db=makeDb({claims:[await claim({workflow_revision:2})],recoveryReceipt:{ok:true,retrying:false,attempts:1}});
+ const r=await tick(db,{body:acceptanceBody},stageConfig);
+ assert.equal(r.status,200);assert.equal(r.body.failed,1);assert.equal(r.body.leaseRecoveryUnconfirmed,0);
+ assert.equal(count(db,"automation_fail_scheduled_run"),1);assert.equal(count(db,"automation_complete_scheduled_run"),0);
+ assert.equal(count(db,"automation_claim_staging_schedule_once"),1);
 });
