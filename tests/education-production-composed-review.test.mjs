@@ -15,3 +15,13 @@ test("composed production-shaped rehearsal is offline and does not activate bill
  assert.match(sql,/REVOKE ALL PRIVILEGES \(%s\)/);
  assert.doesNotMatch(sql,/\b(?:INSERT INTO|DELETE FROM|UPDATE)\s+public\./i);
 });
+
+test("readiness waits for final PostgreSQL listener rather than transient init socket",()=>{
+ const w=load(readFileSync(new URL("../.github/workflows/education-production-composed-rehearsal.yml",import.meta.url),"utf8"));
+ const start=w.jobs.rehearsal.steps.find(s=>s.name==="Start isolated disposable PostgreSQL").run;
+ assert.match(start,/--network none/);
+ assert.match(start,/pg_isready -h 127\.0\.0\.1 -p 5432/);
+ assert.match(start,/consecutive=\$\(\(consecutive \+ 1\)\)/);
+ assert.match(start,/\[ "\$consecutive" -ge 2 \]/);
+ assert.match(start,/else\s+consecutive=0/);
+});
