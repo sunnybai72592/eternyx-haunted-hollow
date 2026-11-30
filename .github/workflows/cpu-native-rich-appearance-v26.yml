@@ -1,0 +1,77 @@
+name: CPU native rich appearance V26
+on:
+  pull_request:
+    paths:
+      - "gpu-worker/train_long_parallax_scene.py"
+      - "gpu-worker/generate_continuous_multishot.py"
+      - "gpu-worker/train_learned_long_events.py"
+      - "gpu-worker/train_learned_timing_appearance.py"
+      - "gpu-worker/train_learned_interaction.py"
+      - "gpu-worker/train_native_sixteen_second.py"
+      - "gpu-worker/train_native_thirty_second.py"
+      - "gpu-worker/train_native_sixty_second.py"
+      - "gpu-worker/train_native_rich_appearance.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/train_pace_scene_diffusion.py"
+      - "gpu-worker/train_scene_persistence_diffusion.py"
+      - "gpu-worker/tests/test_native_rich_appearance.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_native_resolution_diffusion.py"
+      - "gpu-worker/render_video_timeline.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - ".github/workflows/cpu-native-rich-appearance-v26.yml"
+      - "gpu-worker/train_compositional_diffusion.py"
+      - "gpu-worker/train_global_temporal_diffusion.py"
+      - "gpu-worker/train_spatiotemporal_diffusion.py"
+  push:
+    branches: [main]
+    paths:
+      - "gpu-worker/train_long_parallax_scene.py"
+      - "gpu-worker/generate_continuous_multishot.py"
+      - "gpu-worker/train_learned_long_events.py"
+      - "gpu-worker/train_learned_timing_appearance.py"
+      - "gpu-worker/train_learned_interaction.py"
+      - "gpu-worker/train_native_sixteen_second.py"
+      - "gpu-worker/train_native_thirty_second.py"
+      - "gpu-worker/train_native_sixty_second.py"
+      - "gpu-worker/train_native_rich_appearance.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/train_pace_scene_diffusion.py"
+      - "gpu-worker/train_scene_persistence_diffusion.py"
+      - "gpu-worker/tests/test_native_rich_appearance.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_native_resolution_diffusion.py"
+      - "gpu-worker/render_video_timeline.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - ".github/workflows/cpu-native-rich-appearance-v26.yml"
+      - "gpu-worker/train_compositional_diffusion.py"
+      - "gpu-worker/train_global_temporal_diffusion.py"
+      - "gpu-worker/train_spatiotemporal_diffusion.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diffusion:
+    name: Fit native appearance banks and verify sixty-second rendering
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require NumPy and FFmpeg
+        run: |
+          python -m pip install numpy==2.2.6
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          python -c "import numpy; print(numpy.__version__)"
+          ffmpeg -hide_banner -encoders | grep libx264
+      - name: Train and verify actual generated MP4
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_native_rich_appearance.py' -v
