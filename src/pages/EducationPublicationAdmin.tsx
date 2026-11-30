@@ -8,6 +8,7 @@ import {
   publicationRpcEnabled, listEducationPublicationQueue, reviewEducationPublication,
   enrollEducationStudent, revokeEducationEnrollment,
 } from "@/lib/educationPublicationRpc";
+import { educationLmsEnabled } from "@/lib/educationLmsRpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -108,6 +109,7 @@ export default function EducationPublicationAdmin() {
         </div>}
 
       {feedback && <p role="status" aria-live="polite" className="rounded-xl border border-border bg-card p-4 text-sm">{feedback}</p>}
+      {educationLmsEnabled && !authLoading && user && <Button asChild variant="outline"><Link to="/admin/education/courses">Manage learning courses</Link></Button>}
       {publicationRpcEnabled && isAdmin && <>
         <Card>
           <CardHeader>
