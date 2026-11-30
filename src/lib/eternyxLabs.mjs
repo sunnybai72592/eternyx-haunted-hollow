@@ -71,7 +71,7 @@ const trainingCsp = [
  * Only ever mount this document in <iframe sandbox="allow-scripts">.
  * The iframe has an opaque origin, and its own CSP blocks external fetches.
  */
-export function buildPlaygroundDocument({ html = "", css = "", js = "" } = {}) {
+export function buildPlaygroundDocument({ html = "", css = "", js = "", beforeBodyScript = "" } = {}) {
   const escapedCss = String(css).replace(/<\/style/gi, "<\\/style");
   const escapedJs = String(js).replace(/<\/script/gi, "<\\/script");
   return [
@@ -80,7 +80,9 @@ export function buildPlaygroundDocument({ html = "", css = "", js = "" } = {}) {
     "<meta name=\"referrer\" content=\"no-referrer\">",
     "<style>body{font-family:system-ui,sans-serif;margin:20px;color:#172033;}",
     escapedCss,
-    "</style></head><body>",
+    "</style>",
+    ...(beforeBodyScript ? ["<script>", String(beforeBodyScript).replace(/<\/script/gi, "<\\/script"), "</script>"] : []),
+    "</head><body>",
     String(html),
     "<script>", escapedJs, "</script></body></html>",
   ].join("");

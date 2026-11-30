@@ -1,3 +1,4 @@
+import { acceptPreviewConsoleEvent, PREVIEW_LOG_LIMIT } from "@/lib/developerPreviewConsole.mjs";
 import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -65,6 +66,20 @@ export default function DeveloperProjectLab() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewSource, setPreviewSource] = useState("");
   const [previewRun, setPreviewRun] = useState(0);
+  const previewFrame = useRef<HTMLIFrameElement>(null);
+  const consoleSession = useRef("");
+  const consoleCount = useRef(0);
+  const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string}>>([]);
+  useEffect(()=>{
+    const receive=(event:MessageEvent)=>{
+      if(consoleCount.current>=PREVIEW_LOG_LIMIT)return;
+      const row=acceptPreviewConsoleEvent(event,previewFrame.current?.contentWindow,consoleSession.current);
+      if(row){consoleCount.current++;setPreviewLogs(rows=>[...rows,row]);}
+    };
+    window.addEventListener("message",receive);
+    return ()=>window.removeEventListener("message",receive);
+  },[]);
+  const clearPreviewSession=()=>{consoleSession.current="";consoleCount.current=0;setPreviewLogs([]);};
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [importReplacing, setImportReplacing] = useState(false);
   const [importingFiles, setImportingFiles] = useState(false);
@@ -147,7 +162,7 @@ export default function DeveloperProjectLab() {
     setActiveFile(next.files[0].name);
     setRenameName("");
     setNewFileName("");
-    setPreviewHtml(null);
+    clearPreviewSession();setPreviewHtml(null);
     setPreviewSource("");
     setCheckpoints([]);
     setSavedCopy(markSaved ? JSON.stringify(next) : "");
@@ -233,7 +248,9 @@ export default function DeveloperProjectLab() {
   };
   const runPreview = () => {
     try {
-      const html = previewDeveloperProject(project, selectedEntry);
+      const session=crypto.randomUUID();
+      const html = previewDeveloperProject(project, selectedEntry, session);
+      clearPreviewSession();consoleSession.current=session;
       setPreviewHtml(html);
       setPreviewSource(previewSignature);
       setPreviewRun((n) => n + 1);
@@ -247,7 +264,7 @@ export default function DeveloperProjectLab() {
     setEditHistory(createDeveloperEditHistory(previous.id));
     setActiveFile(previous.files.some((entry) => entry.name === activeFile) ? activeFile : previous.files[0].name);
     setCheckpoints((items) => items.slice(0, -1));
-    setPreviewHtml(null);
+    clearPreviewSession();setPreviewHtml(null);
     alert("Restored the most recent checkpoint. This does not undo every keystroke.");
   };
   const createCheckpoint = () => {
@@ -575,7 +592,7 @@ export default function DeveloperProjectLab() {
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={runPreview} disabled={!selectedEntry}><Play className="mr-2 h-4 w-4" />Run preview</Button>
               <Button size="sm" variant="outline" disabled={!selectedEntry} onClick={exportStandalonePreview}><Download className="mr-2 h-4 w-4"/>Export standalone HTML</Button>
-              {previewHtml !== null && <Button size="sm" variant="outline" onClick={()=>{setPreviewHtml(null);setPreviewSource("");}}>Stop preview</Button>}
+              {previewHtml !== null && <Button size="sm" variant="outline" onClick={()=>{clearPreviewSession();setPreviewHtml(null);setPreviewSource("");}}>Stop preview</Button>}
               {previewStale && <span className="text-xs text-amber-300">Preview is older than your current files or selected page</span>}
             </div>
             <div className="space-y-2">
@@ -594,11 +611,16 @@ export default function DeveloperProjectLab() {
             </div>
             <p className="text-xs text-slate-400">Preview size: {previewMode === "fluid" ? "container width" : developerPreviewWidth(previewMode) + "px"}; larger widths scroll horizontally on narrow screens.</p>
             <div ref={previewScroller} aria-label="Preview scroll area" className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-lg border border-slate-700 bg-white">
-              {previewHtml ? <iframe key={previewRun} title="Isolated project preview" srcDoc={previewHtml}
+              {previewHtml ? <iframe key={previewRun} title="Isolated project preview" srcDoc={previewHtml} ref={previewFrame}
                 sandbox="allow-scripts" referrerPolicy="no-referrer" style={{width: previewMode === "fluid" ? "100%" : developerPreviewWidth(previewMode) + "px"}}
                 className="block h-[350px] min-w-0 max-w-none border-0 transition-none" /> :
                 <div className="flex h-[350px] items-center justify-center text-sm text-slate-600">Select Run preview to render this project</div>}
             </div>
+            <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Runtime console</h3><Button size="sm" variant="outline" onClick={()=>setPreviewLogs([])}>Clear console</Button></div>
+              <p className="text-xs text-slate-400">Untrusted preview output, memory only. First 100 messages per run, up to 500 characters each. Objects are not expanded. Clear does not reset the run limit. Never log secrets.</p>
+              <div className="max-h-56 overflow-auto space-y-1 font-mono text-xs" aria-label="Runtime messages">{previewLogs.length?previewLogs.map((row,i)=><p key={i} className="break-words whitespace-pre-wrap"><span className="text-cyan-300">[{row.level}]</span> {row.text}</p>):<p className="text-slate-500">No runtime messages.</p>}</div>
+            </section>
             <p className="text-xs leading-5 text-amber-200"><ShieldCheck className="mr-1 inline h-4 w-4" />Sandboxed opaque-origin frame with restrictive CSP. External requests, forms, and subresources are blocked by preview policy; browser navigation behavior varies. Never run untrusted code or paste secrets. This is not a VM or production security guarantee.</p>
           </CardContent>
         </Card>
