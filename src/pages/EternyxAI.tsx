@@ -14,6 +14,7 @@ import { AlertCircle, Send, Upload, Trash2, FileText, Plus, MessageCircle } from
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { readActiveConversation, rememberConversation } from '@/lib/activeConversation.mjs';
+import { readPendingReceipt, savePendingReceipt, clearPendingReceipt, receiptStorage, classifyChatFailure, historyPage, HISTORY_PAGE_SIZE, HISTORY_MAX_SIZE } from '@/lib/ai/chat-recovery.mjs';
 
 import { readDnsExplanation, clearDnsExplanation } from "@/lib/dnsExplanation";
 
@@ -73,6 +74,9 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const [inputValue, setInputValue] = useState(initialPrompt);
   const [isLoading, setIsLoading] = useState(false);
   const sendInFlight = useRef(false);
+  const [pendingReceipt, setPendingReceipt] = useState<{requestId:string;sessionId:string|null}|null>(() => readPendingReceipt(receiptStorage(), userId));
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
+  const [hasOlder, setHasOlder] = useState(false);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -100,7 +104,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
       if (saved && (!textOnlyPilot || !saved.document_id)) openConversation(saved);
       else rememberConversation(userId, null);
     });
-    return () => { historyVersion.current++; };
+    return () => { historyVersion.current++; listVersion.current++; };
   }, [userId, initialPrompt]);
 
   // Auto-scroll to bottom
@@ -132,7 +136,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
       .eq('user_id', uid)
       .order('created_at', { ascending: false });
 
-    if (version !== listVersion.current) return null;
+    if (version !== listVersion.current || useAuthStore.getState().user?.id !== uid) return null;
     if (!error && data) {
       setListState('ready');
       setSessions(data);
@@ -144,31 +148,38 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
 
   function openConversation(session: ConversationSession) {
     if (textOnlyPilot && session.document_id) return;
+    if (sendInFlight.current || useAuthStore.getState().user?.id !== userId) return;
     rememberConversation(userId, session.id);
     setCurrentSessionId(session.id);
     setSelectedDocument(session.document_id ?? null);
-    void loadSessionMessages(session.id);
+    void loadSessionMessages(session.id, HISTORY_PAGE_SIZE);
   }
 
-  const loadSessionMessages = async (sessionId: string) => {
+  const loadSessionMessages = async (sessionId: string, limit = historyLimit) => {
     const version = ++historyVersion.current;
     setHistoryFailed(false);
     setSendError('');
     setLoadingHistory(true);
+    setHistoryLimit(limit);
+    setHasOlder(false);
     setMessages([]);
     const { data, error } = await supabase
       .from('chat_history')
       .select('*')
       .eq('session_id', sessionId)
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit + 1);
 
-    if (version !== historyVersion.current) return;
+    if (version !== historyVersion.current || useAuthStore.getState().user?.id !== userId) return;
     setLoadingHistory(false);
     if (error) setHistoryFailed(true);
     if (!error && data) {
+      const page = historyPage(data, limit);
+      setHasOlder(page.hasOlder);
       setMessages(
-        data.map((msg: any) => ({
+        page.messages.map((msg: any) => ({
           id: msg.id,
           role: msg.role,
           content: msg.content,
@@ -278,8 +289,15 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   const handleSendMessage = async () => {
     if (!inputValue.trim() || !userId || sendInFlight.current || isLoading || loadingHistory || historyFailed || (textOnlyPilot && selectedDocument)) return;
 
+    if (textOnlyPilot || pendingReceipt || readPendingReceipt(receiptStorage(), userId)) return;
     if (useAuthStore.getState().user?.id !== userId) return;
     if (!window.confirm('Send this message and relevant saved conversation or document context to the configured external AI provider? AI Chat may consume credits and saves messages in your account. Continue?')) return;
+    const receipt = { requestId: crypto.randomUUID(), sessionId: currentSessionId };
+    if (!savePendingReceipt(receiptStorage(), userId, receipt)) {
+      setSendError('Request tracking is unavailable in this browser. No message was sent. Enable session storage and try again.');
+      return;
+    }
+    setPendingReceipt(receipt);
     sendInFlight.current = true;
     historyVersion.current++;
     setSendError('');
@@ -287,7 +305,11 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
     clearDnsExplanation(token);
     setInputValue('');
     setIsLoading(true);
-    const pendingMessageId = crypto.randomUUID();
+    const pendingMessageId = receipt.requestId;
+    let failure = classifyChatFailure(undefined, undefined);
+    const clearReceipt = () => {
+      if (clearPendingReceipt(receiptStorage(), userId, receipt.requestId)) setPendingReceipt(null);
+    };
 
     try {
       // Add user message to UI
@@ -306,19 +328,18 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
           sessionId: currentSessionId,
           documentId: selectedDocument,
           userId,
-          requestId: crypto.randomUUID(),
+          requestId: receipt.requestId,
         },
       });
 
       if (chatError) {
-        const status = chatError.context?.status;
-        if (status === 402) throw new Error('Your account has insufficient chat credits.');
-        if (status === 401) throw new Error('Please sign in again to continue chatting.');
-        if (status === 422) throw new Error('No matching text found in this document. Try a more specific question. No AI generation was requested.');
-        if (status === 409) throw new Error('This document is not ready or the request needs review. Check its processing status and history before retrying.');
-        if (status === 429) throw new Error('The AI provider is rate limited. Check your credit status before trying again.');
-        if (status === 403) throw new Error('This account is not authorized for this AI request.');
-        throw new Error('AI Chat could not finish. Check saved history and credit status before sending another request; no automatic retry was made.');
+        let code: string | undefined;
+        try {
+          const details = await chatError.context?.json?.();
+          if (typeof details?.code === 'string') code = details.code;
+        } catch { /* Unconfirmed response remains locked. */ }
+        failure = classifyChatFailure(chatError.context?.status, code);
+        throw new Error(failure.message);
       }
       if (useAuthStore.getState().user?.id !== userId) return;
       if (data?.success !== true || typeof data.response !== 'string' || !data.response.trim() || typeof data.sessionId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.sessionId) || (currentSessionId && currentSessionId !== data.sessionId)) throw new Error('AI result could not be confirmed. Check saved history and credit status before retrying.');
@@ -356,13 +377,16 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
         } : {}),
       };
       setMessages((prev) => [...prev, aiMsg]);
+      clearReceipt();
 
       // Reload sessions to show updated list
       loadSessions(userId);
     } catch (error) {
+      if (useAuthStore.getState().user?.id !== userId) return;
       setInputValue(userMessage);
       setMessages((current) => current.filter((item) => item.id !== pendingMessageId));
-      setSendError((error as Error).message);
+      setSendError(failure.message);
+      if (!failure.uncertain) clearReceipt();
     } finally {
       sendInFlight.current = false;
       setIsLoading(false);
@@ -370,6 +394,9 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
   };
 
   const handleNewConversation = () => {
+    if (sendInFlight.current) return;
+    setHistoryLimit(HISTORY_PAGE_SIZE);
+    setHasOlder(false);
     setHistoryFailed(false);
     setSendError('');
     rememberConversation(userId, null);
@@ -379,6 +406,15 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
     setCurrentSessionId(null);
     setSelectedDocument(null);
   };
+
+  function acknowledgePendingReceipt() {
+    if (!pendingReceipt || sendInFlight.current || useAuthStore.getState().user?.id !== userId) return;
+    if (!window.confirm('Confirm you reviewed saved conversations and credit activity for this request. A new submission may incur another charge. This does not undo or retry the earlier request.')) return;
+    if (clearPendingReceipt(receiptStorage(), userId, pendingReceipt.requestId)) {
+      setPendingReceipt(null);
+      setSendError('');
+    } else setSendError('Could not clear the local receipt. No new request was sent.');
+  }
 
   function exportMessages() {
     const transcript = messages.map(message => {
@@ -421,7 +457,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
             Eternyx AI
           </h1>
           <p className="text-muted-foreground">
-            Send reviewed prompts to the configured AI provider. Messages are saved in your account; external processing and AI Chat credits may apply.
+            {textOnlyPilot ? 'Staging is in read-only acceptance mode. Review saved conversations; new inference is not available from this browser.' : 'Send reviewed prompts to the configured AI provider. Messages are saved in your account; external processing and AI Chat credits may apply.'}
           </p>
         </div>
 
@@ -445,6 +481,7 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
                   New Chat
                 </Button>
 
+                <Button variant="outline" className="w-full" disabled={isLoading || listState === 'loading'} onClick={() => loadSessions(userId)}>Refresh saved chats</Button>
                 <div className="space-y-1">
                   <label htmlFor="chat-filter" className="text-sm font-medium">Find a saved chat</label>
                   <div className="flex items-center gap-1">
@@ -573,7 +610,10 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="min-w-0 break-words">{activeTitle}</CardTitle>
-                  {messages.length > 0 && <Button variant="outline" disabled={isLoading || loadingHistory || historyFailed} onClick={exportMessages}>Download visible messages (.txt)</Button>}
+                  <div className="flex flex-wrap gap-2">
+                    {currentSessionId && <Button variant="outline" disabled={isLoading || loadingHistory} onClick={() => loadSessionMessages(currentSessionId)}>Refresh history</Button>}
+                    {messages.length > 0 && <Button variant="outline" disabled={isLoading || loadingHistory || historyFailed} onClick={exportMessages}>Download visible messages (.txt)</Button>}
+                  </div>
                 </div>
                 {selectedDocument && (
                   <CardDescription className="flex items-center gap-2 mt-2">
@@ -600,6 +640,13 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
                       </div>
                     )}
 
+                    {hasOlder && currentSessionId && !loadingHistory && !historyFailed && (
+                      <div className="space-y-2 text-center text-xs text-muted-foreground">
+                        <p>Showing the most recent {historyLimit} saved messages. Older messages are not included in this view or its export.</p>
+                        {historyLimit < HISTORY_MAX_SIZE && <Button variant="outline" size="sm" disabled={isLoading} onClick={() => loadSessionMessages(currentSessionId, Math.min(HISTORY_MAX_SIZE, historyLimit + HISTORY_PAGE_SIZE))}>Load 50 more messages</Button>}
+                        {historyLimit >= HISTORY_MAX_SIZE && <p>Maximum history window reached.</p>}
+                      </div>
+                    )}
                     {messages.map((msg) => (
                       <div
                         key={msg.id}
@@ -656,13 +703,23 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
                   </div>
                 </ScrollArea>
 
-                {sendError && <p role="alert" className="mb-2 text-sm text-destructive">{sendError} Your draft is ready to edit.</p>}
+                {pendingReceipt && !isLoading && <div role="alert" className="mb-3 rounded-md border border-border p-3 space-y-2 text-sm">
+                  <p className="font-semibold">Review an unconfirmed request</p>
+                  <p className="break-all text-xs">Request ID: {pendingReceipt.requestId}</p>
+                  <p>Refresh saved chats and review credit activity. This browser will not submit another request until you acknowledge the outcome.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={() => loadSessions(userId)}>Refresh saved chats</Button>
+                    <Button variant="outline" onClick={acknowledgePendingReceipt}>I reviewed the outcome</Button>
+                  </div>
+                </div>}
+                {sendError && <p role="alert" className="mb-2 text-sm text-destructive">{sendError}</p>}
+                {textOnlyPilot && <p role="status" className="mb-2 text-sm text-muted-foreground">Inference is locked in the staging browser. Saved chat review remains available.</p>}
                 {/* Input */}
                 <div className="flex gap-2">
                   <Textarea
                     maxLength={4000}
                     aria-label="Message to Eternyx AI"
-                    placeholder="Ask Eternyx AI anything..."
+                    placeholder={textOnlyPilot ? 'Read-only staging review' : 'Ask Eternyx AI anything...'}
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyDown={(e) => {
@@ -671,13 +728,13 @@ const ChatWorkspace = ({ userId }: { userId: string }) => {
                         handleSendMessage();
                       }
                     }}
-                    disabled={isLoading}
+                    disabled={isLoading || textOnlyPilot}
                     className="min-h-12 max-h-24 resize-none"
                   />
                   <Button
                     aria-label="Send message"
                     onClick={handleSendMessage}
-                    disabled={isLoading || loadingHistory || historyFailed || !inputValue.trim()}
+                    disabled={isLoading || loadingHistory || historyFailed || textOnlyPilot || !!pendingReceipt || !inputValue.trim()}
                     className="bg-gradient-to-r from-cyber-cyan to-cyber-magenta hover:from-cyber-cyan/80 hover:to-cyber-magenta/80 text-black font-semibold"
                   >
                     <Send className="w-4 h-4" />
