@@ -125,6 +125,7 @@ def exercise(browser, label, viewport, checks):
     ctx.route_web_socket("**/*", lambda ws: ws.close())
     page = ctx.new_page()
     page.set_default_timeout(20000)
+    page.clock.install()
     def passed(name):
         checks.append({"viewport": label, "check": name, "result": "passed"})
         print("PASS", label, name, flush=True)
@@ -170,7 +171,6 @@ def exercise(browser, label, viewport, checks):
         passed("offline_quarantine_online_recovery")
         assert panel.evaluate("(e)=>e.scrollWidth <= e.clientWidth + 2")
         passed("panel_no_horizontal_overflow")
-        page.clock.install()
         page.clock.fast_forward(121000)
         expect(panel.get_by_text(LABEL[B], exact=True)).to_have_count(0)
         passed("foreground_expiry")
