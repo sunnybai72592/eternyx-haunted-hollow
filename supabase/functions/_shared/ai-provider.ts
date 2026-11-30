@@ -7,6 +7,8 @@
  * This module never performs automatic cross-provider fallback.
  */
 
+import { readChatCompletionStream } from "./ai-provider-stream.mjs";
+
 export type AIChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -16,6 +18,8 @@ export interface AIChatCompletionInput {
   systemPrompt: string;
   userMessage: string;
   chatHistory: AIChatMessage[];
+  /** Internal observer only; no browser streaming or persistence guarantee yet. */
+  onDelta?: (content: string) => void;
 }
 
 export type AIProviderFailureKind =
@@ -84,6 +88,10 @@ const groqAdapter: AIChatProviderAdapter = {
 
     const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     const signal = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
+    // Experimental upstream streaming is staging-only and opt-in. Existing
+    // endpoint admission and durable credit claims still precede this call.
+    const streaming = Deno.env.get("SUPABASE_URL") === "https://mhodwvypfbxafamkrgsk.supabase.co" &&
+      Deno.env.get("ETERNYX_AI_CHAT_STREAMING") === "APPROVED_STAGING_STREAMING";
     const messages = [
       { role: "system", content: input.systemPrompt },
       ...input.chatHistory.map((message) => ({
@@ -107,6 +115,7 @@ const groqAdapter: AIChatProviderAdapter = {
           model,
           messages,
           max_completion_tokens: 2048,
+          ...(streaming ? { stream: true } : {}),
         }),
       });
     } catch (error) {
@@ -153,6 +162,17 @@ const groqAdapter: AIChatProviderAdapter = {
         "request_rejected",
         true,
       );
+    }
+
+    if (streaming) {
+      try {
+        return await readChatCompletionStream(response, { onDelta: input.onDelta });
+      } catch {
+        // The provider may have generated tokens, even for an incomplete stream.
+        // Never retry, fall back to JSON, or automatically refund this attempt.
+        void response.body?.cancel().catch(() => {});
+        throw new AIProviderError("Provider stream did not complete", "invalid_response", false);
+      }
     }
 
     const responseText = await readProviderResponse(response);
