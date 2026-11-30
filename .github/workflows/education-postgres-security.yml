@@ -124,6 +124,10 @@ jobs:
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d education_staging_foundation -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN IF (SELECT count(*) FROM public.tests)<>7 OR (SELECT count(*) FROM public.user_attempts)<>6 OR (SELECT count(*) FROM public.education_final_grades)<>2 OR EXISTS (SELECT 1 FROM public.user_attempts a JOIN public.tests t ON t.id=a.test_id WHERE t.title LIKE '% / fresh') THEN RAISE EXCEPTION 'fixture state mismatch'; END IF; END $$;
           SQL
+      - name: Apply and exercise isolated LMS course authorization and progress
+        run: |
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-foundation.sql
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-foundation.sql
       - name: Destroy temporary database
         if: always()
         run: docker rm --force eternyx-education-db-ci || true
