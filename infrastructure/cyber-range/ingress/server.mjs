@@ -144,11 +144,21 @@ export async function startLocalIngress({
           origin !== "http://localhost:" + localPort) {
         return reply(res, 403, "Cross-origin request refused");
       }
-      let authorized;
-      try { authorized = await verifier.check(sessionId, accessToken, userJwt); }
-      catch { return reply(res, 503, "Session authorization temporarily unavailable"); }
-      if (!authorized) return reply(res, 403, "Session authorization rejected");
-      if(closed||Date.now()>=deadline)return reply(res,503,"Local ingress expired");
+      // Never cache a positive check. Fail closed on non-Boolean results,
+      // verifier exceptions, or expiration during the verification itself.
+      const authorize = async () => {
+        if(closed||Date.now()>=deadline){reply(res,503,"Local ingress expired");return false;}
+        let authorized;
+        try { authorized = await verifier.check(sessionId, accessToken, userJwt); }
+        catch { reply(res,503,"Session authorization temporarily unavailable");return false; }
+        if(closed||Date.now()>=deadline){reply(res,503,"Local ingress expired");return false;}
+        if(authorized!==true){
+          reply(res,authorized===false?403:503,"Session authorization rejected");
+          return false;
+        }
+        return true;
+      };
+      if(!await authorize())return;
 
       let body;
       if (req.method === "POST") {
@@ -160,6 +170,9 @@ export async function startLocalIngress({
           chunks.push(chunk);
         }
         body = Buffer.concat(chunks);
+        // A slow upload must not carry an earlier authorization forward
+        // into a state-changing request. Check again after the full body.
+        if(!await authorize())return;
       }
 
       if(closed||Date.now()>=deadline)return reply(res,503,"Local ingress expired");
@@ -185,6 +198,10 @@ export async function startLocalIngress({
       let data;
       try{data=await boundedResponse(target,32768);}
       catch{return reply(res,502,"Range response too large or incomplete");}
+      // Do not release a buffered lab response after revocation, a stale
+      // heartbeat or an authorization outage during the upstream exchange.
+      // This does not undo upstream work already performed while authorized.
+      if(!await authorize())return;
       if(closed||Date.now()>=deadline)return reply(res,503,"Local ingress expired");
       const safe = { ...outHeaders };
       const type = target.headers.get("content-type");
