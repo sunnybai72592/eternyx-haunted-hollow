@@ -28,8 +28,9 @@ async function ownerRow(client,table,id,fields){
   guard(!r.error&&r.data?.length===1,"owner-fixture-unavailable");
   return r.data[0];
 }
-async function unrelated(client,table,id){
+async function unrelated(client,table,id,anonymous=false){
   const r=await client.from(table).select("id").eq("id",id).limit(1);
+  if(anonymous&&r.error?.code==="42501"&&r.data==null)return;
   guard(!r.error&&Array.isArray(r.data)&&r.data.length===0,
     "unrelated-account-can-read-private-metadata");
 }
@@ -63,7 +64,7 @@ async function missingObject(bucket,key){
   guard(storageObjectMissing(await bucket.download(key)),"disposable-object-not-proven-absent");
 }
 export async function runDisposableStorageLifecycle(config,clients,anon,ids,row,originalBytes,approval){
-  guard(config.url==="https://mhodwvypfbxafamkrgsk.supabase.co/"&&
+  guard(config.url==="https://mhodwvypfbxafamkrgsk.supabase.co"&&
     approval?.accounts?.length===4&&ids.every((id,i)=>id===approval.accounts[i])&&
     row.project_id===config.ids.PRIVATE_PROJECT_ID&&row.title==="Private fixture file",
     "dedicated-storage-lifecycle-scope-required");
@@ -155,8 +156,8 @@ export async function runPrivateStorageReadOnly(config,clientFactory=createStagi
   guard(project.owner_id===ids[0],"file-project-owner-mismatch");
   checks.push("verified_private_file_and_owner_project");
   for(const client of [...clients.slice(1),anon]){
-    await unrelated(client,"workspace_items",row.id);
-    await unrelated(client,"workspace_projects",row.project_id);
+    await unrelated(client,"workspace_items",row.id,client===anon);
+    await unrelated(client,"workspace_projects",row.project_id,client===anon);
   }
   checks.push("private_metadata_hidden_from_other_accounts");
   const download=await owner.storage.from(STORAGE_BUCKET).download(key);

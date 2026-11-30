@@ -32,6 +32,8 @@ on:
       - 'tests/sql/workspace-team-notification-snapshot-db-smoke.sql'
       - 'tests/sql/workspace-revisions-bootstrap.sql'
       - 'tests/sql/workspace-revisions-db-smoke.sql'
+      - 'scripts/sql/workspace-account-delete-cascade-candidate.sql'
+      - 'tests/sql/workspace-account-deletion-db-smoke.sql'
       - '.github/workflows/workspace-revisions-postgres.yml'
   workflow_dispatch:
 
@@ -107,6 +109,10 @@ jobs:
         run: docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-team-realtime-notifications-db-smoke.sql
       - name: Verify Phase 20 single-snapshot team unread counts, viewer and outsider isolation
         run: docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-team-notification-snapshot-db-smoke.sql
+      - name: Apply reviewed cascade candidate only in disposable PostgreSQL
+        run: docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/workspace-account-delete-cascade-candidate.sql
+      - name: Verify private identity deletion and ordinary audit preservation
+        run: docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-account-deletion-db-smoke.sql
       - name: Dispose PostgreSQL
         if: always()
         run: docker rm --force eternyx-workspace-test || true

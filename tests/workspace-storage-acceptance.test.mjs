@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {
   STORAGE_APPROVAL,STORAGE_BUCKET,validateStorageConfig,
   validateFileFixture,explicitlyDenied,safePrivateStorageReport,storageWriteDenied,storageDeleteDenied,storageObjectMissing,storageLifecycleReport,STORAGE_LIFECYCLE_CHECKS,
@@ -92,4 +93,12 @@ test("lifecycle report requires exact ordered proof and preserves production/acc
  assert.equal(result.application_data_modified,true);
  assert.throws(()=>storageLifecycleReport(read,STORAGE_LIFECYCLE_CHECKS.slice(1)));
  assert.throws(()=>storageLifecycleReport(read,[...STORAGE_LIFECYCLE_CHECKS].reverse()));
+});
+
+test("storage mutation guard accepts canonical validator origin, anonymous SQL denial is scoped",()=>{
+ const e=env();e.WORKSPACE_STAGING_PROJECT_REF="mhodwvypfbxafamkrgsk";e.WORKSPACE_STAGING_URL="https://mhodwvypfbxafamkrgsk.supabase.co/";
+ assert.equal(validatePrivateStorageConfig(e).url,"https://mhodwvypfbxafamkrgsk.supabase.co");
+ const s=readFileSync(new URL("../scripts/workspace-team-staging-storage.mjs",import.meta.url),"utf8");
+ assert.ok(s.includes('config.url==="https://mhodwvypfbxafamkrgsk.supabase.co"'));
+ assert.ok(s.includes('anonymous&&r.error?.code==="42501"&&r.data==null'));
 });
