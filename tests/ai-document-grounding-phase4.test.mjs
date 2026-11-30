@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
+import { classifyChatFailure } from "../src/lib/ai/chat-recovery.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const rankingSource = await read("supabase/functions/_shared/document-context-ranking.ts");
@@ -65,7 +66,11 @@ test("no evidence means no provider call, no credit debit, and actionable 422", 
   assert.match(chat, /NO_DOCUMENT_EVIDENCE/);
   assert.match(chat, /No matching document passages were found/);
   assert.match(chat, /}, 422\)/);
-  assert.ok(ui.includes("if (status === 422)"));
+  assert.match(ui,/failure = classifyChatFailure\(chatError\.context\?\.status, code\)/);
+  const refusal = classifyChatFailure(422, "NO_DOCUMENT_EVIDENCE");
+  assert.equal(refusal.uncertain, false);
+  assert.match(refusal.message, /No matching document evidence/);
+  assert.equal(classifyChatFailure(422, undefined).uncertain, true);
 });
 
 test("visible chat response labels document evidence accurately and exports it", () => {
