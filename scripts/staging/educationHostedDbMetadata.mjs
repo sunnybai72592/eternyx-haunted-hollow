@@ -5,6 +5,7 @@
 import {spawnSync} from "node:child_process";
 import {mkdirSync,rmSync,writeFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
+import {educationDbEndpoint,educationDbFailure} from "./educationDbEndpoint.mjs";
 import {validateStagingRlsReadOnlyConfig} from "./stagingRlsConfig.mjs";
 
 export const DATABASE_CHECKS=Object.freeze([
@@ -50,7 +51,7 @@ export function validateEducationDbConfig(env){
   const pwd=env.ETERNYX_EDU_STAGING_DB_PASSWORD;
   if(typeof pwd!=="string"||pwd.length<12||pwd.length>1024)
     throw new Error("Staging-only database credential required");
-  return Object.freeze({host:"db."+c.projectRef+".supabase.co",password:pwd});
+  return Object.freeze({...educationDbEndpoint(c.projectRef,env.ETERNYX_EDU_STAGING_POOLER_HOST),password:pwd});
 }
 export function validateEducationDbSnapshot(raw,provenance){
   if(!raw||raw.schema!==1||!raw.checks||Array.isArray(raw.checks) ||
@@ -110,15 +111,15 @@ export async function runEducationDbMetadataAudit(env=process.env){
     const c=validateEducationDbConfig(env);
     const done=spawnSync("psql",[
       "-X","-q","-A","-t","-w","-v","ON_ERROR_STOP=1",
-      "-h",c.host,"-p","5432","-U","postgres","-d","postgres",
+      "-h",c.host,"-p","5432","-U",c.user,"-d","postgres",
       "-f","scripts/sql/education-hosted-db-metadata.sql",
     ],{
-      env:{...env,PGHOST:c.host,PGPORT:"5432",PGUSER:"postgres",
+      env:{...env,PGHOST:c.host,PGPORT:"5432",PGUSER:c.user,
         PGPASSWORD:c.password,PGDATABASE:"postgres",PGSSLMODE:"require",
         PGCONNECT_TIMEOUT:"10",PGOPTIONS:"-c default_transaction_read_only=on -c statement_timeout=20000"},
       encoding:"utf8",timeout:45000,maxBuffer:256*1024,
     });
-    if(done.error||done.status!==0)throw new Error("Audit could not complete");
+    if(done.error||done.status!==0){process.stderr.write("Education database connection: "+educationDbFailure(done)+"\n");throw new Error("Audit could not complete");}
     const rows=done.stdout.trim().split(/\r?\n/).filter(Boolean);
     if(rows.length!==1)throw new Error("Unexpected response format");
     const report=validateEducationDbSnapshot(JSON.parse(rows[0]),{

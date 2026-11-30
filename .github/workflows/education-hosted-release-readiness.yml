@@ -75,6 +75,7 @@ jobs:
       ETERNYX_EDU_FINALIZE_MODE: ${{ (inputs.run_mode == 'rehearsal' || inputs.run_mode == 'journey') && 'finalize' || 'preflight' }}
       ETERNYX_EDU_FINALIZE_WRITE_APPROVAL: ${{ (inputs.run_mode == 'rehearsal' || inputs.run_mode == 'journey') && inputs.approve_final_grade && 'I_APPROVE_ONE_SYNTHETIC_STAGING_FINAL_GRADE' || '' }}
       ETERNYX_EDU_FINALIZE_IMMUTABLE_ACK: ${{ (inputs.run_mode == 'rehearsal' || inputs.run_mode == 'journey') && inputs.acknowledge_immutable_grade && 'I_ACKNOWLEDGE_OFFICIAL_GRADE_BECOMES_IMMUTABLE' || '' }}
+      ETERNYX_EDU_STAGING_POOLER_HOST: ${{ vars.ETERNYX_EDU_STAGING_POOLER_HOST }}
       ETERNYX_RLS_STAGING_REF: ${{ vars.ETERNYX_RLS_STAGING_REF }}
       ETERNYX_RLS_PRODUCTION_REF: ${{ vars.ETERNYX_RLS_PRODUCTION_REF }}
       ETERNYX_EDU_STAGING_TEST_ID: ${{ vars.ETERNYX_EDU_STAGING_TEST_ID }}

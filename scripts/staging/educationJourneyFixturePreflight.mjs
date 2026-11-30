@@ -6,6 +6,7 @@
 import {spawnSync} from "node:child_process";
 import {mkdirSync,rmSync,writeFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
+import {educationDbFailure} from "./educationDbEndpoint.mjs";
 import {checkJourneyApproval} from "./educationJourneyHandoff.mjs";
 import {validateEducationDbConfig} from "./educationHostedDbMetadata.mjs";
 import {validateEducationHostedCbtConfig} from "./educationHostedCbtWriteConfig.mjs";
@@ -82,11 +83,11 @@ export function validateJourneyFixturePreflightConfig(env){
     ETERNYX_EDU_STAGING_SERVICE_ROLE_KEY:"",
   });
   if(cbt.mode!=="write"||review.mode!=="review"||
-     review.projectRef!==db.host.slice(3,23)||
+     review.projectRef!==db.projectRef||
      grade.expectedMarks.score<review.awarded)fail();
   runContext(env);
   return Object.freeze({
-    host:db.host,password:db.password,exam:cbt.fixture,
+    host:db.host,user:db.user,password:db.password,exam:cbt.fixture,
     accounts:cbt.accounts,instructor:review.instructorAccount,
     awarded:review.awarded,marks:grade.expectedMarks,
   });
@@ -106,16 +107,16 @@ export function runJourneyFixturePreflight(env=process.env){
     ];
     const args=["-X","-q","-A","-t","-w","-v","ON_ERROR_STOP=1",
       ...variables.flatMap(([k,v])=>["-v",k+"="+v]),
-      "-h",c.host,"-p","5432","-U","postgres","-d","postgres",
+      "-h",c.host,"-p","5432","-U",c.user,"-d","postgres",
       "-f","scripts/sql/education-hosted-journey-fixture.sql"];
     const done=spawnSync("psql",args,{
-      env:{...env,PGHOST:c.host,PGPORT:"5432",PGUSER:"postgres",
+      env:{...env,PGHOST:c.host,PGPORT:"5432",PGUSER:c.user,
         PGPASSWORD:c.password,PGDATABASE:"postgres",
         PGSSLMODE:"require",PGCONNECT_TIMEOUT:"10",
         PGOPTIONS:"-c default_transaction_read_only=on -c statement_timeout=20000"},
       encoding:"utf8",timeout:45000,maxBuffer:256*1024,
     });
-    if(done.error||done.status!==0)fail();
+    if(done.error||done.status!==0){process.stderr.write("Education database connection: "+educationDbFailure(done)+"\n");fail();}
     const rows=done.stdout.trim().split(/\r?\n/).filter(Boolean);
     if(rows.length!==1)fail();
     const evidence=snapshotJourneyFixture(JSON.parse(rows[0]),env);
