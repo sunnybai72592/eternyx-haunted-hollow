@@ -1,4 +1,4 @@
-name: Cloud Phase 8–10 registry, plans and capacity hold acceptance
+name: Cloud Phase 8–13 registry, capacity and recovery acceptance
 on:
   pull_request:
     paths:
@@ -7,6 +7,8 @@ on:
       - 'src/lib/cloudResourcePlans.mjs'
       - 'supabase/staging/cloud-phase9-resource-plans.sql'
       - 'supabase/staging/cloud-phase10-capacity-holds.sql'
+      - 'supabase/staging/cloud-phase13-durable-recovery.sql'
+      - 'tests/sql/cloud-capacity-recovery-acceptance.sql'
       - 'tests/sql/cloud-capacity-holds-acceptance.sql'
       - 'tests/cloud-resource-plans.test.mjs'
       - 'tests/sql/cloud-resource-plans-acceptance.sql'
@@ -81,6 +83,10 @@ jobs:
           assert len(admitted) == len(denied) == 1, "Concurrent quota fence failed"
           print("PASS concurrent final-slot admission")
           PY
+      - name: Apply Phase 13 and verify durable recovery and stale fence rejection
+        run: |
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase13-durable-recovery.sql
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-capacity-recovery-acceptance.sql
       - name: Remove disposable test database
         if: always()
         run: docker rm -f cloud-registry-ci || true
