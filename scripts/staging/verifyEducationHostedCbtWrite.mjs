@@ -145,11 +145,11 @@ async function main(){
     must(r.id===f.essayId && r.test_id===f.testId &&
       r.question_type==="short_answer");
   });
-  await gate("student-a-can-read-safe-option",async()=>{
-    const r=exactRows(await studentA.from("options")
-      .select("id,question_id,option_text").eq("id",f.mcqOptionId),1)[0];
-    must(r.id===f.mcqOptionId && r.question_id===f.mcqId &&
-      typeof r.option_text==="string" && r.option_text.length>0);
+  // Enrollment is not sufficient to reveal choices. RLS requires an active owned attempt.
+  await gate("fresh-option-hidden-before-attempt",async()=>{
+    for(const c of [studentA,studentB,guest]){
+      must(invisible(await c.from("options").select("id,question_id,option_text").eq("id",f.mcqOptionId)));
+    }
   });
   await gate("student-b-cannot-read-exam",async()=>{
     must(invisible(await studentB.from("tests").select("id").eq("id",f.testId)));
@@ -186,6 +186,21 @@ async function main(){
   await gate("student-a-repeated-start-reuses-attempt",async()=>{
     const r=success(await studentA.rpc("start_cbt_attempt",{p_test_id:f.testId}));
     must(r?.id===attemptId && r?.status==="in_progress");
+  });
+  await gate("student-a-can-read-safe-option",async()=>{
+    const r=exactRows(await studentA.from("options")
+      .select("id,question_id,option_text").eq("id",f.mcqOptionId),1)[0];
+    must(r.id===f.mcqOptionId && r.question_id===f.mcqId &&
+      typeof r.option_text==="string" && r.option_text.length>0);
+  });
+  await gate("active-option-isolation-and-key-confidentiality",async()=>{
+    // An active attempt grants safe option columns only to its owner.
+    for(const c of [studentB,guest]){
+      must(invisible(await c.from("options").select("id,question_id,option_text").eq("id",f.mcqOptionId)));
+    }
+    for(const c of [studentA,studentB,guest]){
+      must(permissionDenied(await c.from("options").select("id,is_correct").eq("id",f.mcqOptionId)));
+    }
   });
   await gate("student-a-saves-mcq-choice",async()=>{
     const r=success(await studentA.rpc("save_cbt_answer",{
@@ -337,6 +352,12 @@ async function main(){
     const r=success(await studentA.rpc("submit_cbt_attempt",
       {p_attempt_id:attemptId}));
     must(r?.id===attemptId && r?.status==="submitted");
+  });
+  await gate("submitted-attempt-option-access-closed",async()=>{
+    for(const c of [studentA,studentB,guest]){
+      must(invisible(await c.from("options").select("id,question_id,option_text").eq("id",f.mcqOptionId)));
+    }
+    must(permissionDenied(await studentA.from("options").select("id,is_correct").eq("id",f.mcqOptionId)));
   });
   await gate("student-a-repeat-submit-is-idempotent",async()=>{
     const r=success(await studentA.rpc("submit_cbt_attempt",
