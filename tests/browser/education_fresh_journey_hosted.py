@@ -39,9 +39,13 @@ def validate(env,target):
     assert target["github_run_attempt"]==env.get("GITHUB_RUN_ATTEMPT")
     assert env.get("GITHUB_REF")=="refs/heads/main"
     assert env.get("GITHUB_REPOSITORY")=="sunnybai72592/eternyx-haunted-hollow"
-    assert env.get("ETERNYX_EDU_RELEASE_MODE")=="journey"
-    assert env.get("ETERNYX_EDU_JOURNEY_APPROVAL")=="I_APPROVE_SINGLE_STAGING_EXAM_FULL_JOURNEY"
-    assert env.get("ETERNYX_EDU_JOURNEY_BROWSER_READ_APPROVAL")=="I_APPROVE_READ_ONLY_FRESH_STAGING_RESULT"
+    if env.get("ETERNYX_EDU_RELEASE_MODE")=="browser_recovery":
+        assert env.get("ETERNYX_EDU_BROWSER_RECOVERY_APPROVAL")=="I_APPROVE_READ_ONLY_EXISTING_FINALIZED_EDUCATION_RESULT"
+        assert env.get("ETERNYX_RLS_STAGING_REF")=="mhodwvypfbxafamkrgsk"
+    else:
+        assert env.get("ETERNYX_EDU_RELEASE_MODE")=="journey"
+        assert env.get("ETERNYX_EDU_JOURNEY_APPROVAL")=="I_APPROVE_SINGLE_STAGING_EXAM_FULL_JOURNEY"
+        assert env.get("ETERNYX_EDU_JOURNEY_BROWSER_READ_APPROVAL")=="I_APPROVE_READ_ONLY_FRESH_STAGING_RESULT"
     ref=env.get("ETERNYX_RLS_STAGING_REF","")
     assert re.fullmatch(r"[a-z0-9]{20}",ref,re.I)
     assert ref.lower()!=env.get("ETERNYX_RLS_PRODUCTION_REF","").lower()
@@ -63,14 +67,13 @@ def validate(env,target):
     return ref+".supabase.co"
 
 
-def run():
+def run(outcomes, violations):
     REPORT.unlink(missing_ok=True)
-    outcomes={case:False for case in CASES}
-    violations=[]
     env=os.environ
     # Never open the protected browser before verifying the private handoff.
     target=json.loads(PRIVATE.read_text(encoding="utf8"))
     staging_host=validate(env,target)
+    print("PASS browser_target_validated", flush=True)
     attempt_id=target["fresh_attempt_id"]
     with sync_playwright() as playwright:
         browser=playwright.chromium.launch(headless=True)
@@ -90,7 +93,10 @@ def run():
                     page.set_default_timeout(15000)
                     page.route("**/*",lambda route:guard_request(route,staging_host,violations))
                     try:
+                        print("CHECK "+label+"_"+role+"_login", flush=True)
                         login(page,email,password)
+                        print("PASS "+label+"_"+role+"_login", flush=True)
+                        print("CHECK "+label+"_"+role+"_result", flush=True)
                         if role=="student_a":
                             expect_ledger_grade(page,attempt_id,target["expected_score"],
                                                 target["expected_max"])
@@ -98,6 +104,7 @@ def run():
                         else:
                             expect_denied(page,attempt_id)
                             outcomes[label+"_student_b_cannot_read_new_attempt"]=True
+                        print("PASS "+label+"_"+role+"_result", flush=True)
                     finally:
                         context.close()
         finally:
@@ -112,24 +119,29 @@ def run():
 def main():
     outcome={case:False for case in CASES}
     status="blocked"
+    violations=[]
+    recovery=os.environ.get("ETERNYX_EDU_RELEASE_MODE")=="browser_recovery"
     try:
-        outcome=run()
+        run(outcome, violations)
         status="passed"
         print("PASS: owner-only real browser view for one fresh staging graded attempt.")
     except Exception:
         print("BLOCKED: real staging new-attempt browser result or student isolation.")
+        for label in ("unexpected_remote_write","unapproved_network_egress"):
+            if label in violations:
+                print("BLOCKED "+label, flush=True)
         raise SystemExit(1)
     finally:
         REPORT.parent.mkdir(parents=True,exist_ok=True)
         # No attempt ID, score, account or request URL is ever in an artifact.
         REPORT.write_text(json.dumps({
-            "schema":1,"suite":"education-hosted-fresh-journey-browser",
+            "schema":1,"suite":"education-hosted-finalized-browser-recovery" if recovery else "education-hosted-fresh-journey-browser",
             "environment":"isolated-supabase-staging",
             "source_sha":os.environ.get("GITHUB_SHA",""),
             "github_run_id":os.environ.get("GITHUB_RUN_ID",""),
             "github_run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT",""),
             "result":status,"read_only":True,
-            "fresh_attempt_verified":status=="passed",
+            "fresh_attempt_verified":status=="passed" and not recovery,
             "production_tested":False,"production_release_approved":False,
             "checks":[{"check":name,"result":"passed" if outcome[name] else "blocked"}
                       for name in CASES],
