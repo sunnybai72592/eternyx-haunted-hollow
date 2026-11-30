@@ -1,3 +1,4 @@
+import { RUNTIME_PLAN_STORAGE, saveRuntimePlan, loadRuntimePlan, deleteRuntimePlan, runtimeStepNeedsValue } from "@/lib/developerRuntimePlanStorage.mjs";
 import { executeRuntimeSuite, validateRuntimeSuite, exportRuntimeSuiteReport } from "@/lib/developerRuntimeSuite.mjs";
 import { runtimeAssertionRequest, acceptRuntimeAssertion, RUNTIME_ASSERTION_LIMIT } from "@/lib/developerRuntimeAssertions.mjs";
 import { compileLocalPreviewModules, compileLocalPreviewBundle } from "@/lib/developerLocalPreviewModules.mjs";
@@ -77,7 +78,7 @@ export default function DeveloperProjectLab() {
   const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string;location?:{line:number;column:number};source?:{file:string;line:number}}>>([]);
   const pendingAssertion=useRef<{id:string;timer:number;resolve?:(status:string)=>void}|null>(null);
   const suiteGeneration=useRef(0);
-  const [suitePlan,setSuitePlan]=useState<Array<{element:string;kind:string;expected:string}>>([]);
+  const [suitePlan,setSuitePlan]=useState<Array<{element:string;kind:string;expected:string|null}>>([]);
   const [suiteResults,setSuiteResults]=useState<Array<{kind:string;status:string}>>([]);
   const [suiteBusy,setSuiteBusy]=useState(false);
   const [suiteStopOnFailure,setSuiteStopOnFailure]=useState(false);
@@ -179,6 +180,30 @@ export default function DeveloperProjectLab() {
     }),current,setSuiteResults,suiteStopOnFailure);
     if(current()){setSuiteResults(results);setSuiteComplete(true);setSuiteBusy(false);}
   };
+  const persistRuntimePlan=()=>{
+    if(suiteBusy||!saved.some(item=>item.id===project.id))return;
+    try{
+      localStorage.setItem(RUNTIME_PLAN_STORAGE,saveRuntimePlan(localStorage.getItem(RUNTIME_PLAN_STORAGE)||"[]",project.id,suitePlan,suiteStopOnFailure));
+      setAssertResult("Saved runtime step structure only. Expected values were not stored.");
+    }catch(cause){setAssertResult(cause instanceof Error?cause.message:"Could not save runtime plan.");}
+  };
+  const restoreRuntimePlan=()=>{
+    if(suiteBusy||assertBusy)return;
+    try{
+      const plan=loadRuntimePlan(localStorage.getItem(RUNTIME_PLAN_STORAGE)||"[]",project.id);
+      if(!plan){setAssertResult("No saved runtime plan for this project.");return;}
+      if(suitePlan.length&&!window.confirm("Replace the current runtime plan?"))return;
+      setSuitePlan(plan.steps);setSuiteStopOnFailure(plan.stopOnFailure);setSuiteResults([]);setSuiteComplete(false);
+      setAssertResult("Loaded runtime plan. Re-enter every omitted test value before running.");
+    }catch(cause){setAssertResult(cause instanceof Error?cause.message:"Could not load runtime plan.");}
+  };
+  const removeRuntimePlan=()=>{
+    if(suiteBusy||assertBusy||!window.confirm("Delete the saved runtime plan for this project? Current working steps are unchanged."))return;
+    try{
+      localStorage.setItem(RUNTIME_PLAN_STORAGE,deleteRuntimePlan(localStorage.getItem(RUNTIME_PLAN_STORAGE)||"[]",project.id));
+      setAssertResult("Saved runtime plan deleted.");
+    }catch(cause){setAssertResult(cause instanceof Error?cause.message:"Could not delete runtime plan.");}
+  };
   const findings = useMemo(() => checkDeveloperProject(project), [project]);
   const savedBaseline = useMemo(() => {
     try { return savedCopy ? normalizeDeveloperProject(JSON.parse(savedCopy)) : null; }
@@ -222,6 +247,7 @@ export default function DeveloperProjectLab() {
 
   const safeTransition = () => !dirty || window.confirm("You have unsaved project changes. Continue and discard them?");
   const applyProject = (next: Project, markSaved = false) => {
+    setSuitePlan([]);setSuiteStopOnFailure(false);setAssertElement("result");setAssertKind("exists");setAssertExpected("");
     setProject(next);
     setEditHistory(createDeveloperEditHistory(next.id));
     setActiveFile(next.files[0].name);
@@ -294,6 +320,9 @@ export default function DeveloperProjectLab() {
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(next));
       setSaved(next);
       if (project.id === id) setSavedCopy("");
+      // Project deletion is independent of runtime-plan cleanup. Do not claim
+      // the auxiliary plan was deleted if storage is unavailable.
+      try{localStorage.setItem(RUNTIME_PLAN_STORAGE,deleteRuntimePlan(localStorage.getItem(RUNTIME_PLAN_STORAGE)||"[]",id));}catch{alert("Saved project deleted; runtime plan cleanup could not be completed.",true);return;}
       alert("Saved browser copy deleted.");
     } catch { alert("Browser storage unavailable; saved project was not deleted.", true); }
   };
@@ -705,11 +734,13 @@ export default function DeveloperProjectLab() {
             </section>
             <section aria-label="Runtime assertion suite" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <h3 className="text-sm font-semibold">Runtime assertion suite</h3>
-              <p className="text-xs text-slate-400">Queue the check or interaction above. Run sequentially against the current preview. Actions can change preview state; start a new preview for a clean rerun. Shares the ten-check per-run budget. Plans and results stay in memory.</p>
-              <Button size="sm" variant="outline" disabled={suiteBusy||suitePlan.length>=RUNTIME_ASSERTION_LIMIT} onClick={()=>{try{const next=validateRuntimeSuite([...suitePlan,{element:assertElement,kind:assertKind,expected:assertExpected}]);setSuitePlan(next);setSuiteResults([]);setSuiteComplete(false);}catch(cause){setAssertResult(cause instanceof Error?cause.message:"Invalid check");}}}>Queue runtime check</Button>
-              {suitePlan.map((check,i)=><div key={i} className="flex flex-wrap items-center gap-2 text-xs"><span>{i+1}. {check.element} · {check.kind}</span><span>{suiteResults[i]?.status||"not run"}</span><Button size="sm" variant="ghost" disabled={suiteBusy} onClick={()=>{setSuitePlan(rows=>rows.filter((_,j)=>i!==j));setSuiteResults([]);setSuiteComplete(false);}}>Remove runtime check {i+1}</Button></div>)}
+              <p className="text-xs text-slate-400">Queue the check or interaction above. Run sequentially against the current preview. Actions can change preview state; start a new preview for a clean rerun. Shares the ten-check per-run budget. Working values and results stay in memory. Save only step IDs, kinds and stop-on-failure setting in this browser; never use secret IDs.</p>
+              <Button size="sm" variant="outline" disabled={suiteBusy||suitePlan.length>=RUNTIME_ASSERTION_LIMIT} onClick={()=>{try{const [next]=validateRuntimeSuite([{element:assertElement,kind:assertKind,expected:assertExpected}]);setSuitePlan(rows=>[...rows,next]);setSuiteResults([]);setSuiteComplete(false);}catch(cause){setAssertResult(cause instanceof Error?cause.message:"Invalid check");}}}>Queue runtime check</Button>
+              <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={suiteBusy||assertBusy||!suitePlan.length||!saved.some(item=>item.id===project.id)} onClick={persistRuntimePlan}>Save runtime plan structure</Button><Button size="sm" variant="outline" disabled={suiteBusy||assertBusy} onClick={restoreRuntimePlan}>Load saved runtime plan</Button><Button size="sm" variant="outline" disabled={suiteBusy||assertBusy} onClick={removeRuntimePlan}>Delete saved runtime plan</Button></div>
+              <p className="text-xs text-slate-400">Save the project browser copy first. Storage is device-local, not account-private. Restored value steps must be filled again.</p>
+              {suitePlan.map((check,i)=><div key={i} className="flex flex-wrap items-center gap-2 text-xs"><span>{i+1}. {check.element} · {check.kind}</span><span>{suiteResults[i]?.status||"not run"}</span>{runtimeStepNeedsValue(check.kind)&&<><Input aria-label={"Restore test value for step "+(i+1)} maxLength={300} placeholder="Re-enter omitted value" disabled={suiteBusy} value={check.expected??""} onChange={e=>{const value=e.target.value;setSuitePlan(rows=>rows.map((row,j)=>j===i?{...row,expected:value}:row));setSuiteResults([]);setSuiteComplete(false);}}/><Button size="sm" variant="ghost" disabled={suiteBusy} onClick={()=>{setSuitePlan(rows=>rows.map((row,j)=>j===i?{...row,expected:""}:row));setSuiteResults([]);setSuiteComplete(false);}}>Use empty value for step {i+1}</Button>{check.expected===null&&<span>Value required</span>}</>}<Button size="sm" variant="ghost" disabled={suiteBusy} onClick={()=>{setSuitePlan(rows=>rows.filter((_,j)=>i!==j));setSuiteResults([]);setSuiteComplete(false);}}>Remove runtime check {i+1}</Button></div>)}
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={suiteStopOnFailure} disabled={suiteBusy} onChange={e=>setSuiteStopOnFailure(e.target.checked)}/>Stop suite on first failure</label>
-              <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||!suitePlan.length||suitePlan.length>RUNTIME_ASSERTION_LIMIT-assertionCount.current} onClick={startRuntimeSuite}>Run runtime suite</Button>{suiteBusy&&<Button size="sm" variant="outline" onClick={cancelSuite}>Cancel runtime suite</Button>}<Button size="sm" variant="outline" disabled={!suiteComplete||previewStale||suiteBusy} onClick={()=>download("eternyx-runtime-suite.json",exportRuntimeSuiteReport(suiteResults))}>Export runtime results</Button></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||!suitePlan.length||suitePlan.some(row=>row.expected===null)||suitePlan.length>RUNTIME_ASSERTION_LIMIT-assertionCount.current} onClick={startRuntimeSuite}>Run runtime suite</Button>{suiteBusy&&<Button size="sm" variant="outline" onClick={cancelSuite}>Cancel runtime suite</Button>}<Button size="sm" variant="outline" disabled={!suiteComplete||previewStale||suiteBusy} onClick={()=>download("eternyx-runtime-suite.json",exportRuntimeSuiteReport(suiteResults))}>Export runtime results</Button></div>
               <p className="text-xs text-slate-400" role="status">{suiteBusy?"Running sequential checks…":suiteComplete?"Suite finished. "+suiteResults.filter(row=>row.status==="passed").length+" passed of "+suitePlan.length:suiteResults.length?"Partial results; export disabled.":"No completed suite."} Remaining preview checks: {RUNTIME_ASSERTION_LIMIT-assertionCount.current}.</p>
             </section>
             <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
