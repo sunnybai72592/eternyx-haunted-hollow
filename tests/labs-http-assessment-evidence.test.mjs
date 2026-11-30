@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {generateKeyPairSync} from "node:crypto";
-import {createEvidence,verifyEvidence,admitEvidence,admitFencedEvidence,publicKeyFingerprint,submitLearnerAssessment,transcriptDigest}
+import {createEvidence,verifyEvidence,admitEvidence,admitFencedEvidence,issueRuntimeSignerAuthorization,createReviewedRuntimeEvidence,createReviewedEvidenceAdmission,publicKeyFingerprint,submitLearnerAssessment,transcriptDigest}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 const {privateKey,publicKey}=generateKeyPairSync("ed25519");
 const trustedFingerprint=publicKeyFingerprint(privateKey);
@@ -81,4 +81,32 @@ test("fenced adapter checks canonical instance, exact worker arguments and signa
  assert.equal(calls,0);
  assert.equal((await admitFencedEvidence({...good,rpc})).recorded,true);
  assert.equal(calls,1);
+});
+
+test("reviewer authorization binds runtime key, bundle and fence; rejects self-signed, expired and reissued evidence",async()=>{
+ const reviewer=generateKeyPairSync("ed25519"),rogue=generateKeyPairSync("ed25519");
+ const e={...expected,instanceRef:"cr-"+expected.sessionId.replaceAll("-","")};
+ const fields={reviewerPrivateKey:reviewer.privateKey,signerPublicKey:publicKey,workerOwner:"worker-test",
+  workerFence:"22222222-2222-4222-8222-222222222222",bundleSha:e.bundleSha,validFrom:now-1000,validUntil:now+60000};
+ const authorization=issueRuntimeSignerAuthorization(fields);
+ const proof=createReviewedRuntimeEvidence({authorization,expected:e,responses,privateKey,now});
+ let calls=0,clock=now;
+ const admit=createReviewedEvidenceAdmission({reviewerPublicKey:reviewer.publicKey,reviewerFingerprint:publicKeyFingerprint(reviewer.privateKey),
+  clock:()=>clock,rpc:async(name,args)=>{calls++;assert.equal(name,"ctf_http_record_fenced_observation");
+   assert.equal(args.p_worker_fence,fields.workerFence);assert.equal(args.p_worker_owner,fields.workerOwner);return {data:true,error:null};}});
+ const good={authorization,proof,signerPublicKey:publicKey,expected:e,responses};
+ const rogueAuth=issueRuntimeSignerAuthorization({...fields,reviewerPrivateKey:rogue.privateKey});
+ const reissued=issueRuntimeSignerAuthorization({...fields,workerFence:"33333333-3333-4333-8333-333333333333"});
+ for(const patch of [{authorization:rogueAuth},{authorization:reissued},{signerPublicKey:rogue.publicKey},
+  {authorization:{...authorization,payload:{...authorization.payload,workerOwner:"other-worker"}}},
+  {proof:{...proof,signature:"0".repeat(128)}},{proof:proof.evidence},
+  {expected:{...e,bundleSha:"f".repeat(64)}},{workerFence:fields.workerFence}]){
+  await assert.rejects(admit({...good,...patch}));
+ }
+ clock=now+30000;await assert.rejects(admit(good));clock=now+60000;await assert.rejects(admit(good));clock=now;
+ assert.equal(calls,0);
+ assert.throws(()=>issueRuntimeSignerAuthorization({...fields,validUntil:now+900001}));
+ assert.throws(()=>issueRuntimeSignerAuthorization({...fields,signerPublicKey:reviewer.publicKey}));
+ assert.throws(()=>createReviewedEvidenceAdmission({reviewerPublicKey:rogue.publicKey,reviewerFingerprint:publicKeyFingerprint(reviewer.privateKey),rpc:async()=>{}}));
+ assert.equal((await admit(good)).recorded,true);assert.equal(calls,1);
 });

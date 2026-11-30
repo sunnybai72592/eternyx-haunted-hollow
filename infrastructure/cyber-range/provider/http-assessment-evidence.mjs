@@ -127,3 +127,65 @@ export async function admitFencedEvidence({rpc,workerOwner,workerFence,...input}
   require(reply?.error==null&&reply?.data===true);
   return Object.freeze({recorded:true,sessionId:args.p_session});
 }
+
+// Reviewer-issued, short-lived runtime signing authorization. The reviewer
+// key pin and RPC transport belong to trusted startup configuration, never
+// a learner request. A self-signed diagnostic receipt is not an authorization.
+const REVIEW_DOMAIN="eternyx-labs-runtime-signer-review-v1";
+const REVIEW_FIELDS=["scope","signerFingerprint","workerOwner","workerFence","bundleSha","validFrom","validUntil"];
+const signaturePattern=/^[a-f0-9]{128}$/;
+function reviewBytes(p){
+  require(exact(p,REVIEW_FIELDS)&&p.scope==="fixed-http-assessment"&&
+    matches(HEX,p.signerFingerprint)&&matches(/^[a-z][a-z0-9-]{2,39}$/,p.workerOwner)&&
+    matches(UUID,p.workerFence)&&matches(HEX,p.bundleSha)&&
+    Number.isSafeInteger(p.validFrom)&&Number.isSafeInteger(p.validUntil)&&
+    p.validFrom>=0&&p.validUntil>p.validFrom&&p.validUntil-p.validFrom<=900000);
+  return Buffer.from(JSON.stringify([REVIEW_DOMAIN,...REVIEW_FIELDS.map(k=>p[k])]));
+}
+export function issueRuntimeSignerAuthorization({reviewerPrivateKey,signerPublicKey,workerOwner,workerFence,bundleSha,validFrom,validUntil}){
+  require(reviewerPrivateKey?.type==="private"&&reviewerPrivateKey.asymmetricKeyType==="ed25519");
+  const signerFingerprint=keyFingerprint(signerPublicKey);
+  require(publicKeyFingerprint(reviewerPrivateKey)!==signerFingerprint);
+  const payload={scope:"fixed-http-assessment",signerFingerprint,workerOwner,workerFence,bundleSha,validFrom,validUntil};
+  return Object.freeze({payload:Object.freeze(payload),signature:sign(null,reviewBytes(payload),reviewerPrivateKey).toString("hex")});
+}
+function boundProofBytes(authorization,evidence){
+  require(exact(authorization,["payload","signature"])&&matches(signaturePattern,authorization.signature));
+  reviewBytes(authorization.payload);
+  require(exact(evidence,["payload","signature"])&&matches(signaturePattern,evidence.signature));
+  payloadBytes(evidence.payload);
+  // This second signature binds the evidence to the exact reviewer-issued
+  // certificate (including its worker fence). V1-only proofs cannot be reused
+  // under a new certificate even if the same runtime key is reviewed again.
+  return Buffer.from(JSON.stringify(["eternyx-labs-reviewed-evidence-v1",authorization.signature,evidence.signature]));
+}
+export function createReviewedRuntimeEvidence({authorization,expected,responses,privateKey,now}){
+  require(privateKey?.type==="private"&&privateKey.asymmetricKeyType==="ed25519");
+  require(authorization?.payload?.signerFingerprint===publicKeyFingerprint(privateKey)&&
+    authorization.payload.bundleSha===expected?.bundleSha);
+  const evidence=createEvidence({expected,responses,privateKey,now});
+  require(evidence.payload.observedAt>=authorization.payload.validFrom&&evidence.payload.expiresAt<=authorization.payload.validUntil);
+  return Object.freeze({evidence,signature:sign(null,boundProofBytes(authorization,evidence),privateKey).toString("hex")});
+}
+export function createReviewedEvidenceAdmission({reviewerPublicKey,reviewerFingerprint,rpc,clock=Date.now}){
+  require(matches(HEX,reviewerFingerprint)&&keyFingerprint(reviewerPublicKey)===reviewerFingerprint&&typeof rpc==="function"&&typeof clock==="function");
+  return async input=>{
+    require(exact(input,["authorization","signerPublicKey","expected","responses","proof"]));
+    const {authorization,signerPublicKey,expected,responses,proof}=input;
+    require(exact(authorization,["payload","signature"])&&matches(signaturePattern,authorization.signature)&&
+      exact(proof,["evidence","signature"])&&matches(signaturePattern,proof.signature));
+    const policy=authorization.payload;
+    const bytes=reviewBytes(policy);
+    const now=clock();
+    require(Number.isSafeInteger(now)&&policy.validFrom<=now&&now<policy.validUntil&&
+      policy.signerFingerprint!==reviewerFingerprint&&keyFingerprint(signerPublicKey)===policy.signerFingerprint&&
+      verify(null,bytes,reviewerPublicKey,Buffer.from(authorization.signature,"hex")));
+    require(policy.bundleSha===expected?.bundleSha&&proof.evidence?.payload?.observedAt>=policy.validFrom&&
+      proof.evidence?.payload?.expiresAt<=policy.validUntil&&
+      verify(null,boundProofBytes(authorization,proof.evidence),signerPublicKey,Buffer.from(proof.signature,"hex")));
+    // Worker identity and signing fingerprint are derived from the review,
+    // not fields supplied separately by the evidence sender.
+    return admitFencedEvidence({rpc,workerOwner:policy.workerOwner,workerFence:policy.workerFence,
+      envelope:proof.evidence,expected,responses,publicKey:signerPublicKey,trustedFingerprint:policy.signerFingerprint,now});
+  };
+}
