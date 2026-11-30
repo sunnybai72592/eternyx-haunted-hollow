@@ -73,7 +73,8 @@ jobs:
           ETERNYX_RLS_INSTRUCTOR_PASSWORD: ${{ secrets.ETERNYX_RLS_INSTRUCTOR_PASSWORD }}
           ETERNYX_EDU_FIXTURE_OPERATOR_EMAIL: ${{ secrets.ETERNYX_EDU_FIXTURE_OPERATOR_EMAIL }}
           ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD: ${{ secrets.ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD }}
-        run: "$RUNNER_TEMP/education-browser/bin/python" tests/browser/education_lms_hosted_browser.py
+        run: |
+          "$RUNNER_TEMP/education-browser/bin/python" tests/browser/education_lms_hosted_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
