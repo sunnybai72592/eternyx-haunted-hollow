@@ -4,8 +4,11 @@ import base64
 import importlib.util
 import json
 import pathlib
+import re
+import secrets
 import sys
 import time
+import uuid
 
 HERE=pathlib.Path(__file__).resolve().parent
 def load(name,file):
@@ -83,6 +86,119 @@ def mission(path,attest,exchange=transact,*,capture=None):
     return {**result,"invalidSyntheticHostRejected":True,"postRejectionHealthVerified":True,
             "liveHttpExchangesVerified":6}
 
+class FixedAccessDenied(Exception):
+    """Sanitized denial; never include credentials or guest response bytes."""
+
+
+def fixed_guest_gateway(path,attest,verifier,bound_session,deadline,*,exchange=transact):
+    """In-process fixed-target adapter, not a public proxy or Auth implementation.
+
+    The host controller owns the socket, attestation callback, session binding
+    and verifier. A caller can choose only one exact exercise route, never a
+    socket, host, port, HTTP headers, body, or raw request bytes.
+    """
+    v.require(str(uuid.UUID(bound_session))==bound_session and callable(attest)
+              and callable(verifier) and callable(exchange),"invalid trusted gateway setup")
+    v.require(time.monotonic()<deadline<=time.monotonic()+45,"invalid gateway deadline")
+    routes={(method,route):i for i,(method,route,_) in enumerate(e.ROUTES)}
+
+    def fresh(session,grant,jwt):
+        if time.monotonic()>=deadline:
+            raise FixedAccessDenied("Fixed guest access expired")
+        try:
+            authorized=verifier(session,grant,jwt)
+        except Exception:
+            raise FixedAccessDenied("Fixed guest access unavailable") from None
+        if authorized is not True or time.monotonic()>=deadline:
+            raise FixedAccessDenied("Fixed guest access denied")
+
+    def request(session,grant,jwt,method,route):
+        if (session!=bound_session or not isinstance(grant,str)
+            or not re.fullmatch(r"rx_[a-f0-9]{64}",grant)
+            or not isinstance(jwt,str) or not 64<=len(jwt)<=8192
+            or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",jwt)
+            or not isinstance(method,str) or not isinstance(route,str)
+            or (method,route) not in routes):
+            raise FixedAccessDenied("Fixed guest access denied")
+        fresh(session,grant,jwt)
+        attest()
+        if time.monotonic()>=deadline:
+            raise FixedAccessDenied("Fixed guest access expired")
+        # Only host-constructed request bytes reach the isolated guest.
+        # The credentials are used by the verifier, not the guest transport.
+        raw=exchange(path,e.request(method,route),deadline)
+        attest()
+        fresh(session,grant,jwt)
+        index=routes[(method,route)]
+        row=e.parse(raw)
+        v.require(row["status"]==e.ROUTES[index][2] and row["body"]==BODIES[index]
+                  and row["cache-control"]=="no-store"
+                  and row["x-content-type-options"]=="nosniff"
+                  and (row["status"]!=405 or row["allow"]=="GET"),
+                  "fixed guest response rejected")
+        if time.monotonic()>=deadline:
+            raise FixedAccessDenied("Fixed guest access expired")
+        return raw
+    return request
+
+
+def protected_guest_diagnostic(path,attest,*,exchange=transact):
+    """Use synthetic credentials only, on the same ephemeral fixed guest.
+
+    This proves the adapter/guest path, not real Supabase authentication,
+    independent host identity, or a live learner session.
+    """
+    session=str(uuid.uuid4())
+    other=str(uuid.uuid4())
+    grant="rx_"+secrets.token_hex(32)
+    jwt=".".join(secrets.token_hex(16) for _ in range(3))
+    other_jwt=".".join(secrets.token_hex(16) for _ in range(3))
+    live=True
+    revoke_on_exchange=False
+    exchanges=0
+    checks=0
+    def verify(session_id,token,identity):
+        nonlocal checks
+        checks+=1
+        return (live and session_id==session and token==grant and identity==jwt)
+    def audited_exchange(socket_path,payload,deadline):
+        nonlocal exchanges,live
+        exchanges+=1
+        v.require(payload in tuple(e.request(m,r) for m,r,_ in e.ROUTES),
+                  "unexpected protected request")
+        v.require(grant.encode() not in payload and jwt.encode() not in payload,
+                  "credential reached guest request")
+        raw=exchange(socket_path,payload,deadline)
+        if revoke_on_exchange:
+            live=False
+        return raw
+    gateway=fixed_guest_gateway(path,attest,verify,session,time.monotonic()+45,exchange=audited_exchange)
+    def deny(*args):
+        try:
+            gateway(*args)
+        except FixedAccessDenied:
+            return
+        raise RuntimeError("unauthorized fixed guest request succeeded")
+    deny(other,grant,jwt,"GET","/health")
+    deny(session,grant,other_jwt,"GET","/health")
+    deny(session,"rx_"+secrets.token_hex(32),jwt,"GET","/health")
+    deny(session,grant,jwt,"GET","/health?unexpected=1")
+    v.require(exchanges==0,"denied request reached guest")
+    for method,route,_ in e.ROUTES:
+        gateway(session,grant,jwt,method,route)
+    v.require(exchanges==5,"missing protected guest exchanges")
+    revoke_on_exchange=True
+    deny(session,grant,jwt,"GET","/api/profile")
+    v.require(exchanges==6,"response-stage revocation probe missing")
+    deny(session,grant,jwt,"GET","/health")
+    v.require(exchanges==6 and checks==15,"revoked request reached guest or checks missing")
+    return {"protectedFixedGuestExchanges":5,"syntheticCrossSessionDenied":True,
+            "syntheticForeignCredentialDenied":True,"nonAllowlistedRouteDenied":True,
+            "revocationResponseSuppressed":True,"postRevocationForwardDenied":True,
+            "guestCredentialsForwarded":False,"realLearnerAuthVerified":False,
+            "publicIngressVerified":False}
+
+
 def transcript_handoff(captured,bundle,result):
     v.require(len(captured)==1 and len(bundle)==1,"exactly one cleaned transcript required")
     v.require(isinstance(result,dict) and result.get("fixedAssertionsPassed")==6 and
@@ -105,7 +221,10 @@ def main(source,*,transcript_bridge=False):
     def run(work,report):
         bundle.append(v.j.boot.digest(work/"bundle.json"))
         def exercise_mission(path,attest):
-            return mission(path,attest,capture=captured.append if transcript_bridge else None)
+            result=mission(path,attest,capture=captured.append if transcript_bridge else None)
+            if transcript_bridge:
+                result.update(protected_guest_diagnostic(path,attest))
+            return result
         return v.exercise(work,report,mission=exercise_mission)
     result=v.main(source,exercise_runner=run,profile=PROFILE)
     v.require(isinstance(result,dict) and result.get("fixedAssertionsPassed")==6,
