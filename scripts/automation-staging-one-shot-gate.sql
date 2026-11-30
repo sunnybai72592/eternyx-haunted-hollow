@@ -105,7 +105,7 @@ BEGIN
  lease_expires_at=least(g.expires_at,at_time+interval '90 seconds'),attempt_count=1,
  last_status='processing',updated_at=at_time WHERE id=s.id RETURNING * INTO s;
  RETURN jsonb_build_object('ok',true,'schedule_id',s.id,'user_id',s.user_id,'workflow_id',s.workflow_id,
- 'revision',s.revision,'request_key',s.run_request_key,'ciphertext',s.input_ciphertext,'nonce',s.input_nonce,'lease_token',s.lease_token);
+ 'revision',s.revision,'workflow_revision',g.workflow_revision,'request_key',s.run_request_key,'ciphertext',s.input_ciphertext,'nonce',s.input_nonce,'lease_token',s.lease_token);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.automation_claim_staging_schedule_once() FROM PUBLIC,anon,authenticated;
