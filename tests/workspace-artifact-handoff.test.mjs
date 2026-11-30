@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {prepareWorkspaceArtifact,verifyArtifactProjects,workspaceArtifactNotePayload,verifyArtifactReceipt} from "../src/lib/workspaceArtifactHandoff.mjs";
+import {prepareWorkspaceArtifact,verifyArtifactProjects,workspaceArtifactNotePayload,verifyArtifactReceipt,identifyWorkspaceArtifact,workspaceArtifactCatalog} from "../src/lib/workspaceArtifactHandoff.mjs";
 const id=n=>String(n).repeat(8)+"-1111-4111-8111-"+String(n).repeat(12);
 const owner=id(1),project={id:id(2),owner_id:owner,name:"Private",status:"active"};
 test("three known artifact sources create bounded exact inert snapshots",()=>{
@@ -35,4 +35,37 @@ test("source interfaces use actual bounded output and explicit save confirmation
  const ui=read("src/components/workspace/WorkspaceArtifactSave.tsx");
  assert.ok(ui.includes("Confirm private save")&&ui.includes("supabase.auth.getUser()")&&ui.includes("verifyArtifactReceipt"));
  assert.ok(!ui.includes("localStorage")&&!ui.includes("sessionStorage"));
+});
+
+test("only exact known snapshot headers are recognized; routes are fixed and not provenance",()=>{
+ const note={kind:"note",note_text:prepareWorkspaceArtifact("ai","https://example.com").body};
+ assert.deepEqual(identifyWorkspaceArtifact(note),{source:"ai",label:"AI Arsenal",route:"/ai-arsenal/writing"});
+ for(const item of [{...note,kind:"link"},{...note,note_text:note.note_text.replace("/ai-arsenal/writing","//evil.example")},{...note,note_text:"prefix "+note.note_text},{...note,note_text:note.note_text.split("\n\n")[0]+"\n\n"}])
+  assert.equal(identifyWorkspaceArtifact(item),null);
+});
+test("catalog filters actual owned snapshots across active and archived projects without exposing note bodies",()=>{
+ const archived={...project,id:id(3),name:"Archive",status:"archived"};
+ const row=(n,source,p)=>({id:id(n),owner_id:owner,project_id:p.id,title:"Snapshot "+n,kind:"note",note_text:prepareWorkspaceArtifact(source,"Sensitive sample").body,created_at:"2026-11-30T00:00:0"+n+"Z"});
+ const items=[row(4,"ai",project),row(5,"education",archived),row(6,"developer",project)];
+ const all=workspaceArtifactCatalog([project,archived],items,owner);
+ assert.deepEqual(all.counts,{developer:1,ai:1,education:1});
+ assert.deepEqual(all.rows.map(r=>r.id),[id(6),id(5),id(4)]);
+ assert.equal(workspaceArtifactCatalog([project,archived],items,owner,{status:"archived",query:"archive"}).matching,1);
+ assert.equal(workspaceArtifactCatalog([project,archived],items,owner,{source:"ai"}).rows[0].id,id(4));
+ assert.ok(!JSON.stringify(all).includes("Sensitive sample"));
+ for(const bad of [[...items,items[0]],[{...items[0],owner_id:id(7)}],[{...items[0],project_id:id(7)}]])
+  assert.throws(()=>workspaceArtifactCatalog([project,archived],bad,owner));
+});
+test("catalog pagination is bounded, clamps stale pages and counts only actual snapshots",()=>{
+ const items=Array.from({length:22},(_,i)=>({id:"00000000-1111-4111-8111-"+String(i+1).padStart(12,"0"),owner_id:owner,project_id:project.id,title:"Note "+i,kind:"note",note_text:prepareWorkspaceArtifact("developer","Report").body,created_at:"2026-11-30T00:00:00Z"}));
+ const page=workspaceArtifactCatalog([project],items,owner,{page:99});
+ assert.equal(page.page,2);assert.equal(page.rows.length,2);assert.equal(page.total,22);
+ assert.throws(()=>workspaceArtifactCatalog([project],items,owner,{page:-1}));
+});
+test("library uses owner freshness, fixed source route, and exact saved item navigation",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const ui=read("src/components/workspace/WorkspaceArtifactLibrary.tsx"),workspace=read("src/pages/DigitalWorkspace.tsx");
+ assert.ok(ui.includes("account!==owner")&&ui.includes("to={row.route}")&&ui.includes("not verified provenance"));
+ assert.ok(!ui.includes("localStorage")&&!ui.includes("sessionStorage"));
+ assert.ok(workspace.includes("disabled={busy||loading||!artifactSnapshotFresh}")&&workspace.includes('document.getElementById("workspace-saved-item-"+artifactFocus.itemId)'));
 });
