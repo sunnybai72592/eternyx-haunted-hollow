@@ -323,7 +323,9 @@ export default function DeveloperProjectLab() {
   const exportStandalonePreview = () => {
     if (!window.confirm("Export a standalone HTML file containing your project JavaScript? Opening it outside ETERNYX may execute that code. Only open trusted code.")) return;
     try {
-      const html = previewDeveloperProject(project, selectedEntry,undefined,moduleMode?compileLocalPreviewModules(project,selectedModule):undefined);
+      const html = moduleMode
+        ? previewDeveloperProject(project, selectedEntry, undefined, compileLocalPreviewModules(project, selectedModule))
+        : previewDeveloperProject(project, selectedEntry);
       download("eternyx-standalone-preview.html", html, "text/html;charset=utf-8");
       alert("Exported an offline HTML preview. It is not a deployment, hosted URL, or security certification.");
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Preview export failed.", true); }
