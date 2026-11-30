@@ -5,6 +5,7 @@ import socket
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 spec=importlib.util.spec_from_file_location("live",pathlib.Path(__file__).resolve().parents[1]/"scripts/labs-runner-http-exercise.py")
 m=importlib.util.module_from_spec(spec)
