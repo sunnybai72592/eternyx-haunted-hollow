@@ -136,6 +136,10 @@ jobs:
         run: |
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-drafts.sql
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-drafts.sql
+      - name: Apply non-retryable HTTP conflict patch and replay draft security
+        run: |
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-http-conflict.sql
+          docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-http-conflict.sql
       - name: Apply LMS analytics and verify learner and cohort boundaries
         run: |
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-analytics.sql
