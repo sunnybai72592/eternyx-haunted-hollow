@@ -68,10 +68,20 @@ export async function authorizedAssessmentCore(req,authenticate){
 export function assessmentHandler(authenticate,env){
   return async req=>{
     if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+    // The platform gateway is defense in depth, not our identity boundary.
+    // Require an ordinary, verified user even while the feature is dormant.
+    const unauthorized=()=>reply({error:"Sign in to access your assessment"},401);
+    const bearer=req.headers.get("authorization")??"";
+    if(bearer.length>8192||!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/i.test(bearer))return unauthorized();
+    let verified;
+    try{verified=await authenticate(req);}catch{return unauthorized();}
+    const {user,supabase}=verified??{};
+    if(!user||user.is_anonymous!==false||!id(user.id)||typeof supabase?.rpc!=="function")return unauthorized();
     if(req.method!=="POST")return reply({error:"Method not allowed"},405);
     // Hard source lock. Environment flags alone cannot enable this release.
+    // Auth verification above must never issue an assessment RPC.
     if(!rangeActivationPermitted()||env("CTF_RANGE_ASSESSMENT_ENABLED")!=="true"||
       env("CTF_RANGE_INGRESS_REVIEWED")!=="true")return unavailable();
-    return authorizedAssessmentCore(req,authenticate);
+    return authorizedAssessmentCore(req,async()=>verified);
   };
 }

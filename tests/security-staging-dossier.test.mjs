@@ -172,7 +172,16 @@ test("CLI source review and dossier export never require database credentials or
   env:{...process.env,ETERNYX_STAGING_ONLY:""}});
  assert.equal(info.status,0);
  assert.match(info.stdout,/No network/);
- const dir=sandbox(syntheticFiles());
+ // CLI uses wall-clock time; move only synthetic observations together,
+ // preserving their order, interval and all fixed-clock unit fixtures.
+ const anchor=Date.now()-3600000;
+ const freshFiles=Object.fromEntries(Object.entries(syntheticFiles()).map(([name,raw])=>{
+  if(!raw.startsWith("{"))return [name,raw];
+  const value=JSON.parse(raw);
+  value.observedAt=new Date(anchor+Date.parse(value.observedAt)-Date.parse(first)).toISOString();
+  return [name,JSON.stringify(value)];
+ }));
+ const dir=sandbox(freshFiles);
  try{
   const r=spawnSync(process.execPath,[cli,"--assess",dir.path],{encoding:"utf8",env:{
    ...process.env,ETERNYX_STAGING_PROJECT_REF:stage,ETERNYX_PRODUCTION_PROJECT_REF:prod
@@ -187,6 +196,16 @@ test("CLI source review and dossier export never require database credentials or
   }});
   assert.equal(missing.status,1);
   assert.equal(missing.stdout,"");
+  const evidenceName=DOSSIER_INPUTS["live-two-account-data-api"];
+  writeFileSync(join(dir.path,evidenceName),JSON.stringify({
+   ...JSON.parse(freshFiles[evidenceName]),observedAt:new Date(Date.now()-8*86400000).toISOString()
+  }));
+  const stale=spawnSync(process.execPath,[cli,"--assess",dir.path],{encoding:"utf8",env:{
+   ...process.env,ETERNYX_STAGING_PROJECT_REF:stage,ETERNYX_PRODUCTION_PROJECT_REF:prod
+  }});
+  assert.equal(stale.status,1);
+  assert.equal(stale.stdout,"");
+  assert.match(stale.stderr,/stale/);
  }finally{dir.cleanup();}
 });
 test("Wave 12 --run-json receipt is only issued after successful staging-only transactional execution",async()=>{

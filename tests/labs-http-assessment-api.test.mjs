@@ -13,12 +13,42 @@ const grade={ok:true,sessionId:S,correct:5,total:6,submittedAt:"2026-11-28T16:00
 const req=(body,headers={"content-type":"application/json"})=>new Request("https://example.invalid/assessment",{method:"POST",headers,body:JSON.stringify(body)});
 const authenticate=(rpc,user={id:A,is_anonymous:false})=>async()=>({user,supabase:{rpc}});
 
-test("source lock refuses activation even with both flags and never authenticates",async()=>{
- let calls=0;const handle=assessmentHandler(async()=>{calls++;throw Error("unexpected auth");},()=> "true");
- const result=await handle(req(submission));
- assert.equal(result.status,503);assert.equal(calls,0);assert.equal(result.headers.get("cache-control"),"no-store");
- assert.equal((await handle(new Request("https://example.invalid",{method:"GET"}))).status,405);
+const bearer="Bearer "+"a".repeat(24)+"."+"b".repeat(60)+"."+"c".repeat(44);
+const authedReq=(body=submission,method="POST")=>new Request("https://example.invalid/assessment",{
+ method,headers:{"content-type":"application/json",authorization:bearer},
+ ...(method==="POST"?{body:JSON.stringify(body)}:{})});
+test("source lock refuses activation even with both flags after verified identity, zero RPCs",async()=>{
+ let authCalls=0,rpcCalls=0;
+ const handle=assessmentHandler(async()=>{authCalls++;return {user:{id:A,is_anonymous:false},supabase:{rpc:()=>{rpcCalls++;throw Error("unexpected RPC");}}};},()=> "true");
+ const result=await handle(authedReq());
+ assert.equal(result.status,503);assert.equal(authCalls,1);assert.equal(rpcCalls,0);
+ assert.deepEqual(await result.json(),{error:"Assessment unavailable"});
+ assert.equal(result.headers.get("cache-control"),"no-store");
+ assert.equal((await handle(authedReq(submission,"GET"))).status,405);
  assert.equal((await handle(new Request("https://example.invalid",{method:"OPTIONS"}))).status,204);
+ assert.equal(authCalls,2);assert.equal(rpcCalls,0);
+});
+test("missing or malformed credentials rejected before dormant response and before Auth lookup",async()=>{
+ let calls=0;const handle=assessmentHandler(async()=>{calls++;throw Error("unexpected Auth");},()=> "true");
+ for(const authorization of ["","Basic abc","Bearer abc","Bearer a.b.","Bearer "+"a".repeat(8192)]){
+  const result=await handle(req(submission,{"content-type":"application/json",authorization}));
+  assert.equal(result.status,401);assert.equal(result.headers.get("cache-control"),"no-store");
+ }
+ assert.equal((await handle(new Request("https://example.invalid"))).status,401);
+ assert.equal(calls,0);
+});
+test("JWT-shaped invalid, anonymous or unverifiable identity denied even while dormant",async()=>{
+ let rpcCalls=0;const rpc=()=>{rpcCalls++;throw Error("unexpected RPC");};
+ for(const value of [null,{user:null,supabase:null},{user:{id:A,is_anonymous:true},supabase:{rpc}},
+  {user:{id:A},supabase:{rpc}},{user:{id:"invalid",is_anonymous:false},supabase:{rpc}},
+  {user:{id:A,is_anonymous:false},supabase:null}]){
+  const handle=assessmentHandler(async()=>value,()=> "true");
+  const result=await handle(authedReq());
+  assert.equal(result.status,401);
+  assert.deepEqual(await result.json(),{error:"Sign in to access your assessment"});
+ }
+ const result=await assessmentHandler(async()=>{throw Error("private failure");},()=> "true")(authedReq());
+ assert.equal(result.status,401);assert.equal(rpcCalls,0);
 });
 test("strict request allowlist, owner/score injection rejected",()=>{
  assert.ok(parseAssessmentRequest(submission));
