@@ -14,6 +14,8 @@ import { INVESTIGATION_MARKER, INVESTIGATION_MAX_BYTES, INVESTIGATION_EVENTS,
   INVESTIGATION_PRIORITIES, INVESTIGATION_STATUSES, createInvestigation,
   parseInvestigation, investigationReport, investigationTriage } from "@/lib/securityInvestigationUtils.mjs";
 
+import { importIncidentDraft, INCIDENT_HANDOFF_MAX_BYTES } from "@/lib/securityIncidentHandoff.mjs";
+
 type Engagement = Database["public"]["Tables"]["pentest_engagements"]["Row"];
 type Evidence = Database["public"]["Tables"]["pentest_evidence"]["Row"];
 type Audit = Database["public"]["Tables"]["pentest_audit_events"]["Row"];
@@ -66,6 +68,28 @@ export default function SecurityInvestigationWorkspace() {
   const snapshots = records.filter((item) => item.description === INVESTIGATION_MARKER && item.mime_type === "application/json");
   const attachments = records.filter((item) => item.description !== INVESTIGATION_MARKER);
   const triage = useMemo(() => investigationTriage(caseData), [caseData]);
+  const importContext = useRef({ userId, selected, target, caseData, allowed, working, dirty });
+  importContext.current = { userId, selected, target, caseData, allowed, working, dirty };
+  const importDraft = async (file: File) => {
+    const start = importContext.current;
+    const generation = loadToken.current;
+    if (!start.allowed || !start.selected || !start.userId || start.working) return;
+    try {
+      if (file.size < 1 || file.size > INCIDENT_HANDOFF_MAX_BYTES) throw new Error("Incident draft exceeds the supported size.");
+      const raw = await file.text();
+      const current = importContext.current;
+      if (generation !== loadToken.current || useAuthStore.getState().user?.id !== start.userId ||
+          current.userId !== start.userId || current.selected !== start.selected || current.target !== start.target ||
+          current.caseData !== start.caseData || !current.allowed || current.working) return;
+      const imported = importIncidentDraft(raw, start.selected, start.userId, start.target);
+      if (current.dirty && !window.confirm("Replace unsaved investigation edits with this reviewed draft?")) return;
+      setCaseData(imported); setDirty(true); setError("");
+      setNotice("Incident draft imported for review. No private version has been saved. All actions remain open until reviewed.");
+    } catch (failure) {
+      if (generation === loadToken.current && useAuthStore.getState().user?.id === start.userId)
+        setError(failure instanceof Error ? failure.message : "Incident draft import failed.");
+    }
+  };
 
   const editCase = (change: Partial<ReturnType<typeof defaults>>) => {
     setCaseData((current) => ({ ...current, ...change }));
@@ -258,6 +282,7 @@ export default function SecurityInvestigationWorkspace() {
         {selected && <p className="text-xs text-muted-foreground">{selected.scope_targets.length} declared targets · {selected.excluded_targets.length} exclusions. {engagementMaySaveCase(selected) ? "Owned scope available" : "Attested active scope required before saving"}</p>}
       </CardContent></Card>
 
+    {selected && <Card className="border-border bg-card"><CardHeader><CardTitle>Import incident response draft</CardTitle><CardDescription>Choose your owned engagement and an authorized target below before importing a local incident draft. Nothing is saved automatically; review imported observations and open actions, then save a private version.</CardDescription></CardHeader><CardContent className="space-y-2"><Label htmlFor="incident-draft-file">Incident draft JSON</Label><Input id="incident-draft-file" type="file" accept=".json,application/json" disabled={!allowed || working} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void importDraft(file); }} /><Link to="/cybersecurity/incident-playbooks" className="text-sm text-primary underline">Open incident response playbooks</Link></CardContent></Card>}
     {selected && <Card className="border-border bg-card"><CardHeader><CardTitle>2. Investigation identity and scope</CardTitle><CardDescription>New versions can only be saved under a currently permitted and non-excluded declared target.</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-2 sm:col-span-2"><Label htmlFor="investigation-target">Authorized target</Label><select id="investigation-target" className={selectClass} value={target} disabled={working} onChange={(event) => { if (dirty && !window.confirm("Discard current unsaved investigation to change target?")) return; reset(); setTarget(event.target.value); }}><option value="">Choose scoped target</option>{targets.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
       <div className="space-y-2 sm:col-span-2"><Label htmlFor="investigation-title">Investigation title</Label><Input id="investigation-title" className={inputClass} maxLength={180} value={caseData.title} onChange={(e) => editCase({ title: e.target.value })}/></div>
