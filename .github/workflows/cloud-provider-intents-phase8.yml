@@ -1,8 +1,13 @@
-name: Cloud Phase 8 provider registry acceptance
+name: Cloud Phase 8 and 9 provider registry and resource planning acceptance
 on:
   pull_request:
     paths:
       - 'src/components/cloud/CloudProviderRegistry.tsx'
+      - 'src/components/cloud/CloudResourcePlanning.tsx'
+      - 'src/lib/cloudResourcePlans.mjs'
+      - 'supabase/staging/cloud-phase9-resource-plans.sql'
+      - 'tests/cloud-resource-plans.test.mjs'
+      - 'tests/sql/cloud-resource-plans-acceptance.sql'
       - 'src/lib/cloudProviderIntents.mjs'
       - 'src/pages/CloudIntegrations.tsx'
       - 'supabase/staging/cloud-phase8-provider-intents.sql'
@@ -21,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/cloud-provider-intents.test.mjs
+      - run: node --test tests/cloud-provider-intents.test.mjs tests/cloud-resource-plans.test.mjs
       - name: Start disposable network-isolated PostgreSQL
         run: |
           docker run --detach --rm --network none --name cloud-registry-ci -e POSTGRES_PASSWORD=isolated_ci_only postgres:17-alpine
@@ -41,6 +46,10 @@ jobs:
           SQL
           docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase8-provider-intents.sql
           docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-provider-intents-acceptance.sql
+      - name: Apply Phase 9 candidate and verify actual planning quota and RLS
+        run: |
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < supabase/staging/cloud-phase9-resource-plans.sql
+          docker exec -i cloud-registry-ci psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cloud-resource-plans-acceptance.sql
       - name: Remove disposable test database
         if: always()
         run: docker rm -f cloud-registry-ci || true
