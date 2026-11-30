@@ -28,3 +28,19 @@ test('recovery uses isolated actual dump/restore and compares data and ACL catal
  assert.equal(f.match(/ AS row_digest FROM /g)?.length,14);
  assert.match(f,/DISPOSABLE SYNTHETIC DATABASE ONLY/);
 });
+
+test('recovery block contains exactly one intact rollback assertion and no duplicated workflow suffix',async()=>{
+ const w=await read('.github/workflows/services-pg17-disposable-replay.yml');
+ assert.equal(w.split('echo "PASS: Phase44 exact seedless candidate').length,2);
+ assert.equal(w.split('# No Supabase secrets').length,2);
+ assert.ok(w.includes("test \"$(grep -c '^ROLLBACK;$' docs/sql/eternyx/services-phase54-disposable-delivery-review.sql)\" -eq 1"));
+ assert.ok(w.includes("sed 's/^ROLLBACK;$/COMMIT;/' docs/sql/eternyx/services-phase54-disposable-delivery-review.sql"));
+ const block=w.split('      - name: Replay Services chain against disposable network-isolated PostgreSQL')[1];
+ assert.ok(block);
+ const lines=block.split('\n');
+ const start=lines.findIndex(l=>l.trim()==='run: |')+1;
+ assert.ok(start>0);
+ for(const l of lines.slice(start,lines.findIndex((l,i)=>i>start&&l.startsWith('      # No Supabase secrets')))){
+  assert.ok(!l.trim()||l.startsWith('          '),'broken YAML shell indentation');
+ }
+});
