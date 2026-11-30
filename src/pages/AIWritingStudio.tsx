@@ -1,3 +1,5 @@
+import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
+import { useAuthStore } from "@/store/authStore";
 import { useState } from "react";
 import { useAIStudioChat } from "@/hooks/useAIStudioChat";
 import { Link } from "react-router-dom";
@@ -27,7 +29,7 @@ const tasks: { id: AIWritingOperation; label: string; detail: string }[] = [
   { id: "translate", label: "Translate", detail: "Prepare a translation request" },
 ];
 
-const AIWritingStudio = () => {
+const AIWritingStudioContent = () => {
   const [operation, setOperation] = useState<AIWritingOperation>("draft");
   const [input, setInput] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -277,6 +279,7 @@ const AIWritingStudio = () => {
                   <Badge variant="outline">Real AI response · verify before use</Badge>
                   <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800 p-3 text-sm text-slate-200">{ai.result}</pre>
                   <Button type="button" variant="outline" onClick={copyAIResult}><ClipboardCopy className="mr-2 h-4 w-4" />Copy AI response</Button>
+                  <WorkspaceArtifactSave source="ai" buildArtifact={()=>ai.result ?? ""} />
                 </div>
               )}
             </section>
@@ -287,4 +290,9 @@ const AIWritingStudio = () => {
   );
 };
 
+function AIWritingStudio(){
+  // Never retain a prior account's generated response across an auth identity change.
+  const owner=useAuthStore(state=>state.user?.id ?? null);
+  return <AIWritingStudioContent key={owner ?? "anonymous"} />;
+}
 export default AIWritingStudio;

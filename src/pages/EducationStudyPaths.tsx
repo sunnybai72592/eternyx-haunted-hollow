@@ -1,3 +1,4 @@
+import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {ChangeEvent} from "react";
 import {Link} from "react-router-dom";
@@ -528,6 +529,8 @@ export default function EducationStudyPaths(){
             </select>
             <Button variant="outline" onClick={exportFocusChecklist} disabled={!focusPlan?.items.length}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Export private checklist (.txt)</Button>
+            {path && Boolean(focusPlan?.items.length) && <WorkspaceArtifactSave source="education"
+              buildArtifact={()=>buildStudyFocusChecklist(path,records,revision,asOfUtc,focusBudget)} />}
           </div>
           {focusPlan&&<>
             <p className="text-sm text-muted-foreground">{focusPlan.items.length} suggested tasks · {focusPlan.estimated_minutes} estimated minutes · {focusPlan.remaining_minutes} unallocated minutes. {focusPlan.excluded_count} other tasks not selected for this budget.</p>
