@@ -106,13 +106,13 @@ export async function validateProjectJavascript(project) {
   const findings = [];
   let filesChecked = 0;
   for (const file of valid.files) {
-    if (!/\.(?:js|ts)$/i.test(file.name)) continue;
+    if (!/\.(?:js|ts|jsx|tsx)$/i.test(file.name)) continue;
     filesChecked++;
-    const source = ts.createSourceFile(file.name, file.content, ts.ScriptTarget.ES2022, true, /\.ts$/i.test(file.name) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
+    const source = ts.createSourceFile(file.name, file.content, ts.ScriptTarget.ES2022, true, /\.tsx$/i.test(file.name) ? ts.ScriptKind.TSX : /\.jsx$/i.test(file.name) ? ts.ScriptKind.JSX : /\.ts$/i.test(file.name) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
     for (const diagnostic of source.parseDiagnostics) {
       const { line, character } = source.getLineAndCharacterOfPosition(diagnostic.start || 0);
       findings.push({ file: file.name, line: line + 1, column: character + 1, code: diagnostic.code,
-        message: /\.ts$/i.test(file.name) ? "TypeScript parser reported a syntax error at this location." : "JavaScript parser reported a syntax error at this location." });
+        message: /\.tsx?$/i.test(file.name) ? "TypeScript parser reported a syntax error at this location." : "JavaScript parser reported a syntax error at this location." });
       if (findings.length >= MAX_JS_ISSUES) return { filesChecked, issues: findings, truncated: true };
     }
   }

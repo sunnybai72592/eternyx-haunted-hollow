@@ -655,6 +655,24 @@ def module_runtime_console(context):
         fixture.get_by_role("button",name="Stop preview").click()
         expect(frame).to_have_count(0)
         expect(messages.get_by_text("No runtime messages.")).to_be_visible()
+        react_project={"schema":"eternyx-developer-project-v1","name":"React runtime fixture","files":[
+            {"name":"index.html","content":"<main id='root'></main>"},
+            {"name":"app.tsx","content":'import React, {useState} from "react"; import {createRoot} from "react-dom/client"; function App(){const [count,setCount]=useState<number>(41);return <button type="button" id="counter" onClick={()=>setCount(count+1)}>{count}</button>;} createRoot(document.getElementById("root")!).render(<App/>);'}
+        ]}
+        fixture.locator("#project-import").fill(json.dumps(react_project))
+        fixture.get_by_role("button",name="Import project",exact=True).click()
+        expect(fixture.locator("#project-name")).to_have_value("React runtime fixture")
+        fixture.get_by_label("Local JavaScript module mode",exact=True).check()
+        fixture.locator("#project-module-entry").select_option("app.tsx")
+        expect(frame).to_have_count(0)
+        fixture.get_by_role("button",name="Run preview").click()
+        expect(preview.locator("#counter")).to_have_text("41",timeout=15000)
+        preview.locator("#counter").click()
+        expect(preview.locator("#counter")).to_have_text("42")
+        assert frame.get_attribute("sandbox")=="allow-scripts"
+        assert "connect-src 'none'" in frame.get_attribute("srcdoc")
+        fixture.get_by_role("button",name="Stop preview").click()
+        expect(frame).to_have_count(0)
         assert store(fixture,PROJECT_KEY)==saved_before
     finally:
         fixture.close()

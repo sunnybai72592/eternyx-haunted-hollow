@@ -25,7 +25,7 @@ function fileGraph(project) {
 }
 
 function cyclicComponents(files, edges, kind) {
-  const vertices = ordered(files.filter(name => kind === "js" ? /\.(?:js|ts)$/i.test(name) : /\.css$/i.test(name)));
+  const vertices = ordered(files.filter(name => kind === "js" ? /\.(?:js|ts|jsx|tsx)$/i.test(name) : /\.css$/i.test(name)));
   const adjacency = new Map(vertices.map(name => [name, new Set()]));
   const validKind = kind === "js" ? "js-local-imports-resolve" : "css-local-files-resolve";
   for (const edge of edges) {

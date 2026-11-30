@@ -7,13 +7,13 @@ export const MAX_PROJECT_FILES = 12;
 export const MAX_FILE_CHARS = 20000;
 export const MAX_PROJECT_CHARS = 90000;
 export const MAX_SAVED_PROJECTS = 5;
-const ALLOWED_EXTENSIONS = new Set(["html", "css", "js", "ts", "json", "md", "txt"]);
+const ALLOWED_EXTENSIONS = new Set(["html", "css", "js", "ts", "jsx", "tsx", "json", "md", "txt"]);
 
 export function checkProjectFileName(name) {
   if (typeof name !== "string" || name.length > 64 ||
-    !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(html|css|js|ts|json|md|txt)$/i.test(name) ||
+    !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(html|css|js|ts|jsx|tsx|json|md|txt)$/i.test(name) ||
     name.includes("..") || name.includes("/") || name.includes("\\")) {
-    throw new Error("File names must be simple names ending in .html, .css, .js, .ts, .json, .md or .txt (max 64 characters).");
+    throw new Error("File names must be simple names ending in .html, .css, .js, .ts, .jsx, .tsx, .json, .md or .txt (max 64 characters).");
   }
   const extension = name.split(".").at(-1).toLowerCase();
   if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Unsupported file type.");
