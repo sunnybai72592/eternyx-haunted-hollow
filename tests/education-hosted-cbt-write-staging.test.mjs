@@ -58,7 +58,7 @@ test("2. Neither the write-approval token nor acknowledgement alone can activate
   assert.throws(()=>validateEducationHostedCbtConfig(y),/acknowledgement/);
   y.ETERNYX_EDU_IRREVERSIBLE_ACK=EDUCATION_CBT_IRREVERSIBLE_ACK;
   assert.equal(validateEducationHostedCbtConfig(y).mode,"write");
-  assert.equal(validateEducationHostedCbtConfig(y).expectedCases.length,51);
+  assert.equal(validateEducationHostedCbtConfig(y).expectedCases.length,54);
 });
 test("3. Arbitrary mode, missing mode or wrong approval constants fail closed",()=>{
   for(const mode of [undefined,"Write","write-now","production","","read-only",null]){
@@ -110,9 +110,9 @@ test("7. All four reviewed exam/question/option fixture IDs are valid and distin
 });
 test("8. Both acceptance modes have exact fixed, nonduplicate case names",()=>{
   assert.equal(CBT_PREFLIGHT_CASES.length,16);
-  assert.equal(CBT_WRITE_CASES.length,34);
+  assert.equal(CBT_WRITE_CASES.length,37);
   assert.equal(CBT_STAGING_CASES.preflight.length,17);
-  assert.equal(CBT_STAGING_CASES.write.length,51);
+  assert.equal(CBT_STAGING_CASES.write.length,54);
   for(const x of Object.values(CBT_STAGING_CASES))assert.equal(new Set(x).size,x.length);
   assert.ok(CBT_STAGING_CASES.write.includes("student-b-cannot-save-a-answer"));
   assert.ok(CBT_STAGING_CASES.write.includes("student-a-has-pending-unverified-result"));
@@ -309,3 +309,23 @@ test("23. An invisible non-owner write needs an exact empty RETURNING and follow
  assert.match(s,/Date\.parse\(r\.start_time\)===Date\.parse\(originalStartTime\)/);
  assert.match(s,/x\.id===originalMcqAnswerId/);assert.match(s,/x\.id===essayAnswerId/);
  });
+
+test("safe option visibility follows the active attempt RLS lifecycle",()=>{
+ const s=readFileSync(new URL("../scripts/staging/verifyEducationHostedCbtWrite.mjs",import.meta.url),"utf8");
+ const names=["fresh-option-hidden-before-attempt","student-a-starts-one-staging-attempt","student-a-can-read-safe-option","active-option-isolation-and-key-confidentiality","student-a-saves-mcq-choice","student-a-submits-staging-exam","submitted-attempt-option-access-closed"];
+ let prev=-1;
+ for(const name of names){
+  const pos=s.indexOf('await gate("'+name+'"');
+  assert.ok(pos>prev,name);prev=pos;
+ }
+ assert.ok(CBT_PREFLIGHT_CASES.includes(names[0]));
+ assert.ok(!CBT_PREFLIGHT_CASES.includes(names[2]));
+ assert.ok(CBT_WRITE_CASES.includes(names[2]));
+ const active=s.slice(s.indexOf('await gate("active-option-isolation-and-key-confidentiality"'),s.indexOf('await gate("student-a-saves-mcq-choice"'));
+ assert.match(active,/\[studentB,guest\]/);
+ assert.match(active,/\[studentA,studentB,guest\]/);
+ assert.match(active,/select\("id,is_correct"\)/);
+ const closed=s.slice(s.indexOf('await gate("submitted-attempt-option-access-closed"'),s.indexOf('await gate("student-a-repeat-submit-is-idempotent"'));
+ assert.match(closed,/\[studentA,studentB,guest\]/);
+ assert.match(closed,/invisible\(/);
+});
