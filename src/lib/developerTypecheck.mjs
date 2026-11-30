@@ -33,12 +33,12 @@ export async function loadTypecheckLibraries(read){
  }
  return libs;
 }
-export function checkProjectTypes(project,libraries,reactLibraries=undefined){
+export function createLocalCompilerEnvironment(project,libraries,reactLibraries=undefined){
  const valid=normalizeDeveloperProject(project);
  const files=new Map(valid.files.filter(f=>/\.(?:ts|tsx|js|jsx|json)$/i.test(f.name)).map(f=>["/project/"+f.name,f.content]));
  const roots=[...files.keys()].filter(name=>/\.(?:ts|tsx|js|jsx)$/i.test(name));
  const typed=roots.filter(name=>/\.tsx?$/i.test(name));
- if(!typed.length)return {filesChecked:0,issues:[],truncated:false};
+
  const all=new Map(files);
  const useReact=reactLibraries!==undefined;
  if(useReact){
@@ -67,6 +67,11 @@ export function checkProjectTypes(project,libraries,reactLibraries=undefined){
    return {resolvedFileName:name,extension:/\.d\.ts$/i.test(name)?ts.Extension.Dts:/\.tsx$/i.test(name)?ts.Extension.Tsx:/\.jsx$/i.test(name)?ts.Extension.Jsx:/\.ts$/i.test(name)?ts.Extension.Ts:/\.json$/i.test(name)?ts.Extension.Json:ts.Extension.Js,isExternalLibraryImport:false};
   })
  };
+ return {files,all,roots,typed,options,host};
+}
+export function checkProjectTypes(project,libraries,reactLibraries=undefined){
+ const {files,roots,typed,options,host}=createLocalCompilerEnvironment(project,libraries,reactLibraries);
+ if(!typed.length)return {filesChecked:0,issues:[],truncated:false};
  const program=ts.createProgram(roots,options,host);
  const global=[...program.getOptionsDiagnostics(),...program.getGlobalDiagnostics()];
  if(global.some(d=>d.category===ts.DiagnosticCategory.Error))throw new Error("Compiler environment incomplete; no type-check result.");
