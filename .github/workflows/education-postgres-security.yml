@@ -140,6 +140,11 @@ jobs:
         run: |
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-lms-analytics.sql
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-analytics.sql
+      - name: Apply exact billing foundations and verify LMS entitlement boundaries in disposable DB
+        run: |
+          for file in supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql; do
+            docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
+          done
       - name: Destroy temporary database
         if: always()
         run: docker rm --force eternyx-education-db-ci || true
