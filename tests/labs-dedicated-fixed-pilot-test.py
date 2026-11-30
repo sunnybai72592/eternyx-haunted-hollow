@@ -1,3 +1,5 @@
+import contextlib
+import io
 import importlib.util
 import pathlib
 import tempfile
@@ -61,6 +63,44 @@ class PilotTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 p.run([])
             lock.assert_not_called()
+
+    def test_http_mode_uses_private_copy_pin_and_distinct_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source=pathlib.Path(directory)
+            pin="a"*64
+            def isolated_main(src,exercise_runner,bundle_validator,profile):
+                self.assertEqual(src,source)
+                self.assertEqual(profile,p.x.PROFILE)
+                bundle_validator(source,{"kernelSha256":p.h.KERNEL_PIN,"rootfsSha256":"b"*64,"mode":"built-in-only"})
+                return exercise_runner(source,{})
+            def isolated_exercise(work,report,mission):
+                return mission("fixture",lambda:None)
+            def capture_mission(path,attest,capture):
+                capture((b"fixture",)*5)
+                return {"fixedAssertionsPassed":6}
+            with patch.object(p,"authorize",return_value=("--http-exercise",source,pin)), \
+                 patch.object(p.h,"inspect",return_value={"readOnlyCapabilityChecksPassed":True}), \
+                 patch.object(p,"acquire_lock",return_value=123),patch.object(p.os,"close"), \
+                 patch.object(p,"verify_no_previous_diagnostic"),patch.object(p.v.j.boot,"digest",return_value=pin), \
+                 patch.object(p.v,"main",side_effect=isolated_main),patch.object(p.v,"exercise",side_effect=isolated_exercise), \
+                 patch.object(p.x,"mission",side_effect=capture_mission), \
+                 patch.object(p.x,"transcript_handoff",return_value="ETERNYX_FIXED_TRANSCRIPT test") as handoff:
+                out=io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    p.run([])
+                handoff.assert_called_once_with([(b"fixture",)*5],[pin],{"fixedAssertionsPassed":6})
+                self.assertTrue(out.getvalue().rstrip().endswith("ETERNYX_FIXED_TRANSCRIPT test"))
+
+    def test_http_mode_never_emits_handoff_after_runner_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(p,"authorize",return_value=("--http-exercise",pathlib.Path(directory),"a"*64)), \
+                 patch.object(p.h,"inspect",return_value={"readOnlyCapabilityChecksPassed":True}), \
+                 patch.object(p,"acquire_lock",return_value=123),patch.object(p.os,"close"), \
+                 patch.object(p,"verify_no_previous_diagnostic"),patch.object(p.v,"main",side_effect=RuntimeError("cleanup failed")), \
+                 patch.object(p.x,"transcript_handoff") as handoff:
+                with self.assertRaisesRegex(RuntimeError,"cleanup failed"):
+                    p.run([])
+                handoff.assert_not_called()
 
 if __name__=="__main__":
     unittest.main()

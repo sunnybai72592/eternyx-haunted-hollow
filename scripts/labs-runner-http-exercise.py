@@ -83,6 +83,22 @@ def mission(path,attest,exchange=transact,*,capture=None):
     return {**result,"invalidSyntheticHostRejected":True,"postRejectionHealthVerified":True,
             "liveHttpExchangesVerified":6}
 
+def transcript_handoff(captured,bundle,result):
+    v.require(len(captured)==1 and len(bundle)==1,"exactly one cleaned transcript required")
+    v.require(isinstance(result,dict) and result.get("fixedAssertionsPassed")==6 and
+              result.get("invalidSyntheticHostRejected") is True and
+              result.get("postRejectionHealthVerified") is True,
+              "exercise result incomplete")
+    # The caller must have returned from the isolated runner and its cleanup.
+    checked=verify_transcript(captured[0])
+    v.require(checked["responseSha256"]==result["responseSha256"],"captured digest differs")
+    return "ETERNYX_FIXED_TRANSCRIPT "+json.dumps({
+        "schema":"eternyx-fixed-transcript-handoff-v1","bundleSha":bundle[0],
+        "responses":[base64.b64encode(x).decode("ascii") for x in captured[0]],
+        "responseSha256":checked["responseSha256"],
+        "ownedResourcesCleaned":True,"diagnosticOnly":True
+    },separators=(",",":"))
+
 def main(source,*,transcript_bridge=False):
     captured=[]
     bundle=[]
@@ -100,15 +116,7 @@ def main(source,*,transcript_bridge=False):
         "dedicatedHardwareAcceptanceVerified":False,"providerActivationAllowed":False,
         "productionReleaseReady":False},sort_keys=True),flush=True)
     if transcript_bridge:
-        v.require(len(captured)==1 and len(bundle)==1,"exactly one cleaned transcript required")
-        # Last line is consumed by the offline verifier via a local pipe;
-        # the raw bytes are fixed synthetic data, never learner credentials.
-        print("ETERNYX_FIXED_TRANSCRIPT "+json.dumps({
-            "schema":"eternyx-fixed-transcript-handoff-v1","bundleSha":bundle[0],
-            "responses":[base64.b64encode(x).decode("ascii") for x in captured[0]],
-            "responseSha256":result["responseSha256"],
-            "ownedResourcesCleaned":True,"diagnosticOnly":True
-        },separators=(",",":")),flush=True)
+        print(transcript_handoff(captured,bundle,result),flush=True)
 
 if __name__=="__main__":
     if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and sys.argv[2]!="--transcript-bridge"):

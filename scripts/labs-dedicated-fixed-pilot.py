@@ -19,10 +19,12 @@ def load(name,file):
 
 h=load("host","labs-dedicated-host-readiness.py")
 w=load("watchdog","labs-runner-crash-watchdog.py")
+x=load("http_exercise","labs-runner-http-exercise.py")
 v=w.v
 require=h.require
 APPROVALS={"--session":"I_APPROVE_DEDICATED_FIXED_LAB_SESSION",
-           "--expiry":"I_APPROVE_DEDICATED_FIXED_900_SECOND_CRASH_DRILL"}
+           "--expiry":"I_APPROVE_DEDICATED_FIXED_900_SECOND_CRASH_DRILL",
+           "--http-exercise":"I_APPROVE_DEDICATED_FIXED_HTTP_EXERCISE"}
 LOCK=pathlib.Path("/var/lib/eternyx-fixed-pilot.lock")
 HEX=re.compile(r"[a-f0-9]{64}")
 
@@ -80,24 +82,40 @@ def run(args):
     fd=acquire_lock()
     try:
         verify_no_previous_diagnostic()
+        captured=[]
+        checked_pins=[]
         def validate(work,report):
             validate_reviewed_bundle(work,report,pin)
+            checked_pins.append(v.j.boot.digest(work/"bundle.json"))
         def exercise(work,report):
             if mode=="--expiry":
-                w.exercise(work,report,seconds=900)
-            else:
-                v.exercise(work,report)
-        v.main(source.resolve(strict=True),exercise_runner=exercise,bundle_validator=validate)
+                return w.exercise(work,report,seconds=900)
+            if mode=="--http-exercise":
+                def live_mission(path,attest):
+                    return x.mission(path,attest,capture=captured.append)
+                return v.exercise(work,report,mission=live_mission)
+            return v.exercise(work,report)
+        profile=x.PROFILE if mode=="--http-exercise" else "diagnostic"
+        result=v.main(source.resolve(strict=True),exercise_runner=exercise,
+                      bundle_validator=validate,profile=profile)
+        handoff=None
+        if mode=="--http-exercise":
+            require(checked_pins==[pin],"reviewed private-copy pin not verified")
+            handoff=x.transcript_handoff(captured,checked_pins,result)
         print(json.dumps({"schema":"eternyx-dedicated-fixed-pilot-v1",
             "mode":mode,"localDedicatedDiagnosticCompleted":True,
             "reviewedBundleSha256":pin,"fixedGuestServiceVerified":True,
             "full900SecondDiagnosticExpiryVerified":mode=="--expiry",
+            "fixedHttpTranscriptHandoffPrepared":handoff is not None,
             "singlePilotLockHeld":True,"ownedResourcesCleaned":True,
             "independentPhysicalHostIdentityVerified":False,
             "independentImageProvenanceVerified":False,
             "providerRuntimeAcceptanceVerified":False,
             "learnerSessionAcceptanceVerified":False,
             "productionReleaseReady":False,"providerActivationAllowed":False}),flush=True)
+        if handoff is not None:
+            # Last line only, after v.main returned from its cleanup.
+            print(handoff,flush=True)
     finally:
         os.close(fd)
 

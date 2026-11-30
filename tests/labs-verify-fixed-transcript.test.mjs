@@ -25,3 +25,13 @@ test("reject altered response even with recomputed digest and reject raw digest 
  assert.throws(()=>inspectTranscript(handoff(v)));
  assert.throws(()=>inspectTranscript(handoff({...fixture(),responseSha256:Array(5).fill("f".repeat(64))})));
 });
+
+test("dedicated operator pin must match exact manifest digest; never upgrades host trust",()=>{
+ const x=handoff(fixture());
+ assert.equal(inspectTranscript(x).externalBundlePinMatched,false);
+ const result=inspectTranscript(x,"a".repeat(64));
+ assert.equal(result.externalBundlePinMatched,true);
+ assert.equal(result.independentHostIdentityVerified,false);
+ assert.equal(result.learnerBindingVerified,false);
+ for(const pin of ["b".repeat(64),"bad",{},false])assert.throws(()=>inspectTranscript(x,pin));
+});
