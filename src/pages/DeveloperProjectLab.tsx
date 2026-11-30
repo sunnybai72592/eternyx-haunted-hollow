@@ -1,3 +1,4 @@
+import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, FilePlus2, FolderOpen, Play, RotateCcw, Save, ShieldCheck, Trash2, Upload, WandSparkles, FileJson, FileCheck2, Files, ListFilter, Scissors } from "lucide-react";
@@ -530,6 +531,8 @@ export default function DeveloperProjectLab() {
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" disabled={preflightRunning} onClick={() => void checkPreflight()}>{preflightRunning ? "Checking project…" : "Run project preflight"}</Button>
             <Button size="sm" variant="outline" disabled={!preflight || preflightStale || preflightRunning} onClick={downloadPreflight}><Download className="mr-2 h-4 w-4" />Export metadata-only preflight</Button>
+            {preflight && !preflightStale && !preflightRunning && <WorkspaceArtifactSave
+              source="developer" buildArtifact={()=>exportDeveloperPreflight(preflight)} />}
             {preflightStale && <span role="status" className="text-xs text-amber-200">Project changed. Previous preflight is stale.</span>}
           </div>
           {preflight && <div className="rounded-lg border border-slate-700 p-3 text-sm">

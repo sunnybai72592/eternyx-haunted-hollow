@@ -54,6 +54,7 @@ const launchpads = [
   { title: "Developer Studio", to: "/developer-studio" },
   { title: "Cybersecurity Hub", to: "/cybersecurity" },
   { title: "AI Arsenal", to: "/ai-arsenal" },
+  { title: "Education", to: "/education" },
   { title: "Cloud & Integrations", to: "/integrations" },
   { title: "Automation", to: "/automation" },
 ] as const;
