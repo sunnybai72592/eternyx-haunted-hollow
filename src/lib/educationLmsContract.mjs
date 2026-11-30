@@ -12,3 +12,10 @@ export const classroomSchema=z.object({id:uuid,title:text(3,160),description:z.s
 export const idSchema=uuid;
 export function validateClassroom(raw,id){const course=classroomSchema.parse(raw);if(course.id!==id)throw Error("Mismatched classroom");return course;}
 export function courseProgress(course){const total=course.lessons.length,done=course.completed.length;return {done,total,percent:Math.round(done*100/total),next:course.lessons.findIndex((_,i)=>!course.completed.includes(i+1))+1};}
+
+export const reviewQueueSchema=z.array(meta.strict()).max(100).refine(distinct);
+export const publishedCourseSchema=z.array(meta.strict()).max(50).refine(distinct);
+export const reviewContentSchema=z.object({id:uuid,title:text(3,160),description:z.string().max(1500),lessons:z.array(lessonSchema).min(1).max(50)}).strict();
+export function validateReviewContent(raw,id,lessonCount){const course=reviewContentSchema.parse(raw);if(course.id!==id||course.lessons.length!==lessonCount)throw Error("Review target mismatch");return course;}
+export const enrollmentSchema=z.object({course_id:uuid,student_id:uuid,state:z.enum(["active","revoked","not_enrolled"]),completed_count:z.number().int().min(0).max(50)}).strict().refine(v=>v.state!=="not_enrolled"||v.completed_count===0);
+export function validateEnrollment(raw,course,student,lessonCount){const row=enrollmentSchema.parse(raw);if(row.course_id!==course||row.student_id!==student||row.completed_count>lessonCount)throw Error("Enrollment target mismatch");return row;}
