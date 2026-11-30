@@ -1,3 +1,4 @@
+import { exportProjectTypeReport } from "@/lib/developerTypecheck.mjs";
 import { appendRuntimeHistory, summarizeRuntimeHistory } from "@/lib/developerRuntimeHistory.mjs";
 import { RUNTIME_PLAN_STORAGE, saveRuntimePlan, loadRuntimePlan, deleteRuntimePlan, runtimeStepNeedsValue } from "@/lib/developerRuntimePlanStorage.mjs";
 import { executeRuntimeSuite, validateRuntimeSuite, exportRuntimeSuiteReport } from "@/lib/developerRuntimeSuite.mjs";
@@ -134,6 +135,9 @@ export default function DeveloperProjectLab() {
   const [jsValidation, setJsValidation] = useState<{ filesChecked: number; issues: Array<{file:string;line:number;column:number;code:number;message:string}>; truncated:boolean } | null>(null);
   const [jsSource, setJsSource] = useState("");
   const [validatingJs, setValidatingJs] = useState(false);
+  const [typeReport,setTypeReport]=useState<ReturnType<typeof import("@/lib/developerTypecheck.mjs").checkProjectTypes>|null>(null);
+  const [typeSignature,setTypeSignature]=useState("");
+  const [typeBusy,setTypeBusy]=useState(false);
   const [preflight, setPreflight] = useState<Awaited<ReturnType<typeof runDeveloperPreflight>> | null>(null);
   const [preflightSource, setPreflightSource] = useState("");
   const [preflightRunning, setPreflightRunning] = useState(false);
@@ -141,6 +145,15 @@ export default function DeveloperProjectLab() {
   const file = project.files.find((item) => item.name === activeFile) || project.files[0];
   const editCounts = developerEditHistoryCounts(editHistory, project, file.name);
   const currentSource = JSON.stringify(project.files);
+  const typeCurrent=JSON.stringify([project.id,currentSource]);
+  const typeStale=typeReport!==null&&typeSignature!==typeCurrent;
+  const runTypecheck=async()=>{
+    if(typeBusy)return;
+    setTypeBusy(true);setTypeReport(null);
+    try{const {checkBrowserProjectTypes}=await import("@/lib/developerTypecheckBrowser.mjs");const checked=await checkBrowserProjectTypes(project);setTypeReport(checked);setTypeSignature(typeCurrent);}
+    catch{alert("Type checking unavailable; no passing result recorded.",true);}
+    finally{setTypeBusy(false);}
+  };
   const fileMatches = useMemo(() => filterProjectFilenames(project, quickOpen), [project, quickOpen]);
   const jsStale = jsValidation !== null && jsSource !== currentSource;
   const preflightStale = preflight !== null && preflightSource !== currentSource;
@@ -675,6 +688,15 @@ export default function DeveloperProjectLab() {
         </CardContent>
       </Card>
       <Card className="border-slate-800 bg-slate-900/70 text-white">
+          <CardHeader><CardTitle>TypeScript semantic diagnostics</CardTitle><CardDescription className="text-slate-400">Explicit strict type checking for local .ts files with bundled ES2022 and DOM declarations. No package resolution, code execution or emission.</CardDescription></CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={typeBusy||!project.files.some(f=>/\.ts$/i.test(f.name))} onClick={()=>void runTypecheck()}>{typeBusy?"Checking types…":"Check TypeScript types"}</Button><Button size="sm" variant="outline" disabled={!typeReport||typeStale||typeBusy} onClick={()=>{if(typeReport&&!typeStale)download("eternyx-typecheck.json",exportProjectTypeReport(typeReport));}}>Export type diagnostics</Button></div>
+            {typeReport&&<><p role="status" className="text-xs text-slate-300">{typeStale?"Type diagnostics are stale. Rerun on the current project.":typeReport.filesChecked+" TypeScript files checked · "+typeReport.issues.length+" error(s)"+(typeReport.truncated?" · truncated":"")}</p>
+            <div className="max-h-56 space-y-2 overflow-auto" aria-label="TypeScript semantic findings">{typeReport.issues.map((issue,i)=><div key={i} className="text-xs"><button type="button" disabled={typeStale} className="underline text-cyan-300 disabled:opacity-50" onClick={()=>{const target=project.files.find(f=>f.name===issue.file);if(target&&!typeStale)jumpToMatch({file:target.name,index:developerLinePosition(target.content,issue.line,issue.column).index,length:0});}}>{issue.file}:{issue.line}:{issue.column} · TS{issue.code}</button><p className="break-words text-slate-300">{issue.message}</p></div>)}</div></>}
+            <p className="text-xs text-slate-400">Local diagnostics are not runtime proof. Export contains locations and codes only, never diagnostic text or source. JavaScript dependencies are inferred, not fully checked.</p>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-800 bg-slate-900/70 text-white">
         <CardHeader><CardTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-cyan-300" />JavaScript syntax validation</CardTitle>
           <CardDescription className="text-slate-400">Explicit, local syntax parser checks for .js and .ts files. No code execution, compilation, type checking or external requests; source text stays in this browser.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
