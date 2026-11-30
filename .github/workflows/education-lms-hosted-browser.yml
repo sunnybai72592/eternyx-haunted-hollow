@@ -1,0 +1,83 @@
+name: Education LMS real desktop and mobile acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      approve_existing_course_browser:
+        type: boolean
+        required: true
+        default: false
+        description: Temporarily reenroll existing student A in the exact published synthetic course and revoke again
+      acknowledge_final_revocation:
+        type: boolean
+        required: true
+        default: false
+        description: No new course or progress, inspect any failed cleanup before another run
+permissions:
+  contents: read
+concurrency:
+  group: eternyx-education-hosted-shared-staging
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: ${{ github.repository == 'sunnybai72592/eternyx-haunted-hollow' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && inputs.approve_existing_course_browser && inputs.acknowledge_final_revocation }}
+    runs-on: ubuntu-24.04
+    environment: rls-staging
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Build staging-only preview
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.ETERNYX_RLS_STAGING_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.ETERNYX_RLS_STAGING_PUBLISHABLE_KEY }}
+          VITE_EDUCATION_LMS_RPC: "true"
+          VITE_EDUCATION_VERIFIED_RESULTS_RPC: "true"
+        run: npm run build
+      - name: Install browser and validate guard
+        run: |
+          python3 -m venv "$RUNNER_TEMP/education-browser"
+          "$RUNNER_TEMP/education-browser/bin/pip" install --disable-pip-version-check playwright==1.56.0
+          "$RUNNER_TEMP/education-browser/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/education-browser/bin/python" -m py_compile tests/browser/education_lms_hosted_browser.py
+          "$RUNNER_TEMP/education-browser/bin/python" tests/education_hosted_browser_guard_unit.py
+      - name: Start staging-targeted local preview
+        run: |
+          nohup npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/education-preview.log" 2>&1 &
+          for i in $(seq 1 25); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Real four-role browser acceptance with exact enrollment compensation
+        timeout-minutes: 22
+        env:
+          ETERNYX_LMS_BROWSER_APPROVAL: I_APPROVE_TEMPORARY_EXISTING_LMS_ENROLLMENT
+          ETERNYX_RLS_STAGING_REF: ${{ vars.ETERNYX_RLS_STAGING_REF }}
+          ETERNYX_RLS_PRODUCTION_REF: ${{ vars.ETERNYX_RLS_PRODUCTION_REF }}
+          ETERNYX_RLS_STAGING_URL: ${{ secrets.ETERNYX_RLS_STAGING_URL }}
+          ETERNYX_RLS_STAGING_PUBLISHABLE_KEY: ${{ secrets.ETERNYX_RLS_STAGING_PUBLISHABLE_KEY }}
+          ETERNYX_RLS_TEST_A_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_A_EMAIL }}
+          ETERNYX_RLS_TEST_A_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_A_PASSWORD }}
+          ETERNYX_RLS_TEST_B_EMAIL: ${{ secrets.ETERNYX_RLS_TEST_B_EMAIL }}
+          ETERNYX_RLS_TEST_B_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_B_PASSWORD }}
+          ETERNYX_RLS_INSTRUCTOR_EMAIL: ${{ secrets.ETERNYX_RLS_INSTRUCTOR_EMAIL }}
+          ETERNYX_RLS_INSTRUCTOR_PASSWORD: ${{ secrets.ETERNYX_RLS_INSTRUCTOR_PASSWORD }}
+          ETERNYX_EDU_FIXTURE_OPERATOR_EMAIL: ${{ secrets.ETERNYX_EDU_FIXTURE_OPERATOR_EMAIL }}
+          ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD: ${{ secrets.ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD }}
+        run: "$RUNNER_TEMP/education-browser/bin/python" tests/browser/education_lms_hosted_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: education-lms-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/education-lms-hosted-browser.json
+          if-no-files-found: warn
+          retention-days: 7
