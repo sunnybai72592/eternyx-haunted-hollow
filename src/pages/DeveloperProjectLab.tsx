@@ -692,20 +692,20 @@ export default function DeveloperProjectLab() {
             </div>
             <section aria-label="Runtime DOM assertion" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <h3 className="text-sm font-semibold">Runtime DOM assertion</h3>
-              <p className="text-xs text-slate-400">Check an element in the running preview by exact ID. Results are untrusted, in-memory observations, not security evidence. No response text is returned. Maximum 10 checks per run.</p>
+              <p className="text-xs text-slate-400">Check or interact with an element in the running preview by exact ID. Clicks and input events are synthetic; use only disposable test values. Supports non-submit buttons and text inputs/textarea only. Results are untrusted, memory-only observations. Maximum 10 steps per run.</p>
               <label htmlFor="runtime-assert-id" className="text-xs">Element ID (without #)</label>
               <Input id="runtime-assert-id" value={assertElement} maxLength={64} disabled={assertBusy} onChange={e=>{setAssertElement(e.target.value);setAssertResult("");}}/>
               <label htmlFor="runtime-assert-kind" className="text-xs">Assertion</label>
               <select id="runtime-assert-kind" value={assertKind} disabled={assertBusy} onChange={e=>{setAssertKind(e.target.value);setAssertResult("");}} className="h-10 w-full rounded border border-slate-700 bg-slate-950 px-3 text-sm">
-                <option value="exists">Element exists</option><option value="text-equals">Exact text content</option>
+                <option value="exists">Element exists</option><option value="text-equals">Exact text content</option><option value="click-button">Click non-submit button</option><option value="set-text">Set text field</option><option value="value-equals">Exact field value</option>
               </select>
-              {assertKind==="text-equals"&&<><label htmlFor="runtime-assert-expected" className="text-xs">Expected text</label><Input id="runtime-assert-expected" maxLength={300} value={assertExpected} disabled={assertBusy} onChange={e=>{setAssertExpected(e.target.value);setAssertResult("");}}/></>}
+              {["text-equals","set-text","value-equals"].includes(assertKind)&&<><label htmlFor="runtime-assert-expected" className="text-xs">{assertKind==="set-text"?"Synthetic test value":"Expected text"}</label><Input id="runtime-assert-expected" maxLength={300} value={assertExpected} disabled={assertBusy} onChange={e=>{setAssertExpected(e.target.value);setAssertResult("");}}/></>}
               <Button size="sm" variant="outline" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||assertionCount.current>=RUNTIME_ASSERTION_LIMIT} onClick={runDomAssertion}>{assertBusy?"Checking…":"Check running preview"}</Button>
               <p className="text-xs text-slate-400" role="status">{previewStale?"Run the current preview again before checking.":assertResult? "Runtime assertion: "+assertResult:assertionCount.current>=RUNTIME_ASSERTION_LIMIT?"Run preview again to reset check limit.":"No assertion result."}</p>
             </section>
             <section aria-label="Runtime assertion suite" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <h3 className="text-sm font-semibold">Runtime assertion suite</h3>
-              <p className="text-xs text-slate-400">Queue the assertion above. Run sequentially against the current preview. Shares the ten-check per-run budget. Plans and results stay in memory.</p>
+              <p className="text-xs text-slate-400">Queue the check or interaction above. Run sequentially against the current preview. Actions can change preview state; start a new preview for a clean rerun. Shares the ten-check per-run budget. Plans and results stay in memory.</p>
               <Button size="sm" variant="outline" disabled={suiteBusy||suitePlan.length>=RUNTIME_ASSERTION_LIMIT} onClick={()=>{try{const next=validateRuntimeSuite([...suitePlan,{element:assertElement,kind:assertKind,expected:assertExpected}]);setSuitePlan(next);setSuiteResults([]);setSuiteComplete(false);}catch(cause){setAssertResult(cause instanceof Error?cause.message:"Invalid check");}}}>Queue runtime check</Button>
               {suitePlan.map((check,i)=><div key={i} className="flex flex-wrap items-center gap-2 text-xs"><span>{i+1}. {check.element} · {check.kind}</span><span>{suiteResults[i]?.status||"not run"}</span><Button size="sm" variant="ghost" disabled={suiteBusy} onClick={()=>{setSuitePlan(rows=>rows.filter((_,j)=>i!==j));setSuiteResults([]);setSuiteComplete(false);}}>Remove runtime check {i+1}</Button></div>)}
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={suiteStopOnFailure} disabled={suiteBusy} onChange={e=>setSuiteStopOnFailure(e.target.checked)}/>Stop suite on first failure</label>

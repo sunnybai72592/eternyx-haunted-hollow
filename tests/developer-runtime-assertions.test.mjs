@@ -31,3 +31,27 @@ test("host binds response to exact frame and request and rejects invalid input",
  assert.throws(()=>runtimeAssertionRequest(session,id,"#bad","exists"));
  assert.throws(()=>runtimeAssertionRequest(session,id,"ok","text-equals","x".repeat(301)));
 });
+
+test("interaction bridge permits synthetic text entry and non-submit buttons only",()=>{
+ const messages=[],handlers={},noop=()=>{},events=[];
+ class Input{constructor(type="text"){this.type=type;this.readOnly=false;this._value="";}get value(){return this._value;}set value(v){this._value=v;}matches(){return false;}closest(){return null;}dispatchEvent(e){events.push(e.type);}}
+ class Textarea extends Input{}
+ class Button{constructor(type){this.type=type;this.clicks=0;}matches(){return false;}closest(){return null;}click(){this.clicks++;}}
+ class SyntheticEvent{constructor(type){this.type=type;}}
+ const input=new Input(),password=new Input("password"),button=new Button("button"),submit=new Button("submit");
+ const nodes={input,password,button,submit};
+ const parent={postMessage:data=>messages.push(data)};
+ vm.runInNewContext(previewConsoleBootstrap(session),{parent,document:{getElementById:key=>nodes[key]},HTMLInputElement:Input,HTMLTextAreaElement:Textarea,HTMLButtonElement:Button,Event:SyntheticEvent,console:{log:noop,info:noop,warn:noop,error:noop,debug:noop},addEventListener:(kind,fn)=>handlers[kind]=fn});
+ const run=(element,kind,expected="")=>{handlers.message({source:parent,data:runtimeAssertionRequest(session,id,element,kind,expected)});return messages.at(-1).status;};
+ assert.equal(run("input","set-text","sample"),"passed");
+ assert.deepEqual(events,["input","change"]);
+ assert.equal(run("input","value-equals","sample"),"passed");
+ assert.equal(run("input","value-equals","different"),"value-mismatch");
+ assert.equal(run("password","set-text","sample"),"unsupported-target");
+ assert.equal(password.value,"");
+ assert.equal(run("button","click-button"),"passed");
+ assert.equal(button.clicks,1);
+ assert.equal(run("submit","click-button"),"unsupported-target");
+ assert.equal(submit.clicks,0);
+ assert.equal(acceptRuntimeAssertion({source:parent,origin:"null",data:messages.at(-1)},parent,session,id),"unsupported-target");
+});
