@@ -1,0 +1,11 @@
+# Wave 32 — incident-to-investigation handoff
+
+PR #893 merged at a316b5a4c907e8a73bb9b19e63ef3745c334b8c6; both reported workflows passed. The incident playbook previously kept its data only in component state and offered Markdown export. The existing private investigation workspace offers versioned owner-scoped evidence storage and closure checks.
+
+## User journey
+Enter the incident briefing, checklist and timeline in Incident Response Playbook Workbench. Export the explicit JSON investigation draft, retain it privately, and open Private Security Investigations. Sign in, select an owned attested engagement and its nonexcluded target, then choose the JSON file. Review the resulting draft and save a private version using the existing workflow. There is no automatic transfer, upload, save, detection, containment, incident notification or closure. File contents are plain JSON, not encrypted by the export.
+
+The import rejects invalid, oversized or unsupported drafts, timelines over 100, invalid checklist indices, and summary overflow without silently truncating. It validates through the existing investigation schema against the selected owned engagement and scope. Imported evidence references, identities and closure fields are ignored; all checklist items remain open, with reported completed items flagged for review. Events remain analyst observations. The UI checks the account and scope after asynchronous file reading and confirms before replacing unsaved changes. Existing closure requirements remain intact.
+
+## Release boundary
+No staging or production change, no new schema, no hosted Labs activation, and no paid infrastructure. Existing private investigation save/restore still uses direct Storage. It must be migrated to the evidence gateway before the direct Storage cutover. This handoff is not a hosted end-to-end acceptance result. New unit/source contract tests await CI; manually verify export/import/save/refresh/restore using dedicated staging accounts, revoked sessions, excluded scope, malformed file and cross-account access. Hosted Labs, live scanner/evidence acceptance, gateway activation, cutover, incident audit acceptance and independent security review remain pending. 
