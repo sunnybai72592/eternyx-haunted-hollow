@@ -103,14 +103,14 @@ export function checkDeveloperProject(project) {
   return findings;
 }
 
-export function previewDeveloperProject(project, entryName = "index.html", consoleSession = undefined) {
+export function previewDeveloperProject(project, entryName = "index.html", consoleSession = undefined, compiledScript = undefined) {
   const valid = normalizeDeveloperProject(project);
   checkProjectFileName(entryName);
   if (!/\.html$/i.test(entryName)) throw new Error("Select an HTML entry file.");
   const entry = valid.files.find((file) => file.name.toLowerCase() === entryName.toLowerCase());
   if (!entry) throw new Error(entryName.toLowerCase() === "index.html" ? "Create index.html before running a preview." : "Selected HTML entry no longer exists.");
   const css = valid.files.filter((file) => file.name.toLowerCase().endsWith(".css")).map((file) => file.content).join("\n");
-  const js = valid.files.filter((file) => file.name.toLowerCase().endsWith(".js")).map((file) => file.content).join("\n;\n");
+  const js = compiledScript ?? valid.files.filter((file) => file.name.toLowerCase().endsWith(".js")).map((file) => file.content).join("\n;\n");
   // Security inherited from existing ETERNYX Labs preview: CSP plus iframe sandbox=allow-scripts
   return buildPlaygroundDocument({ html: entry.content, css, js, beforeBodyScript: consoleSession ? previewConsoleBootstrap(consoleSession) : "" });
 }

@@ -1,3 +1,4 @@
+import { compileLocalPreviewModules } from "@/lib/developerLocalPreviewModules.mjs";
 import { acceptPreviewConsoleEvent, PREVIEW_LOG_LIMIT } from "@/lib/developerPreviewConsole.mjs";
 import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -86,6 +87,8 @@ export default function DeveloperProjectLab() {
   const [lineTarget, setLineTarget] = useState("1");
   const [previewMode, setPreviewMode] = useState("fluid");
   const [previewEntry, setPreviewEntry] = useState("index.html");
+  const [moduleMode,setModuleMode]=useState(false);
+  const [moduleEntry,setModuleEntry]=useState("app.js");
   const previewScroller = useRef<HTMLDivElement>(null);
   // Width changes must not leave the new viewport horizontally offset.
   // Reset only on mode changes; ordinary scrolling and iframe state stay intact.
@@ -112,7 +115,9 @@ export default function DeveloperProjectLab() {
   const dirty = savedCopy !== JSON.stringify(project);
   const htmlEntries = project.files.filter(item=>/\.html$/i.test(item.name));
   const selectedEntry = htmlEntries.find(item=>item.name===previewEntry)?.name || htmlEntries.find(item=>item.name.toLowerCase()==="index.html")?.name || htmlEntries[0]?.name || "";
-  const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource]);
+  const jsEntries=project.files.filter(item=>/\.js$/i.test(item.name));
+  const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
+  const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
   const findings = useMemo(() => checkDeveloperProject(project), [project]);
   const savedBaseline = useMemo(() => {
@@ -249,7 +254,7 @@ export default function DeveloperProjectLab() {
   const runPreview = () => {
     try {
       const session=crypto.randomUUID();
-      const html = previewDeveloperProject(project, selectedEntry, session);
+      const html = previewDeveloperProject(project, selectedEntry, session,moduleMode?compileLocalPreviewModules(project,selectedModule):undefined);
       clearPreviewSession();consoleSession.current=session;
       setPreviewHtml(html);
       setPreviewSource(previewSignature);
@@ -318,7 +323,7 @@ export default function DeveloperProjectLab() {
   const exportStandalonePreview = () => {
     if (!window.confirm("Export a standalone HTML file containing your project JavaScript? Opening it outside ETERNYX may execute that code. Only open trusted code.")) return;
     try {
-      const html = previewDeveloperProject(project, selectedEntry);
+      const html = previewDeveloperProject(project, selectedEntry,undefined,moduleMode?compileLocalPreviewModules(project,selectedModule):undefined);
       download("eternyx-standalone-preview.html", html, "text/html;charset=utf-8");
       alert("Exported an offline HTML preview. It is not a deployment, hosted URL, or security certification.");
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Preview export failed.", true); }
@@ -602,6 +607,11 @@ export default function DeveloperProjectLab() {
                 {htmlEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}
               </select>
               <p className="text-xs text-slate-400">Selecting a page does not execute code. Run or export explicitly; shared CSS and classic scripts remain global. Links do not load other project files automatically.</p>
+            </div>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={moduleMode} onChange={e=>setModuleMode(e.target.checked)}/>Local JavaScript module mode</label>
+              {moduleMode && <><label htmlFor="project-module-entry" className="text-sm">JavaScript entry</label><select id="project-module-entry" value={selectedModule} onChange={e=>setModuleEntry(e.target.value)} className="h-10 w-full rounded-md bg-slate-950 border border-slate-700 px-3 text-white">{!jsEntries.length&&<option value="">No JavaScript files</option>}{jsEntries.map(entry=><option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></>}
+              <p className="text-xs text-slate-400">Module mode compiles the selected entry and its static local imports only. No external packages, dynamic imports, cycles or top-level await. Classic mode remains the default. Inline HTML scripts still run as before.</p>
             </div>
             <div role="group" aria-label="Preview viewport widths" className="flex flex-wrap gap-2">
               {PREVIEW_VIEWPORTS.map(view => <button key={view.id} type="button" aria-pressed={previewMode === view.id}
