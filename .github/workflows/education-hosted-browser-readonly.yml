@@ -18,7 +18,7 @@ concurrency:
 jobs:
   real-education-browser:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' && inputs.approve_read_only_browser }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: rls-staging
     timeout-minutes: 30
     env:
@@ -44,6 +44,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Set up supported Python for pinned Playwright
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Prove staging browser host/method deny rules with synthetic requests
         run: |
           python3 -m py_compile tests/browser/education_hosted_readonly.py tests/education_hosted_browser_guard_unit.py

@@ -53,7 +53,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   hosted-education-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: rls-staging
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' }}
     timeout-minutes: 55
@@ -108,6 +108,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Set up supported Python for pinned Playwright
+        if: inputs.run_mode == 'journey'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Discover exact synthetic fixture settings before offline inventory (optional read only)
         if: inputs.run_mode == 'journey' && inputs.approve_read_only && vars.ETERNYX_EDU_DISCOVER_FIXTURES == 'true'
         timeout-minutes: 1
