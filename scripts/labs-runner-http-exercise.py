@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fixed offline exercise acceptance over the existing isolated vsock transport."""
+import base64
 import importlib.util
 import json
 import pathlib
@@ -57,7 +58,7 @@ def verify_transcript(responses):
             "routeStatusCodes":[r[2] for r in e.ROUTES],
             "responseSha256":result["transcriptSha256"]}
 
-def mission(path,attest,exchange=transact):
+def mission(path,attest,exchange=transact,*,capture=None):
     deadline=time.monotonic()+45
     responses=[]
     for method,route,_ in e.ROUTES:
@@ -75,12 +76,21 @@ def mission(path,attest,exchange=transact):
     v.require(e.parse(recovery)["body"]==BODIES[0] and e.parse(recovery)["status"]==200,
               "guest failed post-rejection health check")
     attest()
+    # Fixed synthetic response bytes, kept in controller memory. Only publish
+    # the handoff after the enclosing runner confirms resource cleanup.
+    if capture is not None:
+        capture(tuple(responses))
     return {**result,"invalidSyntheticHostRejected":True,"postRejectionHealthVerified":True,
             "liveHttpExchangesVerified":6}
 
-def main(source):
+def main(source,*,transcript_bridge=False):
+    captured=[]
+    bundle=[]
     def run(work,report):
-        return v.exercise(work,report,mission=mission)
+        bundle.append(v.j.boot.digest(work/"bundle.json"))
+        def exercise_mission(path,attest):
+            return mission(path,attest,capture=captured.append if transcript_bridge else None)
+        return v.exercise(work,report,mission=exercise_mission)
     result=v.main(source,exercise_runner=run,profile=PROFILE)
     v.require(isinstance(result,dict) and result.get("fixedAssertionsPassed")==6,
               "exercise results missing")
@@ -89,8 +99,18 @@ def main(source):
         "serverGradeVerified":False,"accountProgressSaved":False,
         "dedicatedHardwareAcceptanceVerified":False,"providerActivationAllowed":False,
         "productionReleaseReady":False},sort_keys=True),flush=True)
+    if transcript_bridge:
+        v.require(len(captured)==1 and len(bundle)==1,"exactly one cleaned transcript required")
+        # Last line is consumed by the offline verifier via a local pipe;
+        # the raw bytes are fixed synthetic data, never learner credentials.
+        print("ETERNYX_FIXED_TRANSCRIPT "+json.dumps({
+            "schema":"eternyx-fixed-transcript-handoff-v1","bundleSha":bundle[0],
+            "responses":[base64.b64encode(x).decode("ascii") for x in captured[0]],
+            "responseSha256":result["responseSha256"],
+            "ownedResourcesCleaned":True,"diagnosticOnly":True
+        },separators=(",",":")),flush=True)
 
 if __name__=="__main__":
-    if len(sys.argv)!=2:
-        raise SystemExit("expected same-run fixed exercise bundle")
-    main(pathlib.Path(sys.argv[1]).resolve(strict=True))
+    if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and sys.argv[2]!="--transcript-bridge"):
+        raise SystemExit("expected same-run fixed exercise bundle [--transcript-bridge]")
+    main(pathlib.Path(sys.argv[1]).resolve(strict=True),transcript_bridge=len(sys.argv)==3)
