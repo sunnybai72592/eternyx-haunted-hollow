@@ -265,7 +265,7 @@ test("private student browser exercises EXACT fresh receipt and denies B in both
  assert.match(script,/expect_denied\(page,attempt_id\)/);
  assert.match(script,/guard_request\(route,staging_host,violations\)/);
  assert.match(script,/context\.close\(\)/);
- assert.match(script,/fresh_attempt_verified":status=="passed"/);
+ assert.match(script,/fresh_attempt_verified":status=="passed" and not recovery/);
  assert.match(script,/production_release_approved":False/);
  assert.doesNotMatch(script,/requests\.|urllib\.request|screenshot|video|storage_state|service_role/);
 });
@@ -286,4 +286,21 @@ test("hosted browser jobs pin a compatible Ubuntu and Python instead of drifting
   assert.ok(yaml.indexOf("Set up supported Python")<yaml.indexOf("python3 -m venv"));
  }
  assert.ok(workflow.indexOf("Prove Chromium can launch locally before consuming the synthetic attempt")<workflow.indexOf("Run ordered real-JWT protected backend acceptance"));
+});
+
+test("existing finalized result recovery is distinct from same-run fresh proof and never repeats the exam",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const w=read(".github/workflows/education-finalized-browser-recovery.yml");
+ const r=read("scripts/staging/educationFinalizedBrowserRecovery.mjs");
+ const a=read("src/store/authStore.ts");
+ assert.match(w,/approve_read_only_recovery/);
+ assert.doesNotMatch(w,/SERVICE_ROLE|DB_PASSWORD|runEducationHostedRelease|educationJourneyBrowserGate/);
+ assert.match(r,/ETERNYX synthetic acceptance v1 \/ fresh/);
+ assert.match(r,/grade\.grade_status==="finalized"/);
+ assert.doesNotMatch(r,/start_cbt_attempt|save_cbt_answer|submit_cbt_attempt|\.insert\(|\.update\(|\.delete\(/);
+ assert.match(script,/education-hosted-finalized-browser-recovery/);
+ assert.match(script,/fresh_attempt_verified":status=="passed" and not recovery/);
+ assert.match(a,/return undefined;/);
+ assert.doesNotMatch(a,/if \(!profile\) profile = await createDefaultProfile/);
+ assert.match(a,/if \(profile === null\) profile = await createDefaultProfile/);
 });
