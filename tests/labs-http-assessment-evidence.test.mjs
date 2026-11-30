@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {generateKeyPairSync} from "node:crypto";
-import {createEvidence,verifyEvidence,admitEvidence,publicKeyFingerprint,submitLearnerAssessment,transcriptDigest}
+import {createEvidence,verifyEvidence,admitEvidence,admitFencedEvidence,publicKeyFingerprint,submitLearnerAssessment,transcriptDigest}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 const {privateKey,publicKey}=generateKeyPairSync("ed25519");
 const trustedFingerprint=publicKeyFingerprint(privateKey);
@@ -67,4 +67,18 @@ test("anonymous, forged score, owner, extra field and wrong response rejected",a
  }
  assert.equal(count,0);
  await assert.rejects(submitLearnerAssessment({user,body,rpc}));assert.equal(count,1);
+});
+
+test("fenced adapter checks canonical instance, exact worker arguments and signature before RPC",async()=>{
+ const e={...expected,instanceRef:"cr-"+expected.sessionId.replaceAll("-","")};
+ const good={...input,expected:e,envelope:createEvidence({expected:e,responses,privateKey,now}),workerOwner:"worker-test",workerFence:"22222222-2222-4222-8222-222222222222"};
+ let calls=0;
+ const rpc=async(name,args)=>{calls++;assert.equal(name,"ctf_http_record_fenced_observation");
+  assert.equal(args.p_worker_owner,good.workerOwner);assert.equal(args.p_worker_fence,good.workerFence);
+  assert.equal(args.p_session,e.sessionId);return {data:true,error:null};};
+ for(const x of [{...good,workerOwner:"bad owner"},{...good,workerFence:"bad"},{...good,...input},{...good,now:now+30000}])
+  await assert.rejects(admitFencedEvidence({...x,rpc}));
+ assert.equal(calls,0);
+ assert.equal((await admitFencedEvidence({...good,rpc})).recorded,true);
+ assert.equal(calls,1);
 });

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
-import {createEvidence,admitEvidence,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
+import {createEvidence,admitEvidence,admitFencedEvidence,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 
 const name=process.argv[2];
@@ -43,6 +43,7 @@ const read=(who,id)=>readLearnerAssessment({user:user(who),sessionId:id,rpc});
 async function rpc(fn,p){
   let args;
   if(fn==="ctf_http_record_observation")args=[p.p_user,p.p_session,p.p_bundle,p.p_transcript,JSON.stringify(p.p_facts),p.p_instance,p.p_nonce];
+  else if(fn==="ctf_http_record_fenced_observation")args=[p.p_user,p.p_session,p.p_bundle,p.p_transcript,JSON.stringify(p.p_facts),p.p_instance,p.p_nonce,p.p_worker_owner,p.p_worker_fence];
   else if(fn==="ctf_http_submit_assessment")args=[p.p_user,p.p_session,p.p_grant_hash,JSON.stringify(p.p_answers)];
   else if(fn==="ctf_http_read_assessment")args=[p.p_user,p.p_session];
   else throw Error("Unexpected rehearsal RPC");
@@ -91,9 +92,19 @@ query("UPDATE public.ctf_http_assessment_policy SET enabled=true,reviewed_bundle
 await assert.rejects(submit(A,sa,ta));
 const ea=signed(A,sa),eb=signed(B,sb);
 await assert.rejects(admitEvidence({...ea,expected:{...ea.expected,userId:B}}));
-assert.equal((await admitEvidence(ea)).recorded,true);
-assert.equal((await admitEvidence(eb)).recorded,true);
-await assert.rejects(admitEvidence(ea));
+const admit=(input,workerOwner=owner,workerFence=fence)=>admitFencedEvidence({...input,workerOwner,workerFence});
+await assert.rejects(admit(ea,"foreign-worker"));
+await assert.rejects(admit(ea,owner,"ffffffff-ffff-4fff-8fff-ffffffffffff"));
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+await assert.rejects(admit(ea));
+assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations;"),"0");
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
+assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","authenticated"),/permission denied/i);
+assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","anon"),/permission denied/i);
+assert.equal((await admit(ea)).recorded,true);
+assert.equal((await admit(eb)).recorded,true);
+await assert.rejects(admit(ea));
+console.log("PASS fenced observation: wrong owner, wrong fence, expired lease, direct RPC denial, valid signed evidence and replay");
 await assert.rejects(submit(B,sa,ta));await assert.rejects(submit(A,sa,tb));
 const grade=await submit(A,sa,ta,{...answers,"authorization-denial":200});
 assert.equal(grade.correct,5);assert.equal(grade.total,6);
