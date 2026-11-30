@@ -1,3 +1,4 @@
+import { runtimeAssertionRequest, acceptRuntimeAssertion, RUNTIME_ASSERTION_LIMIT } from "@/lib/developerRuntimeAssertions.mjs";
 import { compileLocalPreviewModules, compileLocalPreviewBundle } from "@/lib/developerLocalPreviewModules.mjs";
 import { previewModuleLocation, previewScriptBaseLine } from "@/lib/developerPreviewLocations.mjs";
 import { acceptPreviewConsoleEvent, PREVIEW_LOG_LIMIT } from "@/lib/developerPreviewConsole.mjs";
@@ -73,8 +74,20 @@ export default function DeveloperProjectLab() {
   const consoleCount = useRef(0);
   const runtimeLocations=useRef<{base:number;lines:Record<number,{file:string;line:number}>}|null>(null);
   const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string;location?:{line:number;column:number};source?:{file:string;line:number}}>>([]);
+  const pendingAssertion=useRef<{id:string;timer:number}|null>(null);
+  const assertionCount=useRef(0);
+  const [assertElement,setAssertElement]=useState("result");
+  const [assertKind,setAssertKind]=useState("exists");
+  const [assertExpected,setAssertExpected]=useState("");
+  const [assertResult,setAssertResult]=useState("");
+  const [assertBusy,setAssertBusy]=useState(false);
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{
+      const pending=pendingAssertion.current;
+      if(pending){
+        const status=acceptRuntimeAssertion(event,previewFrame.current?.contentWindow,consoleSession.current,pending.id);
+        if(status){window.clearTimeout(pending.timer);pendingAssertion.current=null;setAssertBusy(false);setAssertResult(status);return;}
+      }
       if(consoleCount.current>=PREVIEW_LOG_LIMIT)return;
       const row=acceptPreviewConsoleEvent(event,previewFrame.current?.contentWindow,consoleSession.current);
       if(row){
@@ -85,9 +98,9 @@ export default function DeveloperProjectLab() {
       }
     };
     window.addEventListener("message",receive);
-    return ()=>window.removeEventListener("message",receive);
+    return ()=>{window.removeEventListener("message",receive);if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);};
   },[]);
-  const clearPreviewSession=()=>{consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
+  const clearPreviewSession=()=>{if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;assertionCount.current=0;setAssertBusy(false);setAssertResult("");consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [importReplacing, setImportReplacing] = useState(false);
   const [importingFiles, setImportingFiles] = useState(false);
@@ -126,6 +139,17 @@ export default function DeveloperProjectLab() {
   const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
   const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
+  const runDomAssertion=()=>{
+    if(!previewHtml||previewStale||pendingAssertion.current||assertionCount.current>=RUNTIME_ASSERTION_LIMIT)return;
+    const frame=previewFrame.current?.contentWindow;if(!frame)return;
+    try{
+      const id=crypto.randomUUID();
+      const request=runtimeAssertionRequest(consoleSession.current,id,assertElement,assertKind,assertExpected);
+      assertionCount.current++;setAssertBusy(true);setAssertResult("");
+      pendingAssertion.current={id,timer:window.setTimeout(()=>{if(pendingAssertion.current?.id===id){pendingAssertion.current=null;setAssertBusy(false);setAssertResult("timeout");}},3000)};
+      frame.postMessage(request,"*");
+    }catch(cause){if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;setAssertBusy(false);setAssertResult(cause instanceof Error?cause.message:"unavailable");}
+  };
   const findings = useMemo(() => checkDeveloperProject(project), [project]);
   const savedBaseline = useMemo(() => {
     try { return savedCopy ? normalizeDeveloperProject(JSON.parse(savedCopy)) : null; }
@@ -637,6 +661,19 @@ export default function DeveloperProjectLab() {
                 className="block h-[350px] min-w-0 max-w-none border-0 transition-none" /> :
                 <div className="flex h-[350px] items-center justify-center text-sm text-slate-600">Select Run preview to render this project</div>}
             </div>
+            <section aria-label="Runtime DOM assertion" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
+              <h3 className="text-sm font-semibold">Runtime DOM assertion</h3>
+              <p className="text-xs text-slate-400">Check an element in the running preview by exact ID. Results are untrusted, in-memory observations, not security evidence. No response text is returned. Maximum 10 checks per run.</p>
+              <label htmlFor="runtime-assert-id" className="text-xs">Element ID (without #)</label>
+              <Input id="runtime-assert-id" value={assertElement} maxLength={64} disabled={assertBusy} onChange={e=>{setAssertElement(e.target.value);setAssertResult("");}}/>
+              <label htmlFor="runtime-assert-kind" className="text-xs">Assertion</label>
+              <select id="runtime-assert-kind" value={assertKind} disabled={assertBusy} onChange={e=>{setAssertKind(e.target.value);setAssertResult("");}} className="h-10 w-full rounded border border-slate-700 bg-slate-950 px-3 text-sm">
+                <option value="exists">Element exists</option><option value="text-equals">Exact text content</option>
+              </select>
+              {assertKind==="text-equals"&&<><label htmlFor="runtime-assert-expected" className="text-xs">Expected text</label><Input id="runtime-assert-expected" maxLength={300} value={assertExpected} disabled={assertBusy} onChange={e=>{setAssertExpected(e.target.value);setAssertResult("");}}/></>}
+              <Button size="sm" variant="outline" disabled={!previewHtml||previewStale||assertBusy||assertionCount.current>=RUNTIME_ASSERTION_LIMIT} onClick={runDomAssertion}>{assertBusy?"Checking…":"Check running preview"}</Button>
+              <p className="text-xs text-slate-400" role="status">{previewStale?"Run the current preview again before checking.":assertResult? "Runtime assertion: "+assertResult:assertionCount.current>=RUNTIME_ASSERTION_LIMIT?"Run preview again to reset check limit.":"No assertion result."}</p>
+            </section>
             <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Runtime console</h3><Button size="sm" variant="outline" onClick={()=>setPreviewLogs([])}>Clear console</Button></div>
               <p className="text-xs text-slate-400">Untrusted preview output, memory only. First 100 messages per run, up to 500 characters each. Objects are not expanded. Error locations are untrusted browser diagnostics; source links are available only for unambiguous module lines in the current preview. Clear does not reset the run limit. Never log secrets.</p>

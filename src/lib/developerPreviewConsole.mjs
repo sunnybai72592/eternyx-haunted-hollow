@@ -1,3 +1,4 @@
+import { runtimeAssertionBootstrap } from "./developerRuntimeAssertions.mjs";
 // Preview diagnostics are untrusted, ephemeral and never authorization evidence.
 export const PREVIEW_LOG_LIMIT=100;
 export const PREVIEW_LOG_CHARS=500;
@@ -14,6 +15,7 @@ export function previewConsoleBootstrap(session) {
     for(const level of ["log","info","warn","error","debug"]){const original=console[level].bind(console);console[level]=(...args)=>{emit(level,args);original(...args);};}
     addEventListener("error",event=>emit("runtime-error",[event.message||"Script error"],event.filename==="about:srcdoc"?{line:event.lineno,column:event.colno}:undefined));
     addEventListener("unhandledrejection",event=>emit("unhandled-rejection",[event.reason instanceof Error?event.reason.message:event.reason]));
+    ${runtimeAssertionBootstrap()}
   })();`;
 }
 export function acceptPreviewConsoleEvent(event,frameWindow,session) {
