@@ -1,3 +1,4 @@
+import { downloadPrivateEvidence } from "@/lib/privateEvidenceClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Archive, BookOpen, ClipboardCheck, Download, FileClock, FileSearch, Loader2, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
@@ -126,7 +127,7 @@ export default function SecurityUnifiedCaseWorkspace() {
   const readPrivateCase = async (record: Evidence, selected: Engagement, owner: string): Promise<Reviewed> => {
     const inspected = inspectUnifiedEvidence(record, selected, owner);
     if (!inspected) throw new Error("This metadata is not an assessment or investigation snapshot.");
-    const result = await supabase.storage.from("pentest-evidence").download(inspected.path);
+    const result = await downloadPrivateEvidence(record, owner, selected.id, () => supabase.storage.from("pentest-evidence").download(inspected.path));
     if (result.error || !result.data) throw new Error("Private case object is not accessible.");
     if (result.data.size < 1 || result.data.size > record.file_size + 4096 ||
         result.data.size > inspected.maxBytes) {
