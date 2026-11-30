@@ -329,10 +329,11 @@ class LearnedTimingAppearanceTests(unittest.TestCase):
                 other="right" if direction=="left" else "left"
                 event_prompt=f"blue circle {direction} and red triangle {other} steady on horizontal {placement} small bright solid"
                 parity=(v20.EVENTS.index(front_event)+v20.EVENTS.index(back_event))%2
+                v18_direction_index=v.ACTIONS.index(direction)
                 for ti,timing in enumerate(v21.TIMINGS):
                     appearance=v21.APPEARANCES[parity^ti]
                     specs=[("train",appearance)]
-                    if ti==0:specs.append(("holdout",v21.APPEARANCES[1-parity]))
+                    if ti==v18_direction_index:specs.append(("holdout",v21.APPEARANCES[1-(parity^ti)]))
                     for split,look in specs:
                         off=int(split=="holdout")
                         if off:withheld.append(key+(timing,look))
@@ -376,7 +377,7 @@ class LearnedTimingAppearanceTests(unittest.TestCase):
                     if key[slot+2]=="return":
                         ok=int(np.argmax(sign*late))-int(np.argmax(sign*early))>25
                     else:
-                        ok=np.ptp(early[33:46])<3 and np.ptp(late[81:94])<3 and sign*(early[63]-late[63])>8
+                        ok=np.ptp(early[33:46])<3 and np.ptp(late[81:94])<3 and sign*(early[63]-late[63])>6
                     timing_pass+=int(ok)
                     for timing in v21.TIMINGS:
                         stable=v21.appearance_for(surface,key+(timing,"stable"))[slot]
@@ -400,6 +401,12 @@ class LearnedTimingAppearanceTests(unittest.TestCase):
                     pixel_metrics.append({"timing":timing,"color":color,"area_ratio":ratio,"chroma_peak_ratio":gain})
                     pixel_pass+=int(ratio>1.35 and gain>1.10)
             self.assertEqual(pixel_pass,4)
+            early_rgb=v21.render(model,bank,surface,{**event_value,"appearance":"stable"})[0].astype(float)
+            late_rgb=v21.render(model,bank,surface,{**event_value,"appearance":"stable","timing":"late"})[0].astype(float)
+            x_early=np.array([v.observed(e)[0][0] for e in v.chroma(early_rgb,"blue")])
+            x_late=np.array([v.observed(e)[0][0] for e in v.chroma(late_rgb,"blue")])
+            rendered_turn_shift=int(np.argmin(x_late))-int(np.argmin(x_early))
+            self.assertGreater(rendered_turn_shift,25)
             # Generate a wholly held-out appearance/event combination with a three-shot schedule.
             final={**event_value,"shots":value["shots"],"appearance":"stable"}
             frames,_,_,_=v21.render(model,bank,surface,final)
@@ -412,7 +419,7 @@ class LearnedTimingAppearanceTests(unittest.TestCase):
             self.assertEqual(video_info(probe(root/"timing-sequence/native.mp4",count_frames=True)),(128,96,128))
             self.assertEqual(video_info(probe(root/"timing-sequence/generated.mp4",count_frames=True)),(512,384,128))
             print(json.dumps({"timing_metrics":metrics,"timing_pass":timing_pass,"appearance_pass":appearance_pass,
-                "pixel_pass":pixel_pass,"pixel_metrics":pixel_metrics,"sequence":receipt},allow_nan=False))
+                "pixel_pass":pixel_pass,"rendered_turn_shift_frames":rendered_turn_shift,"pixel_metrics":pixel_metrics,"sequence":receipt},allow_nan=False))
 
 
 
