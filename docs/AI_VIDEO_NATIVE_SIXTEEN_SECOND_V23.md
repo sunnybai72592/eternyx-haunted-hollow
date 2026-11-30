@@ -1,0 +1,10 @@
+# V23 directly learned sixteen-second event sequences
+
+V22 passed all interaction gates: 0.18 px heldout response error and 8 px actual rendered response. V23 fits new 256-frame motion curves from 12 train and four entirely unseen source clips. Front object learns return then pause; back learns pause then return. Separate early/late timings, opposite initial directions, high/low placement, two events per object. Sparse averaging and interpolation of observed centroid tracks, not stretching the V21 eight-second tracks. V18 appearance/camera/light parameters and V22 response coefficients are reused and hash-bound; prior interaction calibration was eight seconds. Explicit 2D composition, not diffusion, general physical simulation or open-domain video. Fixed blue circle and red triangle, stable appearance and separated lanes. No new appearance training.
+
+Native 128x96, 16 FPS, 256 frames, exact 16 seconds; enlarged playback 512x384. Up to six camera shots and smooth/cut boundaries. CI replays V18–V22 gates plus 16 new source clips (334 total), checks heldout centroid error, 64 event checks on learned tracks, four actual pixel event checks, ten sampled shape votes per object and 250+ distinct frames, full encoded length and source-free deterministic render. Tests pending CI.
+
+    python gpu-worker/train_native_sixteen_second.py train --model ./model-v18/model.json --motion ./timing-v21/motion.json --interaction ./interaction-v22/interaction.json --input ./long-media --manifest ./long.json --output ./long-v23
+    python gpu-worker/train_native_sixteen_second.py generate --model ./model-v18/model.json --motion ./timing-v21/motion.json --interaction ./interaction-v22/interaction.json --sequence-model ./long-v23/sequence-model.json --plan ./long-plan.json --output ./video-v23
+
+Manifest fields file, sha256, direction, placement, timings, split, rights_ref; exactly 256 frames per source. Plan retains V22 fields with 256 total shot frames. CPU-only; prior versions intact, no production, paid API or GPU changes.
