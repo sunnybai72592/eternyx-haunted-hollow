@@ -1,6 +1,8 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const key=uid=>"eternyx.ai.pending."+uid;
 export const HISTORY_PAGE_SIZE=50;
+export const HISTORY_MAX_SIZE=500;
+export function receiptStorage(){try{return globalThis.sessionStorage;}catch{return null;}}
 export function readPendingReceipt(storage,uid){
  if(!UUID.test(uid))return null;
  try{
@@ -31,7 +33,8 @@ export function classifyChatFailure(status,code){
  if(status===409&&code==="DOCUMENT_NOT_READY")return {uncertain:false,message:"The selected document is not ready."};
  return {uncertain:true,message:"The request outcome is unconfirmed. Review saved conversations and credit activity before another send. No automatic retry was made."};
 }
-export function historyPage(rows){
+export function historyPage(rows,limit=HISTORY_PAGE_SIZE){
+ const size=Number.isSafeInteger(limit)?Math.min(HISTORY_MAX_SIZE,Math.max(HISTORY_PAGE_SIZE,limit)):HISTORY_PAGE_SIZE;
  const valid=Array.isArray(rows)?rows:[];
- return {messages:valid.slice(0,HISTORY_PAGE_SIZE).reverse(),hasOlder:valid.length>HISTORY_PAGE_SIZE};
+ return {messages:valid.slice(0,size).reverse(),hasOlder:valid.length>size};
 }
