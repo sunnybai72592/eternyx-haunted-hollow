@@ -353,15 +353,7 @@ jobs:
           docker exec -i "$name" psql -X -q -A -t -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
             < docs/sql/eternyx/services-phase55-readonly-commercial-verdict.sql > "$RUNNER_TEMP/services-phase55-before.json"
           node --input-type=module -e "import {readFileSync} from 'node:fs';const x=JSON.parse(readFileSync(process.argv[1],'utf8'));if(Object.keys(x).length!==10||Object.values(x).some(v=>v!==true))throw Error('commercial catalog failed: '+Object.keys(x).filter(k=>x[k]!==true).join(','));" "$RUNNER_TEMP/services-phase55-before.json"
-          test "$(grep -c '^ROLLBACK;
-
-
-          echo "PASS: Phase44 exact seedless candidate and complete 13-file Services chain with synthetic RLS acceptance"
-          echo "PASS: isolated Services PG17 migrations, RLS, concurrency, auditor privilege and hardened SECURITY DEFINER checks (no remote deployment)"
-
-      # No Supabase secrets, no linked project, no production/staging database
-      # connection and no artifact upload containing DB rows.
- docs/sql/eternyx/services-phase54-disposable-delivery-review.sql)" -eq 1
+          test "$(grep -c '^ROLLBACK;$' docs/sql/eternyx/services-phase54-disposable-delivery-review.sql)" -eq 1
           sed 's/^ROLLBACK;$/COMMIT;/' docs/sql/eternyx/services-phase54-disposable-delivery-review.sql \
             | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d services_phase44 > /dev/null
           docker exec -i "$name" psql -X -q -A -t -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
