@@ -7,6 +7,8 @@ on:
       - 'supabase/functions/_shared/ai-chat-staging-pilot.mjs'
       - 'src/pages/EternyxAI.tsx'
       - 'scripts/ai-chat-staging-acceptance.mjs'
+      - 'scripts/ai-chat-staging-one-shot.mjs'
+      - '.github/workflows/ai-chat-staging-one-shot.yml'
       - 'tests/ai-chat-*.test.mjs'
       - 'tests/ai-provider-gateway.test.mjs'
       - '.github/workflows/ai-chat-hosted-activation.yml'
@@ -21,4 +23,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs
+      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs

@@ -1,0 +1,45 @@
+name: AI Chat one-shot staging inference
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Exact UUID of the separately approved synthetic request
+        required: true
+        type: string
+      user_id:
+        description: Exact UUID of verified dedicated staging account A
+        required: true
+        type: string
+      approve_one_provider_call:
+        description: Explicitly approve one potentially billable synthetic inference attempt
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: eternyx-ai-chat-staging-live-acceptance
+  cancel-in-progress: false
+jobs:
+  one-shot:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && inputs.approve_one_provider_call }}
+    environment: ai-chat-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run the separately approved request only
+        env:
+          AI_CHAT_STAGING_URL: https://mhodwvypfbxafamkrgsk.supabase.co
+          AI_CHAT_STAGING_PUBLIC_KEY: ${{ secrets.AI_CHAT_STAGING_PUBLIC_KEY }}
+          AI_CHAT_FIXTURE_A_PASSWORD: ${{ secrets.AI_CHAT_FIXTURE_A_PASSWORD }}
+          AI_CHAT_FIXTURE_B_PASSWORD: ${{ secrets.AI_CHAT_FIXTURE_B_PASSWORD }}
+          AI_CHAT_APPROVED_REQUEST_ID: ${{ inputs.request_id }}
+          AI_CHAT_APPROVED_USER_ID: ${{ inputs.user_id }}
+          AI_CHAT_ONE_SHOT_APPROVAL: APPROVE_ONE_POTENTIALLY_BILLABLE_SYNTHETIC_REQUEST
+        run: node scripts/ai-chat-staging-one-shot.mjs
