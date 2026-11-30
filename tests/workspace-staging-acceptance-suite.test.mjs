@@ -66,3 +66,13 @@ test("same editor disconnects, catches up by authoritative reads, and resubscrib
   'observe(WORKSPACE_REALTIME_ROLES,"reconnected")',"id:missedId","verifyWorkspaceReconnectSnapshot({before,missed,recovered,after,final,task})"])
   assert.ok(rt.includes(marker),marker);
 });
+
+test("suite requires every disposable storage lifecycle proof before collaboration",()=>{
+ const report={release_gate:"manual_review_required",production_certified:false,verified_exact_sha256:true,
+ verified_cross_account_denial:true,verified_public_url_denial:true,verified_upload_denial:true,
+ verified_overwrite_denial:true,verified_delete_denial:true,verified_owner_restore:true,
+ verified_disposable_cleanup:true,verified_original_unchanged:true};
+ assert.equal(verifySuiteStage("private_storage",report),true);
+ for(const key of Object.keys(report).filter(k=>k.startsWith("verified_")))
+  assert.throws(()=>verifySuiteStage("private_storage",{...report,[key]:false}));
+});

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_APPROVAL,STORAGE_BUCKET,validateStorageConfig,
-  validateFileFixture,explicitlyDenied,safePrivateStorageReport,
+  validateFileFixture,explicitlyDenied,safePrivateStorageReport,storageWriteDenied,storageDeleteDenied,storageObjectMissing,storageLifecycleReport,STORAGE_LIFECYCLE_CHECKS,
 } from "../src/lib/workspaceStorageAcceptance.mjs";
 import {validatePrivateStorageConfig} from "../scripts/workspace-team-staging-storage.mjs";
 const id=n=>String(n).repeat(8)+"-1111-4111-8111-"+String(n).repeat(12);
@@ -68,4 +68,28 @@ test("report never certifies production, migrations or live realtime",()=>{
   assert.equal(r.verified_exact_sha256,true);
   assert.equal(r.migration_history_verified,false);
   assert.throws(()=>safePrivateStorageReport(["bad"]),/unsafe-evidence/);
+});
+
+test("write denial requires authorization evidence, not arbitrary error or duplicate",()=>{
+ for(const error of [{status:403},{code:"42501"},{status:400,message:"new row violates row-level security policy"}])
+  assert.equal(storageWriteDenied({data:null,error}),true);
+ for(const error of [{status:400,message:"invalid request"},{status:409,message:"already exists"},{status:500},{status:404}])
+  assert.equal(storageWriteDenied({data:null,error}),false);
+ assert.equal(storageWriteDenied({data:{path:"leak"},error:{status:403}}),false);
+ assert.equal(storageDeleteDenied({data:[],error:null}),true);
+ assert.equal(storageDeleteDenied({data:[{name:"deleted"}],error:null}),false);
+ assert.equal(storageObjectMissing({data:null,error:{status:400,message:"Object not found"}}),true);
+ assert.equal(storageObjectMissing({data:null,error:{status:403}}),false);
+});
+test("lifecycle report requires exact ordered proof and preserves production/account limitations",()=>{
+ const read=safePrivateStorageReport(["four_distinct_verified_accounts","verified_private_file_and_owner_project",
+ "private_metadata_hidden_from_other_accounts","owner_bytes_match_size_and_trusted_hash",
+ "other_accounts_cannot_download_or_sign","anonymous_public_url_is_not_accessible"]);
+ const result=storageLifecycleReport(read,[...STORAGE_LIFECYCLE_CHECKS]);
+ assert.equal(result.summary.passed,15);
+ assert.equal(result.verified_original_unchanged,true);
+ assert.equal(result.production_certified,false);
+ assert.equal(result.application_data_modified,true);
+ assert.throws(()=>storageLifecycleReport(read,STORAGE_LIFECYCLE_CHECKS.slice(1)));
+ assert.throws(()=>storageLifecycleReport(read,[...STORAGE_LIFECYCLE_CHECKS].reverse()));
 });

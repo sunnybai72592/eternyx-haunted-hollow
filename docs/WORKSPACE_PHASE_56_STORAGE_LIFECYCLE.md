@@ -1,0 +1,7 @@
+# Workspace Phase 56 — disposable private Storage lifecycle
+
+PR #902 merged; CI passed. A read-only staging preflight confirmed the bucket is private, with zero Workspace fixture Auth accounts, teams and private objects. No real Storage API mutations were executed.
+
+The Phase 56 suite extends the existing read-only file hash checks with a separate random unregistered object under the verified dedicated owner's project. Four genuine fixture identities must share the Auth Admin marker and exact receipt IDs. Test owner upload and byte hash/contents, unauthorized foreign-prefix insert attempts, unauthorized upsert attempts, unauthorized deletes (including zero-row no-op), owner overwrite denial, owner removal, explicit absence and restoration from the runner's known synthetic bytes. Clean up only random paths checked absent before use, then verify the registered original bytes are unchanged. Stop on unexpected responses or uncertain cleanup. No service-role key used by the suite, no database object-table manipulation, no original file deletion. Generic network/400/409/500 errors do not prove authorization denial.
+
+This is recovery from known bytes, not server backup or account recovery. The default standalone Storage command remains read-only. Run the existing Phase 52 suite with a fresh completed Phase 51 fixture receipt. Actual authenticated Storage/Realtime/browser and account deletion/recovery remain outstanding. No production changes, migrations, paid infrastructure or dependencies.
