@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/functions/eternyx-ai-chat/**'
       - 'supabase/functions/_shared/ai-provider.ts'
+      - 'supabase/functions/_shared/ai-provider-stream.mjs'
       - 'supabase/functions/_shared/ai-chat-staging-pilot.mjs'
       - 'src/pages/EternyxAI.tsx'
       - 'src/lib/ai/chat-recovery.mjs'
@@ -24,4 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs tests/ai-chat-recovery.test.mjs
+      - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs tests/ai-chat-recovery.test.mjs tests/ai-chat-provider-stream.test.mjs
