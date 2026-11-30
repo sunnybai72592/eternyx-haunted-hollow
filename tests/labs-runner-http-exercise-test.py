@@ -71,8 +71,10 @@ class LiveExerciseTest(unittest.TestCase):
         def exchange(path,payload,deadline):
             calls.append(payload)
             return response(min(len(calls)-1,4))
+        captured=[]
         with self.assertRaisesRegex(RuntimeError,"invalid host"):
-            m.mission("fixture",lambda:None,exchange)
+            m.mission("fixture",lambda:None,exchange,capture=captured.append)
+        self.assertEqual(captured,[])
         self.assertEqual(len(calls),6)
 
     def test_diagnostic_bundle_cannot_be_used_as_exercise(self):
