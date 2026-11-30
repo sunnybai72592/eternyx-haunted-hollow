@@ -24,7 +24,7 @@ const responses=[["200 OK",'{"status":"ready"}'],["200 OK",'{"role":"learner","d
  (i===4?"Allow: GET\r\n":"")+"Content-Length: "+Buffer.byteLength(body)+"\r\n\r\n"+body));
 
 function query(sql,role="service_role"){
-  assert.ok(["service_role","postgres","authenticated","anon"].includes(role));
+  assert.ok(["service_role","postgres","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call"].includes(role));
   const result=spawnSync("docker",["exec","-i",name,"psql","-X","-qAt","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],
     {input:"SET ROLE "+role+";\n"+sql+"\n",encoding:"utf8",timeout:20000});
   if(result.error||result.status!==0)throw Error("Disposable SQL execution failed: "+(result.stderr??result.error));
@@ -47,7 +47,13 @@ async function rpc(fn,p){
   else if(fn==="ctf_http_submit_assessment")args=[p.p_user,p.p_session,p.p_grant_hash,JSON.stringify(p.p_answers)];
   else if(fn==="ctf_http_read_assessment")args=[p.p_user,p.p_session];
   else throw Error("Unexpected rehearsal RPC");
-  return {data:call(fn,args),error:null};
+  // Actual private wrapper calls under separate emulated service identities.
+  const routes={ctf_http_record_fenced_observation:["record_fenced","eternyx_labs_observe_call"],
+    ctf_http_submit_assessment:["submit_grade","eternyx_labs_grade_call"],
+    ctf_http_read_assessment:["read_grade","eternyx_labs_grade_call"]};
+  const route=routes[fn];
+  if(!route)return {data:call(fn,args),error:null};
+  return {data:JSON.parse(query("SELECT to_jsonb(eternyx_labs_assessment_private."+route[0]+"("+args.map(v=>v===null?"NULL":lit(v)).join(",")+"));",route[1])),error:null};
 }
 function signed(who,id){
   const expected={userId:who,sessionId:id,instanceRef:instance(id),bundleSha:bundle,nonce:randomBytes(32).toString("hex")};
@@ -87,7 +93,21 @@ assert.throws(()=>query("SELECT provider_instance_ref FROM public.ctf_range_sess
 assert.throws(()=>query("SELECT id FROM public.ctf_range_sessions;","anon"),/permission denied/i);
 console.log("PASS access grants, browser RLS and private instance columns");
 
-await assert.rejects(admitEvidence(signed(A,sa)));
+await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
+for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
+ for(const table of ["ctf_http_assessment_observations","ctf_http_assessment_results"]){
+  assert.throws(()=>query("INSERT INTO public."+table+" DEFAULT VALUES;",role),/permission denied/i);
+  assert.throws(()=>query("SELECT count(*) FROM public."+table+";",role),/permission denied/i);
+ }
+ assert.throws(()=>query("SELECT public.ctf_http_record_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL);",role),/permission denied/i);
+}
+for(const role of ["service_role","eternyx_labs_observe_call","anon","authenticated"])
+ assert.throws(()=>query("SELECT eternyx_labs_assessment_private.read_grade(NULL,NULL);",role),/permission denied/i);
+for(const role of ["service_role","eternyx_labs_grade_call","anon","authenticated"])
+ assert.throws(()=>query("SELECT eternyx_labs_assessment_private.record_fenced(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);",role),/permission denied/i);
+assert.equal(query("SELECT count(*) FROM pg_roles WHERE rolname IN ('eternyx_labs_observe_owner','eternyx_labs_grade_owner','eternyx_labs_observe_call','eternyx_labs_grade_call') AND NOT rolcanlogin AND NOT rolbypassrls AND NOT rolsuper AND NOT rolcreaterole;","postgres"),"4");
+assert.equal(query("SELECT count(*) FROM pg_auth_members WHERE roleid IN (SELECT oid FROM pg_roles WHERE rolname IN ('eternyx_labs_observe_owner','eternyx_labs_grade_owner'));","postgres"),"0");
+console.log("PASS private role split, direct record writes blocked, no legacy RPC or cross-role admission");
 query("UPDATE public.ctf_http_assessment_policy SET enabled=true,reviewed_bundle_sha="+lit(bundle)+";","postgres");
 await assert.rejects(submit(A,sa,ta));
 const ea=signed(A,sa),eb=signed(B,sb);
@@ -97,7 +117,7 @@ await assert.rejects(admit(ea,"foreign-worker"));
 await assert.rejects(admit(ea,owner,"ffffffff-ffff-4fff-8fff-ffffffffffff"));
 query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
 await assert.rejects(admit(ea));
-assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations;"),"0");
+assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations;","postgres"),"0");
 query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
 assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","authenticated"),/permission denied/i);
 assert.throws(()=>query("SELECT public.ctf_http_record_fenced_observation(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","anon"),/permission denied/i);
@@ -138,7 +158,7 @@ assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),fal
 assert.equal(call("ctf_range_worker_report",[replacement,takeover.fence_id,sb,"expired",null]),true);
 assert.equal(check(sb,B,tb),false);assert.equal((await read(B,sb)).correct,6);
 assert.equal(query("SELECT count(*) FROM public.ctf_range_sessions WHERE status IN ('queued','provisioning','running','stopping');"),"0");
-assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_results;"),"2");
+assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_results;","postgres"),"2");
 query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false,max_active_sessions=0,max_starts_per_24h=0,max_reserved_minutes_per_24h=0; UPDATE public.ctf_http_assessment_policy SET enabled=false;","postgres");
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");

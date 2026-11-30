@@ -7,6 +7,7 @@ on:
       - 'infrastructure/cyber-range/provider/http-assessment-evidence.mjs'
       - 'scripts/sql/labs-http-assessment-candidate.sql'
       - 'scripts/sql/labs-fenced-observation-candidate.sql'
+      - 'scripts/sql/labs-assessment-roles-candidate.sql'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
       - 'supabase/migrations/*ctf*'
 permissions:
@@ -45,7 +46,7 @@ jobs:
             sleep 1
           done
           test "$stable" = true
-          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql scripts/sql/labs-fenced-observation-candidate.sql; do
+          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql scripts/sql/labs-fenced-observation-candidate.sql scripts/sql/labs-assessment-roles-candidate.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
           node --test tests/labs-http-assessment-evidence.test.mjs
