@@ -1,3 +1,4 @@
+import { executeRuntimeSuite, validateRuntimeSuite, exportRuntimeSuiteReport } from "@/lib/developerRuntimeSuite.mjs";
 import { runtimeAssertionRequest, acceptRuntimeAssertion, RUNTIME_ASSERTION_LIMIT } from "@/lib/developerRuntimeAssertions.mjs";
 import { compileLocalPreviewModules, compileLocalPreviewBundle } from "@/lib/developerLocalPreviewModules.mjs";
 import { previewModuleLocation, previewScriptBaseLine } from "@/lib/developerPreviewLocations.mjs";
@@ -74,7 +75,15 @@ export default function DeveloperProjectLab() {
   const consoleCount = useRef(0);
   const runtimeLocations=useRef<{base:number;lines:Record<number,{file:string;line:number}>}|null>(null);
   const [previewLogs,setPreviewLogs] = useState<Array<{level:string;text:string;location?:{line:number;column:number};source?:{file:string;line:number}}>>([]);
-  const pendingAssertion=useRef<{id:string;timer:number}|null>(null);
+  const pendingAssertion=useRef<{id:string;timer:number;resolve?:(status:string)=>void}|null>(null);
+  const suiteGeneration=useRef(0);
+  const [suitePlan,setSuitePlan]=useState<Array<{element:string;kind:string;expected:string}>>([]);
+  const [suiteResults,setSuiteResults]=useState<Array<{kind:string;status:string}>>([]);
+  const [suiteBusy,setSuiteBusy]=useState(false);
+  const [suiteStopOnFailure,setSuiteStopOnFailure]=useState(false);
+  const [suiteComplete,setSuiteComplete]=useState(false);
+  const cancelPending=()=>{const pending=pendingAssertion.current;if(pending){window.clearTimeout(pending.timer);pendingAssertion.current=null;pending.resolve?.("cancelled");}setAssertBusy(false);};
+  const cancelSuite=()=>{suiteGeneration.current++;cancelPending();setSuiteBusy(false);setSuiteComplete(false);};
   const assertionCount=useRef(0);
   const [assertElement,setAssertElement]=useState("result");
   const [assertKind,setAssertKind]=useState("exists");
@@ -86,7 +95,7 @@ export default function DeveloperProjectLab() {
       const pending=pendingAssertion.current;
       if(pending){
         const status=acceptRuntimeAssertion(event,previewFrame.current?.contentWindow,consoleSession.current,pending.id);
-        if(status){window.clearTimeout(pending.timer);pendingAssertion.current=null;setAssertBusy(false);setAssertResult(status);return;}
+        if(status){window.clearTimeout(pending.timer);pendingAssertion.current=null;setAssertBusy(false);if(pending.resolve)pending.resolve(status);else setAssertResult(status);return;}
       }
       if(consoleCount.current>=PREVIEW_LOG_LIMIT)return;
       const row=acceptPreviewConsoleEvent(event,previewFrame.current?.contentWindow,consoleSession.current);
@@ -98,9 +107,9 @@ export default function DeveloperProjectLab() {
       }
     };
     window.addEventListener("message",receive);
-    return ()=>{window.removeEventListener("message",receive);if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);};
+    return ()=>{window.removeEventListener("message",receive);suiteGeneration.current++;const pending=pendingAssertion.current;if(pending){window.clearTimeout(pending.timer);pendingAssertion.current=null;pending.resolve?.("cancelled");}};
   },[]);
-  const clearPreviewSession=()=>{if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;assertionCount.current=0;setAssertBusy(false);setAssertResult("");consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
+  const clearPreviewSession=()=>{cancelSuite();setSuiteResults([]);assertionCount.current=0;setAssertBusy(false);setAssertResult("");consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [importReplacing, setImportReplacing] = useState(false);
   const [importingFiles, setImportingFiles] = useState(false);
@@ -139,8 +148,9 @@ export default function DeveloperProjectLab() {
   const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
   const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
+  useLayoutEffect(()=>{if(previewStale){cancelSuite();setSuiteResults([]);}},[previewStale,previewSignature]);
   const runDomAssertion=()=>{
-    if(!previewHtml||previewStale||pendingAssertion.current||assertionCount.current>=RUNTIME_ASSERTION_LIMIT)return;
+    if(!previewHtml||previewStale||suiteBusy||pendingAssertion.current||assertionCount.current>=RUNTIME_ASSERTION_LIMIT)return;
     const frame=previewFrame.current?.contentWindow;if(!frame)return;
     try{
       const id=crypto.randomUUID();
@@ -149,6 +159,25 @@ export default function DeveloperProjectLab() {
       pendingAssertion.current={id,timer:window.setTimeout(()=>{if(pendingAssertion.current?.id===id){pendingAssertion.current=null;setAssertBusy(false);setAssertResult("timeout");}},3000)};
       frame.postMessage(request,"*");
     }catch(cause){if(pendingAssertion.current)window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;setAssertBusy(false);setAssertResult(cause instanceof Error?cause.message:"unavailable");}
+  };
+  const startRuntimeSuite=async()=>{
+    if(!previewHtml||previewStale||suiteBusy||pendingAssertion.current)return;
+    let checks;
+    try{checks=validateRuntimeSuite(suitePlan);}catch(cause){setAssertResult(cause instanceof Error?cause.message:"Invalid suite");return;}
+    if(checks.length>RUNTIME_ASSERTION_LIMIT-assertionCount.current){setAssertResult("Run preview again for enough remaining checks.");return;}
+    const frame=previewFrame.current?.contentWindow,session=consoleSession.current;
+    if(!frame||!session)return;
+    const generation=++suiteGeneration.current;
+    const current=()=>generation===suiteGeneration.current&&session===consoleSession.current&&frame===previewFrame.current?.contentWindow;
+    setSuiteBusy(true);setSuiteComplete(false);setSuiteResults([]);
+    const results=await executeRuntimeSuite(checks,check=>new Promise<string>(resolve=>{
+      if(!current()){resolve("cancelled");return;}
+      const id=crypto.randomUUID(),request=runtimeAssertionRequest(session,id,check.element,check.kind,check.expected);
+      assertionCount.current++;
+      pendingAssertion.current={id,resolve,timer:window.setTimeout(()=>{if(pendingAssertion.current?.id===id){pendingAssertion.current=null;resolve("timeout");}},3000)};
+      try{frame.postMessage(request,"*");}catch{window.clearTimeout(pendingAssertion.current.timer);pendingAssertion.current=null;resolve("unavailable");}
+    }),current,setSuiteResults,suiteStopOnFailure);
+    if(current()){setSuiteResults(results);setSuiteComplete(true);setSuiteBusy(false);}
   };
   const findings = useMemo(() => checkDeveloperProject(project), [project]);
   const savedBaseline = useMemo(() => {
@@ -671,8 +700,17 @@ export default function DeveloperProjectLab() {
                 <option value="exists">Element exists</option><option value="text-equals">Exact text content</option>
               </select>
               {assertKind==="text-equals"&&<><label htmlFor="runtime-assert-expected" className="text-xs">Expected text</label><Input id="runtime-assert-expected" maxLength={300} value={assertExpected} disabled={assertBusy} onChange={e=>{setAssertExpected(e.target.value);setAssertResult("");}}/></>}
-              <Button size="sm" variant="outline" disabled={!previewHtml||previewStale||assertBusy||assertionCount.current>=RUNTIME_ASSERTION_LIMIT} onClick={runDomAssertion}>{assertBusy?"Checking…":"Check running preview"}</Button>
+              <Button size="sm" variant="outline" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||assertionCount.current>=RUNTIME_ASSERTION_LIMIT} onClick={runDomAssertion}>{assertBusy?"Checking…":"Check running preview"}</Button>
               <p className="text-xs text-slate-400" role="status">{previewStale?"Run the current preview again before checking.":assertResult? "Runtime assertion: "+assertResult:assertionCount.current>=RUNTIME_ASSERTION_LIMIT?"Run preview again to reset check limit.":"No assertion result."}</p>
+            </section>
+            <section aria-label="Runtime assertion suite" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
+              <h3 className="text-sm font-semibold">Runtime assertion suite</h3>
+              <p className="text-xs text-slate-400">Queue the assertion above. Run sequentially against the current preview. Shares the ten-check per-run budget. Plans and results stay in memory.</p>
+              <Button size="sm" variant="outline" disabled={suiteBusy||suitePlan.length>=RUNTIME_ASSERTION_LIMIT} onClick={()=>{try{const next=validateRuntimeSuite([...suitePlan,{element:assertElement,kind:assertKind,expected:assertExpected}]);setSuitePlan(next);setSuiteResults([]);setSuiteComplete(false);}catch(cause){setAssertResult(cause instanceof Error?cause.message:"Invalid check");}}}>Add assertion to suite</Button>
+              {suitePlan.map((check,i)=><div key={i} className="flex flex-wrap items-center gap-2 text-xs"><span>{i+1}. {check.element} · {check.kind}</span><span>{suiteResults[i]?.status||"not run"}</span><Button size="sm" variant="ghost" disabled={suiteBusy} onClick={()=>{setSuitePlan(rows=>rows.filter((_,j)=>i!==j));setSuiteResults([]);setSuiteComplete(false);}}>Remove {i+1}</Button></div>)}
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={suiteStopOnFailure} disabled={suiteBusy} onChange={e=>setSuiteStopOnFailure(e.target.checked)}/>Stop suite on first failure</label>
+              <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!previewHtml||previewStale||assertBusy||suiteBusy||!suitePlan.length||suitePlan.length>RUNTIME_ASSERTION_LIMIT-assertionCount.current} onClick={startRuntimeSuite}>Run runtime suite</Button>{suiteBusy&&<Button size="sm" variant="outline" onClick={cancelSuite}>Cancel runtime suite</Button>}<Button size="sm" variant="outline" disabled={!suiteComplete||previewStale||suiteBusy} onClick={()=>download("eternyx-runtime-suite.json",exportRuntimeSuiteReport(suiteResults))}>Export runtime results</Button></div>
+              <p className="text-xs text-slate-400" role="status">{suiteBusy?"Running sequential checks…":suiteComplete?"Suite finished. "+suiteResults.filter(row=>row.status==="passed").length+" passed of "+suitePlan.length:suiteResults.length?"Partial results; export disabled.":"No completed suite."} Remaining preview checks: {RUNTIME_ASSERTION_LIMIT-assertionCount.current}.</p>
             </section>
             <section aria-label="Preview debugging console" className="space-y-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Runtime console</h3><Button size="sm" variant="outline" onClick={()=>setPreviewLogs([])}>Clear console</Button></div>
