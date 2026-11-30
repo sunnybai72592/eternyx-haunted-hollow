@@ -130,6 +130,7 @@ const EducationHistory = lazy(() => import("./pages/EducationHistory"));
 const EducationPractice = lazy(() => import("./pages/EducationPractice"));
 const EducationStudyPaths = lazy(() => import("./pages/EducationStudyPaths"));
 const EducationLms = lazy(() => import("./pages/EducationLms"));
+const EducationLmsAnalytics = lazy(() => import("./pages/EducationLmsAnalytics"));
 const EducationLmsAdmin = lazy(() => import("./pages/EducationLmsAdmin"));
 const EducationInstructorStudio = lazy(() => import("./pages/EducationInstructorStudio"));
 const EducationPublicationAdmin = lazy(() => import("./pages/EducationPublicationAdmin"));
@@ -340,6 +341,7 @@ const AppContent = () => {
                         <Route path="/education" element={<Education />} />
                         <Route path="/education/practice" element={<EducationPractice />} />
                         <Route path="/education/study-paths" element={<EducationStudyPaths />} />
+                        <Route path="/education/courses/analytics" element={<RequireAuth><EducationLmsAnalytics /></RequireAuth>} />
                         <Route path="/education/courses" element={<RequireAuth><EducationLms /></RequireAuth>} />
                         <Route path="/education/history" element={<RequireAuth><EducationHistory /></RequireAuth>} />
                         <Route path="/education/question-bank" element={<RequireAuth><EducationInstructorStudio /></RequireAuth>} />
