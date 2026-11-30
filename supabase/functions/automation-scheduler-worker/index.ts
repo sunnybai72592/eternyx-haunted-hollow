@@ -84,7 +84,7 @@ serve(async (req: Request) => {
     action=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));
   } catch { return reply({error:"Invalid worker request"},400); }
   if (!action || typeof action!=="object" || Array.isArray(action) ||
-      Object.keys(action).length!==1 || !["tick","acceptance_tick"].includes(String((action as {action?:unknown}).action))) {
+      Object.keys(action).length!==1 || ((action as {action?:unknown}).action!=="tick" && (action as {action?:unknown}).action!=="acceptance_tick")) {
     return reply({error:"Unsupported worker request"},400);
   }
 
