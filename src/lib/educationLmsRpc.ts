@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/authStore";
-import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment } from "@/lib/educationLmsContract.mjs";
+import { courseDraftSchema, ownedSchema, catalogSchema, validateClassroom, idSchema, reviewQueueSchema, publishedCourseSchema, validateReviewContent, validateEnrollment, validateDraftReceipt, validateNextRevision, revisionSchema } from "@/lib/educationLmsContract.mjs";
 
 // Staging-only and disabled by default. No production origin or fallback.
 const STAGING_URL="https://mhodwvypfbxafamkrgsk.supabase.co";
@@ -43,8 +43,16 @@ export async function createCourse(owner:string,draft:Draft){
  const d=courseDraftSchema.parse(draft);
  return idSchema.parse(await rpc(owner,"education_lms_create",{p_title:d.title,p_description:d.description,p_lessons:d.lessons}));
 }
-export async function requestCourseReview(owner:string,id:string){
- if(await rpc(owner,"education_lms_request",{p_course:idSchema.parse(id)})!==true)throw Error("Review request not confirmed.");
+export async function requestCourseReview(owner:string,id:string,revision:number){
+ if(await rpc(owner,"education_lms_request_revision",{p_course:idSchema.parse(id),p_revision:revisionSchema.parse(revision)})!==true)throw Error("Review request not confirmed.");
+}
+export type RecoveredDraft=Draft & {id:string;revision:number;state:"draft"|"rejected"};
+export async function loadCourseDraft(owner:string,id:string):Promise<RecoveredDraft>{
+ return validateDraftReceipt(await rpc(owner,"education_lms_load_draft",{p_course:idSchema.parse(id)}),id);
+}
+export async function saveCourseDraft(owner:string,id:string,revision:number,draft:Draft){
+ const d=courseDraftSchema.parse(draft);
+ return validateNextRevision(await rpc(owner,"education_lms_save_draft",{p_course:idSchema.parse(id),p_revision:revisionSchema.parse(revision),p_title:d.title,p_description:d.description,p_lessons:d.lessons}),revision);
 }
 export async function completeCourseLesson(owner:string,id:string,number:number){
  if(!Number.isInteger(number)||number<1||number>50)throw Error("Invalid lesson.");
