@@ -30,3 +30,48 @@ export function workspaceArtifactNotePayload({draft,current,owner,project,title}
 export function verifyArtifactReceipt(row,payload){
  return Boolean(row&&UUID.test(row.id)&&row.owner_id===payload.owner_id&&row.project_id===payload.project_id&&row.kind==="note");
 }
+
+// Snapshot headers are user-editable hints, NOT authenticated provenance.
+// Never derive navigation from arbitrary note text.
+export function identifyWorkspaceArtifact(item){
+ if(item?.kind!=="note"||typeof item.note_text!=="string"||item.note_text.length>12000||item.note_text.includes("\0"))return null;
+ for(const [source,meta] of Object.entries(WORKSPACE_ARTIFACT_SOURCES)){
+  const prefix="ETERNYX "+meta.label+" — private snapshot\nSource: "+meta.route+"\n\n";
+  if(item.note_text.startsWith(prefix)&&item.note_text.slice(prefix.length).trim())
+   return {source,label:meta.label,route:meta.route};
+ }
+ return null;
+}
+export function workspaceArtifactCatalog(projects,items,owner,{source="all",status="all",query="",page=0}={}){
+ if(!UUID.test(owner)||!Array.isArray(projects)||projects.length>100||!Array.isArray(items)||items.length>5000||
+   !["all",...Object.keys(WORKSPACE_ARTIFACT_SOURCES)].includes(source)||
+   !["all","active","archived"].includes(status)||typeof query!=="string"||query.length>120||
+   !Number.isSafeInteger(page)||page<0)throw Error("Invalid artifact library scope.");
+ const byProject=new Map();
+ for(const p of projects){
+  if(!UUID.test(p?.id)||p.owner_id!==owner||byProject.has(p.id)||!["active","archived"].includes(p.status)||
+    typeof p.name!=="string"||!p.name.trim()||p.name.length>120)throw Error("Invalid private project snapshot.");
+  byProject.set(p.id,p);
+ }
+ const seen=new Set(),records=[];
+ const counts={developer:0,ai:0,education:0};
+ for(const item of items){
+  const p=byProject.get(item?.project_id);
+  if(!UUID.test(item?.id)||item.owner_id!==owner||!p||seen.has(item.id))throw Error("Invalid private item snapshot.");
+  seen.add(item.id);
+  const artifact=identifyWorkspaceArtifact(item);
+  if(!artifact)continue;
+  if(typeof item.title!=="string"||!item.title.trim()||item.title.length>160||
+    typeof item.created_at!=="string"||!Number.isFinite(Date.parse(item.created_at)))
+    throw Error("Invalid artifact metadata.");
+  counts[artifact.source]++;
+  records.push({id:item.id,projectId:p.id,projectName:p.name,projectStatus:p.status,title:item.title,
+    createdAt:item.created_at,...artifact});
+ }
+ const phrase=query.trim().toLocaleLowerCase();
+ const filtered=records.filter(r=>(source==="all"||r.source===source)&&(status==="all"||r.projectStatus===status)&&
+   (!phrase||(r.title+" "+r.projectName+" "+r.label).toLocaleLowerCase().includes(phrase)));
+ filtered.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||a.id.localeCompare(b.id));
+ const pageSize=10,pages=Math.max(1,Math.ceil(filtered.length/pageSize)),index=Math.min(page,pages-1);
+ return {counts,total:records.length,matching:filtered.length,page:index,pages,rows:filtered.slice(index*pageSize,(index+1)*pageSize)};
+}

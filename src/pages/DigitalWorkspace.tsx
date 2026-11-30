@@ -17,6 +17,8 @@ import WorkspaceRecoveryCenter from "@/components/workspace/WorkspaceRecoveryCen
 import WorkspaceRecoveryForkPanel from "@/components/workspace/WorkspaceRecoveryForkPanel";
 import WorkspaceReconciliationJournal from "@/components/workspace/WorkspaceReconciliationJournal";
 import WorkspaceGlobalSearch from "@/components/workspace/WorkspaceGlobalSearch";
+import WorkspaceArtifactLibrary from "@/components/workspace/WorkspaceArtifactLibrary";
+import {identifyWorkspaceArtifact} from "@/lib/workspaceArtifactHandoff.mjs";
 import WorkspaceTaskFocus from "@/components/workspace/WorkspaceTaskFocus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,6 +79,8 @@ export default function DigitalWorkspace() {
   const currentOwner = useRef<string | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const [loadedOwner, setLoadedOwner] = useState<string | null>(null);
+  const [artifactSnapshotFresh,setArtifactSnapshotFresh]=useState(false);
+  const [artifactFocus,setArtifactFocus]=useState<{owner:string;projectId:string;itemId:string}|null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -116,6 +120,7 @@ export default function DigitalWorkspace() {
 
   const load = useCallback(async (userId: string) => {
     setLoading(true);
+    setArtifactSnapshotFresh(false);
     try {
       // RLS is authoritative; these explicit filters also avoid accidental data mixing in UI.
       const [projectRows, taskRows, itemRows, eventResult] = await Promise.all([
@@ -135,6 +140,7 @@ export default function DigitalWorkspace() {
       setProjectId((previous) => nextProjects.some((project) => project.id === previous)
         ? previous : nextProjects[0]?.id ?? null);
       setLoadedOwner(userId);
+      setArtifactSnapshotFresh(true);
       setError("");
     } catch (failure) {
       if (currentOwner.current === userId) setError(
@@ -157,6 +163,7 @@ export default function DigitalWorkspace() {
     setForkTarget(null);
     setRecoveryRefreshKey(0);
     setLoadedOwner(null);
+    setArtifactSnapshotFresh(false);setArtifactFocus(null);
     setError("");
     setNotice("");
     setLoading(Boolean(owner));
@@ -556,6 +563,13 @@ export default function DigitalWorkspace() {
   };
 
   const ownedDataVisible = Boolean(owner && loadedOwner === owner);
+  useEffect(()=>{
+    if(!artifactFocus||artifactFocus.owner!==owner||!ownedDataVisible||!artifactSnapshotFresh||loading||busy||projectId!==artifactFocus.projectId)return;
+    if(useAuthStore.getState().user?.id!==owner)return;
+    const target=document.getElementById("workspace-saved-item-"+artifactFocus.itemId);
+    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"});}
+    setArtifactFocus(null);
+  },[artifactFocus,owner,ownedDataVisible,artifactSnapshotFresh,loading,busy,projectId]);
 
   return <main className="mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-6 text-foreground sm:px-6">
     <header className="space-y-3">
@@ -623,6 +637,17 @@ export default function DigitalWorkspace() {
               ?.scrollIntoView({ behavior: "smooth", block: "start" }), 25);
           }} />
 
+        <WorkspaceArtifactLibrary key={owner} owner={owner} projects={projects} items={items}
+          disabled={busy||loading||!artifactSnapshotFresh}
+          onOpen={(targetProjectId,targetItemId)=>{
+            if(!artifactSnapshotFresh||loading||busy||useAuthStore.getState().user?.id!==owner)return;
+            const target=projects.find(p=>p.id===targetProjectId&&p.owner_id===owner);
+            const item=items.find(i=>i.id===targetItemId&&i.project_id===targetProjectId&&i.owner_id===owner);
+            if(!target||!item||!identifyWorkspaceArtifact(item))return;
+            if(target.status==="archived")setShowArchived(true);
+            setSearch("");setProjectId(targetProjectId);setItemFilter("all");setItemQuery("");
+            setArtifactFocus({owner,projectId:targetProjectId,itemId:targetItemId});
+          }} />
         <WorkspaceTaskFocus projects={projects} tasks={tasks} disabled={busy}
           onOpen={(targetProjectId, targetTaskId) => {
             const found = tasks.find((task) => task.id === targetTaskId);
@@ -1001,7 +1026,7 @@ export default function DigitalWorkspace() {
                   <Input id="workspace-item-search" placeholder="Search titles and saved text" value={itemQuery} onChange={(event) => setItemQuery(event.target.value)} className="min-w-[180px] flex-1" />
                 </div>
                 <div className="divide-y divide-border">
-                  {shownItems.map((item) => <article key={item.id} className="space-y-2 py-4">
+                  {shownItems.map((item) => <article key={item.id} id={"workspace-saved-item-"+item.id} tabIndex={-1} className="space-y-2 py-4 scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.kind === "file" ? <Download className="h-4 w-4 text-cyan-400" aria-hidden="true" /> :
                         item.kind === "link" ? <Link2 className="h-4 w-4 text-cyan-400" aria-hidden="true" /> :
