@@ -24,7 +24,7 @@ const responses=[["200 OK",'{"status":"ready"}'],["200 OK",'{"role":"learner","d
  (i===4?"Allow: GET\r\n":"")+"Content-Length: "+Buffer.byteLength(body)+"\r\n\r\n"+body));
 
 function query(sql,role="service_role"){
-  assert.ok(["service_role","postgres","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call"].includes(role));
+  assert.ok(["service_role","postgres","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call","eternyx_labs_challenge_call"].includes(role));
   const result=spawnSync("docker",["exec","-i",name,"psql","-X","-qAt","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],
     {input:"SET ROLE "+role+";\n"+sql+"\n",encoding:"utf8",timeout:20000});
   if(result.error||result.status!==0)throw Error("Disposable SQL execution failed: "+(result.stderr??result.error));
@@ -55,8 +55,8 @@ async function rpc(fn,p){
   if(!route)return {data:call(fn,args),error:null};
   return {data:JSON.parse(query("SELECT to_jsonb(eternyx_labs_assessment_private."+route[0]+"("+args.map(v=>v===null?"NULL":lit(v)).join(",")+"));",route[1])),error:null};
 }
-function signed(who,id){
-  const expected={userId:who,sessionId:id,instanceRef:instance(id),bundleSha:bundle,nonce:randomBytes(32).toString("hex")};
+function signed(who,id,nonce=randomBytes(32).toString("hex")){
+  const expected={userId:who,sessionId:id,instanceRef:instance(id),bundleSha:bundle,nonce};
   const now=Date.now();
   return {expected,responses,publicKey,trustedFingerprint,envelope:createEvidence({expected,responses,privateKey,now}),now,rpc};
 }
@@ -132,7 +132,31 @@ const reviewedAdmit=createReviewedEvidenceAdmission({reviewerPublicKey:reviewer.
  reviewerFingerprint:publicKeyFingerprint(reviewer.privateKey),rpc});
 const reviewed=input=>({authorization,signerPublicKey:publicKey,expected:input.expected,responses,
  proof:createReviewedRuntimeEvidence({authorization,expected:input.expected,responses,privateKey,now:Date.now()})});
-const ra=reviewed(ea),rb=reviewed(eb);
+const issueChallenge=(who,id,worker=owner,workerFence=fence)=>JSON.parse(query(
+ "SELECT eternyx_labs_assessment_private.issue_challenge("+[who,id,bundle,worker,workerFence].map(lit).join(",")+");","eternyx_labs_challenge_call"));
+for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
+ assert.throws(()=>query("SELECT eternyx_labs_assessment_private.issue_challenge(NULL,NULL,NULL,NULL,NULL);",role),/permission denied/i);
+}
+assert.throws(()=>query("SELECT eternyx_labs_assessment_private.record_fenced(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);","eternyx_labs_challenge_call"),/permission denied/i);
+assert.throws(()=>query("SELECT count(*) FROM eternyx_labs_assessment_private.observation_challenges;","eternyx_labs_challenge_call"),/permission denied/i);
+assert.deepEqual(issueChallenge(B,sa),{ok:false});
+assert.deepEqual(issueChallenge(A,sa,"foreign-worker"),{ok:false});
+assert.deepEqual(issueChallenge(A,sa,owner,"ffffffff-ffff-4fff-8fff-ffffffffffff"),{ok:false});
+await assert.rejects(reviewedAdmit(reviewed(ea))); // correctly signed but no issued nonce
+const ca=issueChallenge(A,sa),cb=issueChallenge(B,sb);
+assert.equal(ca.ok,true);assert.equal(cb.ok,true);
+assert.match(ca.nonce,/^[a-f0-9]{64}$/);assert.notEqual(ca.nonce,cb.nonce);
+assert.deepEqual(issueChallenge(A,sa),{ok:false});
+await assert.rejects(reviewedAdmit(reviewed(signed(A,sa,cb.nonce))));
+await assert.rejects(reviewedAdmit(reviewed(ea))); // runtime-selected nonce
+const ra=reviewed(signed(A,sa,ca.nonce)),rb=reviewed(signed(B,sb,cb.nonce));
+assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.observation_challenges WHERE consumed_at IS NOT NULL;","postgres"),"0");
+// Move only the disposable challenge timestamps temporarily to exercise expiry.
+const saved=JSON.parse(query("SELECT jsonb_build_object('issued',issued_at,'expires',expires_at) FROM eternyx_labs_assessment_private.observation_challenges WHERE session_id="+lit(sa)+";","postgres"));
+query("UPDATE eternyx_labs_assessment_private.observation_challenges SET issued_at=clock_timestamp()-interval '2 seconds',expires_at=clock_timestamp()-interval '1 second' WHERE session_id="+lit(sa)+";","postgres");
+await assert.rejects(reviewedAdmit(ra));
+query("UPDATE eternyx_labs_assessment_private.observation_challenges SET issued_at="+lit(saved.issued)+",expires_at="+lit(saved.expires)+" WHERE session_id="+lit(sa)+";","postgres");
+console.log("PASS separate issuer, unknown and foreign nonce denial, expired challenge denial, one challenge per session");
 const foreignReviewer=generateKeyPairSync("ed25519");
 const foreign=issueRuntimeSignerAuthorization({...reviewFields,reviewerPrivateKey:foreignReviewer.privateKey});
 const refenced=issueRuntimeSignerAuthorization({...reviewFields,workerFence:"ffffffff-ffff-4fff-8fff-ffffffffffff"});
@@ -142,6 +166,8 @@ assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_observations
 assert.equal((await reviewedAdmit(ra)).recorded,true);
 assert.equal((await reviewedAdmit(rb)).recorded,true);
 await assert.rejects(reviewedAdmit(ra));
+assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.observation_challenges WHERE consumed_at IS NOT NULL;","postgres"),"2");
+console.log("PASS two issued challenges consumed atomically with observations");
 console.log("PASS independent synthetic reviewer pin, reviewed signer and fence binding, certificate substitution denial");
 console.log("PASS fenced observation: wrong owner, wrong fence, expired lease, direct RPC denial, valid signed evidence and replay");
 await assert.rejects(submit(B,sa,ta));await assert.rejects(submit(A,sa,tb));
