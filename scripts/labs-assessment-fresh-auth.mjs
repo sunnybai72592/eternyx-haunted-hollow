@@ -40,7 +40,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    console.log("Fresh assessment configuration accepted; zero network requests.");
   }else console.log(JSON.stringify(await runFresh(process.env),null,2));
  }catch(e){
-  console.error(/^labs_(auth|staging|assessment_staging|assessment_fresh)_[a-z_]+$/.test(e?.message??"")?e.message:"labs_assessment_fresh_failed");
+  console.error(/^labs_(auth|staging|assessment_staging|assessment_fresh)_[a-z_]+(?:_http_[0-9]{3})?$/.test(e?.message??"")?e.message:"labs_assessment_fresh_failed");
   process.exitCode=1;
  }
 }

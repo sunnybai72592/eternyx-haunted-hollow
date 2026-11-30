@@ -88,7 +88,7 @@ export async function run(cfg,fetcher=globalThis.fetch){
  }
  for(const [label,token] of [["missing",null],["invalid","invalid.jwt.token"]]){
   const denied=await call(ENDPOINT,token,"POST",{action:"read",sessionId:MISSING});
-  if(![401,403].includes(denied.status))fail("gateway_auth_denial");
+  if(![401,403].includes(denied.status))fail("gateway_auth_denial_"+label+"_http_"+(Number.isInteger(denied.status)?denied.status:"unknown"));
   mark("gateway_"+label+"_jwt_denied");
  }
  return {schema:"eternyx.labs.dormant-assessment-http.v1",projectRef:cfg.ref,observedAt:new Date().toISOString(),
@@ -102,5 +102,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const cfg=configFromEnv(process.env);
   console.log(JSON.stringify(process.argv[2]==="--run"?await run(cfg):
    {schema:"eternyx.labs.dormant-assessment-config.v1",stagingOnly:true,networkRequests:0},null,2));
- }catch(e){console.error(/^labs_assessment_staging_[a-z_]+$/.test(e?.message??"")?e.message:"labs_assessment_staging_failed");process.exitCode=1;}
+ }catch(e){console.error(/^labs_assessment_staging_[a-z_]+(?:_http_[0-9]{3})?$/.test(e?.message??"")?e.message:"labs_assessment_staging_failed");process.exitCode=1;}
 }
