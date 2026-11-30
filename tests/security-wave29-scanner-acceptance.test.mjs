@@ -20,3 +20,45 @@ test('completed provider results require provenance, identifier and coverage',()
 test('failed login prevents provider traffic',async()=>{
  let count=0;await assert.rejects(scannerAcceptance(env,async()=>{count++;return new Response('{}',{status:401});}),/login-A/);assert.equal(count,1);
 });
+
+test('real acceptance contract requires revoked session denial and restored owner history',async()=>{
+ const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+ const id='33333333-3333-4333-8333-333333333333';
+ const token=(sub,session_id)=>'a.'+Buffer.from(JSON.stringify({sub,session_id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.b';
+ const a=token(owner,'44444444-4444-4444-8444-444444444444'),b=token(other,'55555555-5555-4555-8555-555555555555'),fresh=token(owner,'66666666-6666-4666-8666-666666666666');
+ for(const revokedStatus of [401,429]){
+  let signedOut=false,logins=0;
+  const mock=async(url,opts)=>{
+   const path=new URL(url).pathname,auth=opts.headers.Authorization?.slice(7),body=opts.body;
+   const reply=(value,status=200)=>new Response(JSON.stringify(value),{status});
+   if(path==='/auth/v1/token'){
+    if(url.includes('refresh_token'))return reply({error_code:'refresh_token_not_found'},400);
+    const t=[a,b,fresh][logins++];return reply({access_token:t,refresh_token:'synthetic',user:{id:t===b?other:owner}});
+   }
+   if(path==='/auth/v1/user')return reply({id:auth===b?other:owner,is_anonymous:false});
+   if(path==='/auth/v1/logout'){signedOut=true;return reply({});}
+   if(path.startsWith('/rest/v1/')){
+    if(auth===b||(auth===a&&signedOut))return reply([]);
+    return reply([{id,user_id:owner,scan_type:'cve-keyword-research',status:'completed',analysis_type:'dns_security'}]);
+   }
+   if(path.startsWith('/functions/v1/')){
+    if(!auth)return reply({},401);
+    if(body.length>4096)return reply({},413);
+    if(body.includes('127.0.0.1')||body.includes('http://invalid')||body.includes('"product":""'))return reply({},400);
+    if(signedOut&&auth===a)return reply({},revokedStatus);
+    const base={success:true,coverage_limitations:['synthetic']};
+    if(path.endsWith('vulnerability-scanner'))return reply({...base,scan_id:id,source_url:'https://nvd.nist.gov/',candidate_cves:[]});
+    if(path.endsWith('dns-analyzer'))return reply({...base,analysis_id:id,domain:'example.com',dns_records:1});
+   }
+   throw Error('unexpected mock request');
+  };
+  if(revokedStatus===429){await assert.rejects(scannerAcceptance(env,mock),/cve-revoked-session-denied/);continue;}
+  const result=await scannerAcceptance(env,mock);
+  assert.ok(result.checks.includes('cve-revoked-session-denied'));
+  assert.ok(result.checks.includes('dns-revoked-session-denied'));
+  assert.ok(result.checks.includes('A-new-session'));
+  assert.ok(result.checks.includes('recovered-history-0'));
+  assert.equal(result.complete,false);
+  assert.deepEqual(result.pending,['tls-authorized-host-required']);
+ }
+});

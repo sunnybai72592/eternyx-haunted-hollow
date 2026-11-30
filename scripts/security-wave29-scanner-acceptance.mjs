@@ -1,5 +1,7 @@
 import { configuration, ORIGIN } from './security-wave18-real-auth.mjs';
 import { pathToFileURL } from 'node:url';
+import { sessionClaims } from './security-wave21-live-fence.mjs';
+import { revokedRefresh } from './security-wave19-session-evidence.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const insist=(condition,label)=>{if(!condition)throw new Error(label);};
 export function scannerConfig(env){
@@ -33,14 +35,15 @@ export async function scannerAcceptance(env,fetcher=fetch){
  };
  const login=async(account,label)=>{
   const result=await call('/auth/v1/token?grant_type=password',null,'POST',account);
-  insist(result.ok&&typeof result.data?.access_token==='string','login-'+label);
+  insist(result.ok&&typeof result.data?.access_token==='string'&&typeof result.data?.refresh_token==='string','login-'+label);
   const token=result.data.access_token;
   const user=await call('/auth/v1/user',token);
   mark('verified-'+label,user.ok&&UUID.test(user.data?.id??'')&&user.data.id===result.data.user?.id&&user.data.is_anonymous!==true);
-  return {token,id:user.data.id};
+  return {token,id:user.data.id,refresh:result.data.refresh_token,...sessionClaims(token,user.data.id)};
  };
  const a=await login(accounts[0],'A'),b=await login(accounts[1],'B');
- mark('distinct-accounts',a.id!==b.id);
+ mark('distinct-accounts',a.id!==b.id&&a.session!==b.session);
+ const historyPaths=[];
  const specs=[
   {kind:'cve',slug:'vulnerability-scanner',body:{vendor:'OpenSSL',product:'OpenSSL'},invalid:{product:''},table:'vulnerability_scans',id:'scan_id',type:'cve-keyword-research'},
   {kind:'dns',slug:'dns-analyzer',body:{domain:'example.com'},invalid:{domain:'http://invalid'},table:'ai_security_analysis',id:'analysis_id',type:'dns_security'},
@@ -56,11 +59,36 @@ export async function scannerAcceptance(env,fetcher=fetch){
   if(s.kind==='tls'&&result.status===202){pending.push('tls-provider-in-progress');continue;}
   mark(s.kind+'-provider-completed',result.status===200&&validResult(s.kind,result.data)&&(s.kind!=='tls'||result.data.hostname===hostname));
   const id=result.data[s.id],q='/rest/v1/'+s.table+'?select=id,user_id,'+(s.kind==='cve'?'scan_type,status':'analysis_type')+'&id=eq.'+id;
+  historyPaths.push(q);
   const own=await call(q,a.token),foreign=await call(q,b.token);
   mark(s.kind+'-owner-history',own.ok&&Array.isArray(own.data)&&own.data.length===1&&own.data[0].id===id&&own.data[0].user_id===a.id&&(s.kind==='cve'?own.data[0].scan_type===s.type&&own.data[0].status==='completed':own.data[0].analysis_type===s.type));
   mark(s.kind+'-foreign-history-denied',foreign.ok&&Array.isArray(foreign.data)&&foreign.data.length===0);
  }
- return {schema:'eternyx-wave29-scanner-observation-v1',project:'mhodwvypfbxafamkrgsk',checks,pending,complete:pending.length===0,productionAuthorized:false,independentlyAttested:false};
+ // Local logout affects only this dedicated test session.
+ mark('old-token-unexpired-before-logout',a.expiry>Date.now()+60000);
+ mark('logout-A',(await call('/auth/v1/logout?scope=local',a.token,'POST')).ok);
+ const refresh=await call('/auth/v1/token?grant_type=refresh_token',null,'POST',{refresh_token:a.refresh});
+ mark('refresh-revoked-A',revokedRefresh(refresh.status,refresh.data));
+ for(const s of specs){
+  if(s.kind==='tls'&&!hostname)continue;
+  // Valid input exercises the admission boundary; a validation error or 429 cannot pass.
+  const denied=await call('/functions/v1/'+s.slug,a.token,'POST',s.body);
+  mark(s.kind+'-revoked-session-denied',denied.status===401);
+ }
+ mark('old-token-still-unexpired',a.expiry>Date.now()+5000);
+ for(const q of historyPaths){
+  const denied=await call(q,a.token);
+  mark('revoked-history-'+historyPaths.indexOf(q),denied.ok&&Array.isArray(denied.data)&&denied.data.length===0);
+ }
+ const bIdentity=await call('/auth/v1/user',b.token);
+ mark('B-session-unaffected',bIdentity.ok&&bIdentity.data?.id===b.id);
+ const renewed=await login(accounts[0],'A-recovered');
+ mark('A-new-session',renewed.id===a.id&&renewed.session!==a.session);
+ for(const q of historyPaths){
+  const restored=await call(q,renewed.token);
+  mark('recovered-history-'+historyPaths.indexOf(q),restored.ok&&Array.isArray(restored.data)&&restored.data.length===1&&restored.data[0].user_id===a.id);
+ }
+ return {schema:'eternyx-wave31-scanner-observation-v2',observedAt:new Date().toISOString(),project:'mhodwvypfbxafamkrgsk',checks,pending,complete:pending.length===0,productionAuthorized:false,independentlyAttested:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
