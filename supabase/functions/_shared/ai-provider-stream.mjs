@@ -70,7 +70,10 @@ export async function readChatCompletionStream(response,{onDelta=()=>{},maxBytes
    if(bytes>maxBytes)throw Error("Oversized completion stream");
    buffer+=decoder.decode(chunk.value,{stream:true});
    drain(false);
-   if(done&&(buffer.length||data.length))throw Error("Unexpected trailing stream data");
+   if(done){
+    buffer+=decoder.decode();
+    if(buffer.length||data.length)throw Error("Unexpected trailing stream data");
+   }
   }
   return output.trim();
  }finally{
