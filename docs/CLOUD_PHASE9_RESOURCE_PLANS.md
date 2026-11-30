@@ -1,0 +1,9 @@
+# Cloud Phase 9 — resource planning foundations
+
+The account can save up to four plans tied to existing owner-specific provider intents. Per slot: 1–2 CPU cores, 256–2048 MiB memory in 256 MiB steps, 1–10 GiB storage and 15–60 minutes in 15-minute steps. Aggregate maxima: 8 CPU cores, 8192 MiB, 40 GiB and 240 planned minutes. These are conservative engineering defaults, not subscription entitlements or real capacity reservations. Finite primary-key slots enforce limits without a count-then-insert race. Supported specifications: container plans on AWS, Azure, GCP and Oracle; namespace plans on Kubernetes. Cloudflare remains a provider intent only because this model does not represent Workers resources.
+
+RLS enforces owner isolation; anonymous sessions are denied, inserts are column-scoped and updates are not granted. Removing an intent cascades only its dependent planning metadata, as the button explicitly indicates. No worker, live job, executable command, cloud credentials, payment or capacity allocation exists. The UI lists and removes plans and displays bounded totals, never running status.
+
+## Deployment gate
+
+Phase 8 and 9 SQL candidates remain outside automatic migrations pending staging-only approval, source verification and migration reconciliation. Apply in order, never through global database push. CI composes both candidates in network-isolated disposable PostgreSQL 17 with synthetic owners. Live staging A/B acceptance must then test all slot limits, provider dependency ownership, deletion, anonymous denial and browser behavior. Real infrastructure quotas, atomic capacity reservations, worker fencing, provider credentials, billing limits, recovery and independent physical host acceptance remain separate release gates. Do not enable remote execution or paid infrastructure.

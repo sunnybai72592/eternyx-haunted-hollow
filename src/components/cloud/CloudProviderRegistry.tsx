@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {supabase} from "@/integrations/supabase/client";
 import {useAuthStore} from "@/store/authStore";
+import CloudResourcePlanning from "./CloudResourcePlanning";
 import {CLOUD_PROVIDERS,CLOUD_ENVIRONMENTS,requestCloudIntents} from "@/lib/cloudProviderIntents.mjs";
 
 const labels:Record<string,string>={aws:"Amazon Web Services",azure:"Microsoft Azure",gcp:"Google Cloud",cloudflare:"Cloudflare",oracle:"Oracle Cloud",kubernetes:"Kubernetes"};
@@ -31,7 +32,7 @@ function OwnerRegistry({owner}:{owner:string}){
    const after=await supabase.auth.getSession();
    if(!current()||after.error||after.data.session?.user.id!==owner||after.data.session.access_token!==token)throw Error("Session changed");
    setRows(result);
-   if(action!=="list")setNotice(action==="add"?"Planning intent saved. No provider connected.":"Planning intent removed. No provider contacted.");
+   if(action!=="list")setNotice(action==="add"?"Planning intent saved. No provider connected.":"Planning intent and its dependent planning records removed. No provider contacted.");
   }catch{
    if(active.current===controller){setRows(null);setNotice("Registry unavailable or action not confirmed. Refresh before retrying. No provider connection is implied.");}
   }finally{
@@ -55,7 +56,8 @@ function OwnerRegistry({owner}:{owner:string}){
    <button type="button" disabled={duplicate||rows.length>=12} onClick={()=>void operate("add")} className="min-h-11 rounded-lg bg-cyan-500 px-4 text-sm font-semibold text-slate-950 disabled:opacity-50">Save planning intent</button>
    {duplicate&&<p className="text-xs text-muted-foreground">This provider and environment are already registered.</p>}
    <p className="text-xs text-muted-foreground">{rows.length}/12 planning records · not a compute quota.</p>
-   {rows.length===0?<p className="text-sm text-muted-foreground">No planning intents saved.</p>:<ul className="grid gap-3 sm:grid-cols-2">{rows.map(row=><li key={row.provider+"/"+row.environment} className="rounded-lg border border-border p-4"><p className="font-medium">{labels[row.provider]}</p><p className="mt-1 text-xs text-muted-foreground">{row.environment} · Planned only · Credentials not linked</p><button type="button" className="mt-3 min-h-11 rounded border border-border px-3 text-sm" onClick={()=>void operate("remove",row.provider,row.environment)}>Remove intent</button></li>)}</ul>}
+   {rows.length===0?<p className="text-sm text-muted-foreground">No planning intents saved.</p>:<ul className="grid gap-3 sm:grid-cols-2">{rows.map(row=><li key={row.provider+"/"+row.environment} className="rounded-lg border border-border p-4"><p className="font-medium">{labels[row.provider]}</p><p className="mt-1 text-xs text-muted-foreground">{row.environment} · Planned only · Credentials not linked</p><button type="button" className="mt-3 min-h-11 rounded border border-border px-3 text-sm" onClick={()=>void operate("remove",row.provider,row.environment)}>Remove intent and dependent plans</button></li>)}</ul>}
+   <CloudResourcePlanning key={owner} owner={owner} intents={rows}/>
   </>}
  </div>;
 }
