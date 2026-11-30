@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import WorkspaceCaptureLink from "@/components/workspace/WorkspaceCaptureLink";
 import HostedCloudControlCenter from "@/components/cloud/HostedCloudControlCenter";
+import CloudProviderRegistry from "@/components/cloud/CloudProviderRegistry";
 import { Cloud, Container, Network, ShieldCheck, Upload, Database, Workflow, GitBranch, Server, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { parseCloudSnapshot, MAX_SNAPSHOT_BYTES } from "@/lib/cloudInventoryUtils.mjs";
 
@@ -46,6 +47,7 @@ export default function CloudIntegrations() {
       </div>
     </section>
     <HostedCloudControlCenter />
+    <CloudProviderRegistry />
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="inventory-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
