@@ -46,3 +46,40 @@ export function safePrivateStorageReport(checks){
     release_gate:"manual_review_required",
     limitations:"One non-sensitive staging file only; no production or migration certificate."};
 }
+
+// A generic bad request, conflict, transport error or server failure is not proof of write denial.
+export function storageWriteDenied(result){
+ if(result?.data!=null||!result?.error)return false;
+ const e=result.error,status=Number(e.statusCode??e.status);
+ return [401,403].includes(status)||e.code==="42501"||
+  (status===400&&/row.level security|permission denied|not authorized|unauthorized/i.test(String(e.message??"")));
+}
+export function storageObjectMissing(result){
+ if(result?.data!=null||!result?.error)return false;
+ const e=result.error,status=Number(e.statusCode??e.status);
+ return status===404||(status===400&&/object not found|no such key/i.test(String(e.message??"")));
+}
+export function storageDeleteDenied(result){
+ return storageWriteDenied(result)||(!result?.error&&Array.isArray(result?.data)&&result.data.length===0);
+}
+export const STORAGE_LIFECYCLE_CHECKS=Object.freeze([
+ "disposable_owner_upload_and_hash","foreign_prefix_upload_denied",
+ "foreign_overwrite_denied","foreign_delete_preserves_bytes",
+ "owner_overwrite_denied","owner_delete_and_missing_verified",
+ "owner_restore_exact_bytes","disposable_cleanup_verified","original_fixture_unchanged",
+]);
+export function storageLifecycleReport(readReport,checks){
+ if(readReport?.schema!=="eternyx.workspace.phase24.private-file-acceptance"||
+  readReport.verified_exact_sha256!==true||readReport.verified_cross_account_denial!==true||
+  readReport.verified_public_url_denial!==true||!Array.isArray(checks)||
+  checks.length!==STORAGE_LIFECYCLE_CHECKS.length||!STORAGE_LIFECYCLE_CHECKS.every((key,i)=>checks[i]===key))
+  throw Error("Workspace storage blocked: lifecycle-evidence-incomplete");
+ return {...readReport,schema:"eternyx.workspace.phase56.storage-lifecycle",
+  mode:"approved_disposable_staging_file_lifecycle",
+  checks:[...readReport.checks,...checks.map(key=>({key,status:"pass"}))],
+  summary:{passed:readReport.checks.length+checks.length,failed:0},
+  verified_upload_denial:true,verified_overwrite_denial:true,verified_delete_denial:true,
+  verified_owner_restore:true,verified_disposable_cleanup:true,verified_original_unchanged:true,
+  application_data_modified:true,production_certified:false,
+  limitations:"One approved synthetic object lifecycle; restored from known bytes, not a server backup or account recovery. No production certification."};
+}

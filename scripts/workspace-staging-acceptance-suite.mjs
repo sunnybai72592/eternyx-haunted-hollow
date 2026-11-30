@@ -91,7 +91,9 @@ export function verifySuiteStage(stage,report){
   const passed=key=>checks.some(c=>c.key===key&&c.status==="pass");
   const valid={
     authenticated_read:passed("complete_member_portfolio_snapshots")&&passed("outsider_portfolio_projection_denied")&&passed("final_four_account_identity_recheck"),
-    private_storage:report.verified_exact_sha256===true&&report.verified_cross_account_denial===true&&report.verified_public_url_denial===true,
+    private_storage:report.verified_exact_sha256===true&&report.verified_cross_account_denial===true&&report.verified_public_url_denial===true&&
+      report.verified_upload_denial===true&&report.verified_overwrite_denial===true&&report.verified_delete_denial===true&&
+      report.verified_owner_restore===true&&report.verified_disposable_cleanup===true&&report.verified_original_unchanged===true,
     concurrent_write:passed("concurrent_edit_one_winner_and_shared_convergence")&&report.verified_temporary_task_cleanup===true,
     realtime:report.verified_realtime_delivery===true&&report.verified_outsider_exclusion===true&&report.application_data_modified_by_runner===true&&
       report.verified_editor_disconnect===true&&report.verified_authoritative_catchup===true&&report.verified_reconnected_delivery===true,
@@ -101,10 +103,10 @@ export function verifySuiteStage(stage,report){
   return true;
 }
 export async function runWorkspaceAcceptanceSuite(config,{factory=createStagingClient,onStage=()=>{}}={}){
-  await preflightSuite(config,factory);
+  const marker=await preflightSuite(config,factory);
   const calls=[
     ()=>runWorkspaceStagingAcceptance(config.base,factory),
-    ()=>runPrivateStorageReadOnly(config.storage,factory),
+    ()=>runPrivateStorageReadOnly(config.storage,factory,fetch,{lifecycleApproval:{accounts:config.accounts,marker}}),
     ()=>runStagingWriteRoleAcceptance(config.write,factory),
     ()=>runWorkspaceRealtimeStaging(config.realtime,factory,{approvedFixtureEdit:context=>editApprovedFixture(config,context),approvedReconnectEdit:context=>editApprovedFixture(config,context)}),
     ()=>runStagingRevocationAcceptance(config.revoke,factory),
@@ -116,9 +118,9 @@ export async function runWorkspaceAcceptanceSuite(config,{factory=createStagingC
     completed.push({key:stages[i],status:"pass"});
     onStage(stages[i],"passed");
   }
-  return {schema:"eternyx.workspace.phase53.acceptance-suite",checks:completed,
+  return {schema:"eternyx.workspace.phase56.acceptance-suite",checks:completed,
     release_gate:"manual_review_required",production_certified:false,browser_ui_verified:false,
-    reconnect_verified:true,account_recovery_verified:false,migration_history_verified:false,
+    reconnect_verified:true,storage_lifecycle_verified:true,account_recovery_verified:false,migration_history_verified:false,
     disposable_task_edit_and_revocation_persist:true};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
