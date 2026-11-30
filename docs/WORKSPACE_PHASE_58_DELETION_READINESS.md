@@ -1,0 +1,11 @@
+# Workspace Phase 58 — deletion readiness and migration content provenance
+
+PR #918 merged. Workspace PostgreSQL 17 acceptance run 46480262819/job 142065362580 passed the cascade candidate and private identity deletion/ordinary audit preservation drill. General CI and other checks passed. Staging still has zero tagged fixture accounts and the old activity function body.
+
+## Read-only staging evidence
+On Eternyx Staging only, queried 14 Workspace migration ledger entries. Each contains one original SQL payload. Compared SHA-256 over exact UTF-8 text to all 14 current repository migration files at 48efef23645e97fb74c219e46324b5deee5653cb; every name and hash matched the Phase 49 version mapping. See workspace-staging-migration-content-receipt.json. No writes to ledger, no replay. This verifies recorded content, not current function bodies, source-version history reconciliation or runtime acceptance. The existing strict version audit remains unchanged.
+
+## Deletion safeguards
+The reviewed candidate now includes a service-role-only readiness function checking the repaired trigger's guard, SECURITY DEFINER/search path and restricted execute permissions. Endpoint fails closed if missing or false; checks current and former collaborators' contributions and historical references, including authored comments and checklist steps. The account UI requests a read-only eligibility receipt before enabling the typed destructive confirmation. Backend repeats preflight for deletion. No shared ownership reassignment or historical anonymization is performed. Manual support review is required for affected shared data. No full account-deletion atomicity, recovery or other-pillar dependency guarantee.
+
+The SQL remains outside the automatic migration chain; the expanded candidate needs new PG17 results and formal reviewed migration registration before any staging deployment. Staging-only explicit approval must cover the corrected SQL and endpoint deployment; do not enable or deploy to production. A later separate explicit approval must authorize actual disposable account deletion. Existing four-account collaboration fixtures are not deletion targets. No account was deleted and no production, paid infrastructure or staging schema was changed.

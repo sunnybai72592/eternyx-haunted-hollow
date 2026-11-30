@@ -34,6 +34,12 @@ BEGIN
  THEN RAISE EXCEPTION 'shared fixture integrity lost'; END IF;
  IF has_function_privilege('anon','public.workspace_record_activity()','EXECUTE') OR
  has_function_privilege('authenticated','public.workspace_record_activity()','EXECUTE') THEN RAISE EXCEPTION 'trigger became callable'; END IF;
+ IF NOT public.workspace_account_delete_readiness() OR
+ has_function_privilege('anon','public.workspace_account_delete_readiness()','EXECUTE') OR
+ has_function_privilege('authenticated','public.workspace_account_delete_readiness()','EXECUTE') OR
+ NOT has_function_privilege('service_role','public.workspace_account_delete_readiness()','EXECUTE') THEN
+  RAISE EXCEPTION 'unsafe deletion readiness gate';
+ END IF;
  RAISE NOTICE 'Private cascade and ordinary audit verified; shared deletion remains intentionally blocked by FK';
 END $probe$;
 ROLLBACK;

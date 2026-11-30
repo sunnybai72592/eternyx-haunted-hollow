@@ -35,3 +35,20 @@ BEGIN
 END;
 $workspace_activity$;
 REVOKE ALL ON FUNCTION public.workspace_record_activity() FROM PUBLIC, anon, authenticated;
+
+-- Service-only release marker: the endpoint fails closed until the repaired
+-- function and its restricted readiness check are installed together.
+CREATE OR REPLACE FUNCTION public.workspace_account_delete_readiness()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $ready$
+ SELECT EXISTS (
+  SELECT 1 FROM pg_catalog.pg_proc p
+  WHERE p.oid = 'public.workspace_record_activity()'::pg_catalog.regprocedure
+    AND p.prosecdef
+    AND ('search_path=""'=ANY(p.proconfig) OR 'search_path='=ANY(p.proconfig))
+    AND pg_catalog.strpos(p.prosrc,'NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = v_owner)')>0
+    AND NOT pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+ );
+$ready$;
+REVOKE ALL ON FUNCTION public.workspace_account_delete_readiness() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.workspace_account_delete_readiness() TO service_role;

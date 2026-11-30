@@ -17,12 +17,15 @@ Deno.serve(async (req) => {
   if (!user || !supabase) return json({ error: "Please sign in again to delete your account." }, 401);
 
   const body = await req.json().catch(() => ({}));
-  if (body?.confirm !== "DELETE") return json({ error: "Type DELETE to confirm." }, 400);
+  const checking = body?.action === "check";
+  if (!checking && body?.confirm !== "DELETE") return json({ error: "Type DELETE to confirm." }, 400);
 
   // Fail closed before irreversible file cleanup if shared work would block or be lost.
   // This preflight is not a transaction spanning Storage/Auth; concurrent changes remain a risk.
   try {
     const workspace = await inspectWorkspaceAccountDeletion(supabase, user.id);
+    if (checking) return json({ schema: "eternyx.account-deletion.workspace-preflight.v1",
+      eligible: workspace.allowed, reason: workspace.reason, owner_id: user.id, cleanup_started: false });
     if (!workspace.allowed) return json({ error: "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
   } catch {
     return json({ error: "Workspace deletion safety could not be verified. No file cleanup was started." }, 503);
