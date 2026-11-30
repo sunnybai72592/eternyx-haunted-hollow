@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
+import {verifyRangeGrantCore} from "../supabase/functions/_shared/ctf-range-access-contract.mjs";
+import {RangeAccessVerifier,STAGING_VERIFIER_URL} from "../infrastructure/cyber-range/ingress/server.mjs";
 import {createEvidence,admitEvidence,admitFencedEvidence,issueRuntimeSignerAuthorization,createReviewedRuntimeEvidence,createReviewedEvidenceAdmission,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 
@@ -93,6 +95,54 @@ assert.throws(()=>query("SELECT provider_instance_ref FROM public.ctf_range_sess
 assert.throws(()=>query("SELECT id FROM public.ctf_range_sessions;","anon"),/permission denied/i);
 console.log("PASS access grants, browser RLS and private instance columns");
 
+// Actual host verifier client -> actual Edge authorization core -> actual
+// disposable SQL. The only substituted boundary is HTTPS/Auth transport.
+// No remote requests, no real users and no active hosted deployment.
+const jwtA=Array(3).fill("a".repeat(32)).join("."),jwtB=Array(3).fill("b".repeat(32)).join(".");
+const jwtAnon=Array(3).fill("c".repeat(32)).join(".");
+const proxy="d".repeat(64);
+let checks=0,sqlChecks=0;
+const db={
+ auth:{getUser:async jwt=>({data:{user:jwt===jwtA?user(A):jwt===jwtB?user(B):jwt===jwtAnon?{id:A,is_anonymous:true}:null},error:null})},
+ rpc:async(fn,args)=>{
+  assert.equal(fn,"ctf_range_check_access_grant");
+  assert.deepEqual(Object.keys(args).sort(),["p_session_id","p_token_hash","p_user_id"]);
+  assert.match(args.p_token_hash,/^[a-f0-9]{64}$/);
+  sqlChecks++;
+  return {data:call(fn,[args.p_session_id,args.p_user_id,args.p_token_hash]),error:null};
+ }
+};
+const verifier=new RangeAccessVerifier(STAGING_VERIFIER_URL,proxy,async(url,opts)=>{
+ assert.equal(url,STAGING_VERIFIER_URL);assert.equal(opts.redirect,"error");
+ assert.equal(opts.headers["x-range-proxy-token"],proxy);checks++;
+ const status=await verifyRangeGrantCore({userJwt:opts.headers["x-range-user-jwt"],body:JSON.parse(opts.body),db});
+ return new Response(JSON.stringify({authorized:status===200}),{status,headers:{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"}});
+});
+assert.equal(await verifier.check(sa,ta,jwtA),true);
+assert.equal(await verifier.check(sb,tb,jwtB),true);
+assert.equal(await verifier.check(sa,ta,jwtB),false);
+assert.equal(await verifier.check(sa,tb,jwtA),false);
+assert.equal(await verifier.check(sb,ta,jwtA),false);
+assert.equal(await verifier.check(sa,ta,jwtAnon),false);
+assert.equal(await verifier.check(sa,ta,Array(3).fill("z".repeat(32)).join(".")),false);
+assert.equal(sqlChecks,5);
+const absent="rx_"+randomBytes(32).toString("hex");
+assert.equal(await verifier.check(sa,absent,jwtA),false);
+// Preserve original grant timestamps while testing expiry in disposable DB.
+const savedGrant=JSON.parse(query("SELECT jsonb_build_object('issued',issued_at,'expires',expires_at) FROM public.ctf_range_access_grants WHERE token_hash="+lit(hash(ta))+";","postgres"));
+query("UPDATE public.ctf_range_access_grants SET issued_at=clock_timestamp()-interval '2 seconds',expires_at=clock_timestamp()-interval '1 second' WHERE token_hash="+lit(hash(ta))+";","postgres");
+assert.equal(await verifier.check(sa,ta,jwtA),false);
+assert.equal(await verifier.check(sb,tb,jwtB),true);
+query("UPDATE public.ctf_range_access_grants SET issued_at="+lit(savedGrant.issued)+",expires_at="+lit(savedGrant.expires)+" WHERE token_hash="+lit(hash(ta))+";","postgres");
+query("UPDATE public.ctf_range_provider SET last_heartbeat_at=clock_timestamp()-interval '61 seconds';","postgres");
+assert.equal(await verifier.check(sa,ta,jwtA),false);
+query("UPDATE public.ctf_range_provider SET last_heartbeat_at=clock_timestamp(),ingress_approved=false;","postgres");
+assert.equal(await verifier.check(sa,ta,jwtA),false);
+query("UPDATE public.ctf_range_provider SET ingress_approved=true;","postgres");
+assert.equal(await verifier.check(sa,ta,jwtA),true);
+assert.equal(checks,13);assert.equal(sqlChecks,11);
+console.log("PASS composed host verifier, Auth-derived identity, real SQL grant checks, expiry and provider lock");
+
 await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
 for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
  for(const table of ["ctf_http_assessment_observations","ctf_http_assessment_results"]){
@@ -183,6 +233,8 @@ console.log("PASS real signed evidence to SQL, owner-only scoring, one submissio
 assert.equal(stop(A,sa).status,"stopping");
 assert.equal(check(sa,A,ta),false);
 assert.equal(check(sb,B,tb),true);
+assert.equal(await verifier.check(sa,ta,jwtA),false);
+assert.equal(await verifier.check(sb,tb,jwtB),true);
 await assert.rejects(submit(A,sa,ta));
 assert.equal(request(A).session_id,sa);
 assert.equal(call("ctf_range_worker_report",[owner,fence,sa,"stopped",null]),true);
@@ -201,12 +253,12 @@ const inventory=call("ctf_range_worker_inventory",[replacement,takeover.fence_id
 assert.equal(inventory.ok,true);assert.deepEqual(inventory.sessions.map(x=>x.id),[sb]);
 assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),false);
 assert.equal(call("ctf_range_worker_report",[replacement,takeover.fence_id,sb,"expired",null]),true);
-assert.equal(check(sb,B,tb),false);assert.equal((await read(B,sb)).correct,6);
+assert.equal(check(sb,B,tb),false);assert.equal(await verifier.check(sb,tb,jwtB),false);assert.equal((await read(B,sb)).correct,6);
 assert.equal(query("SELECT count(*) FROM public.ctf_range_sessions WHERE status IN ('queued','provisioning','running','stopping');"),"0");
 assert.equal(query("SELECT count(*) FROM public.ctf_http_assessment_results;","postgres"),"2");
 query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false,max_active_sessions=0,max_starts_per_24h=0,max_reserved_minutes_per_24h=0; UPDATE public.ctf_http_assessment_policy SET enabled=false;","postgres");
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
 console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
-  actualEd25519Verification:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
   hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));

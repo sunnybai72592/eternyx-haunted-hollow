@@ -58,3 +58,24 @@ export function authorizedAccessExpiry(expiresAt, now = new Date()) {
   return Number.isFinite(expiry) && Number.isFinite(current)
     && expiry > current && expiry <= current + 60000;
 }
+
+/** Active authorization core, callable only by a trusted server adapter.
+ * The Edge entrypoint checks its hard dormant gate and private proxy
+ * credential before invoking this function. No network or enable flag here.
+ * getUser must verify the JWT, not decode an unverified claim.
+ */
+export async function verifyRangeGrantCore({userJwt,body,db}={}){
+  if(!validUserJwt(userJwt))return 401;
+  const parsed=parseProxyVerification(body);
+  if(!parsed)return 400;
+  try{
+    const {data:authData,error:authError}=await db.auth.getUser(userJwt);
+    const user=authData?.user;
+    if(authError||!user||user.is_anonymous!==false||typeof user.id!=="string"||!UUID.test(user.id))return 403;
+    const {data,error}=await db.rpc("ctf_range_check_access_grant",{
+      p_session_id:parsed.sessionId,p_user_id:user.id,p_token_hash:await hashAccessToken(parsed.accessToken)
+    });
+    if(error||(data!==true&&data!==false))return 503;
+    return data===true?200:403;
+  }catch{return 503;}
+}

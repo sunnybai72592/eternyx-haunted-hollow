@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/labs-composed-learner-lifecycle.yml'
       - 'tests/labs-composed-learner-lifecycle.mjs'
+      - 'supabase/functions/_shared/ctf-range-access-contract.mjs'
+      - 'supabase/functions/ctf-range-access-check/index.ts'
+      - 'infrastructure/cyber-range/ingress/server.mjs'
+      - 'tests/ctf-range-access.test.mjs'
       - 'infrastructure/cyber-range/provider/http-assessment-evidence.mjs'
       - 'scripts/sql/labs-http-assessment-candidate.sql'
       - 'scripts/sql/labs-fenced-observation-candidate.sql'
