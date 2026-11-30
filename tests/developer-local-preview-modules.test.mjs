@@ -42,3 +42,22 @@ test("JSON validation is fail-closed and only supports explicit default imports"
    assert.throws(()=>compileLocalPreviewModules(p,"app.js"));
  }
 });
+
+test("mixed TypeScript, JavaScript and JSON module graph executes without type syntax",()=>{
+ const p=project('export const offset=2;');
+ p.files.push({name:"main.ts",content:'import {offset} from "./app.js";\nimport {double} from "./math.ts";\nimport config from "./config.json";\ninterface Config {value:number}\nconst data: Config=config;\nglobalThis.answer=double(data.value)+offset;'},{name:"math.ts",content:'export function double(n: number): number {return n*2;}'},{name:"config.json",content:'{"value":20}'});
+ const ctx={};vm.runInNewContext(compileLocalPreviewModules(p,"main.ts"),ctx,{timeout:1000});
+ assert.equal(ctx.answer,42);
+ assert.doesNotMatch(previewDeveloperProject(p),/interface Config/);
+ assert.match(previewDeveloperProject(p,"index.html",undefined,compileLocalPreviewModules(p,"main.ts")),/connect-src 'none'/);
+});
+test("TypeScript syntax failure and unsupported declaration entries fail before execution",()=>{
+ const p=project("globalThis.ok=true;");
+ p.files.push({name:"broken.ts",content:"const value: = 1;"},{name:"types.d.ts",content:"declare const x:number;"});
+ assert.throws(()=>compileLocalPreviewModules(p,"broken.ts"),/syntax error|compile/i);
+ assert.throws(()=>compileLocalPreviewModules(p,"types.d.ts"),/entry/);
+ p.files.at(-2).content='import "./types.d.ts";';
+ assert.throws(()=>compileLocalPreviewModules(p,"broken.ts"));
+ p.files.at(-2).content='import fs = require("fs");';
+ assert.throws(()=>compileLocalPreviewModules(p,"broken.ts"),/import =/);
+});

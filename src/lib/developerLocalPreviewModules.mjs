@@ -9,8 +9,8 @@ export function compileLocalPreviewModules(project, entryName) {
 }
 export function compileLocalPreviewBundle(project, entryName) {
   const valid=normalizeDeveloperProject(project);
-  const files=new Map(valid.files.filter(f=>/\.(?:js|json)$/i.test(f.name)).map(f=>[f.name,f.content]));
-  if(typeof entryName!=="string"||!/\.js$/i.test(entryName)||!files.has(entryName))throw new Error("Select a local JavaScript entry.");
+  const files=new Map(valid.files.filter(f=>/\.(?:js|ts|json)$/i.test(f.name)).map(f=>[f.name,f.content]));
+  if(typeof entryName!=="string"||!/\.(?:js|ts)$/i.test(entryName)||/\.d\.ts$/i.test(entryName)||!files.has(entryName))throw new Error("Select a local JavaScript entry or TypeScript implementation file.");
   const compiled=new Map(),active=new Set(),maps=new Map();
   function visit(name){
     if(active.has(name))throw new Error("Circular module dependencies are not supported.");
@@ -27,10 +27,11 @@ export function compileLocalPreviewBundle(project, entryName) {
       active.delete(name);
       return;
     }
-    const ast=ts.createSourceFile(name,source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.JS);
-    if(ast.parseDiagnostics.length)throw new Error("JavaScript syntax error in "+name);
+    const typed=/\.ts$/i.test(name);
+    const ast=ts.createSourceFile(name,source,ts.ScriptTarget.ES2022,true,typed?ts.ScriptKind.TS:ts.ScriptKind.JS);
+    if(ast.parseDiagnostics.length)throw new Error((typed?"TypeScript":"JavaScript")+" syntax error in "+name);
     function resolve(spec,node){
-      if(!spec||!ts.isStringLiteral(spec)||!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:js|json)$/i.test(spec.text)||!files.has(spec.text.slice(2)))throw new Error("Only exact local ./file.js imports are supported in "+name);
+      if(!spec||!ts.isStringLiteral(spec)||!/^\.\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:js|ts|json)$/i.test(spec.text)||/\.d\.ts$/i.test(spec.text)||!files.has(spec.text.slice(2)))throw new Error("Only exact local ./file.js imports are supported in "+name);
       if(/\.json$/i.test(spec.text)){
         if(!ts.isImportDeclaration(node)||!node.importClause?.name||node.importClause.namedBindings||node.importClause.isTypeOnly||node.attributes)
           throw new Error("JSON supports a default import only, without import attributes, in "+name);
@@ -39,6 +40,7 @@ export function compileLocalPreviewBundle(project, entryName) {
     }
     function scan(node){
       if(ts.isImportDeclaration(node)||ts.isExportDeclaration(node)&&node.moduleSpecifier)resolve(node.moduleSpecifier,node);
+      if(ts.isImportEqualsDeclaration(node)||ts.isExportAssignment(node)&&node.isExportEquals)throw new Error("TypeScript import = and export = are not supported.");
       if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword)throw new Error("Dynamic imports are not supported.");
       if(ts.isMetaProperty(node)&&node.keywordToken===ts.SyntaxKind.ImportKeyword)throw new Error("import.meta is not supported.");
       if(ts.isAwaitExpression(node)){

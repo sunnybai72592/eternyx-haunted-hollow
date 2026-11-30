@@ -106,13 +106,13 @@ export async function validateProjectJavascript(project) {
   const findings = [];
   let filesChecked = 0;
   for (const file of valid.files) {
-    if (!file.name.toLowerCase().endsWith(".js")) continue;
+    if (!/\.(?:js|ts)$/i.test(file.name)) continue;
     filesChecked++;
-    const source = ts.createSourceFile(file.name, file.content, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+    const source = ts.createSourceFile(file.name, file.content, ts.ScriptTarget.ES2022, true, /\.ts$/i.test(file.name) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
     for (const diagnostic of source.parseDiagnostics) {
       const { line, character } = source.getLineAndCharacterOfPosition(diagnostic.start || 0);
       findings.push({ file: file.name, line: line + 1, column: character + 1, code: diagnostic.code,
-        message: "JavaScript parser reported a syntax error at this location." });
+        message: /\.ts$/i.test(file.name) ? "TypeScript parser reported a syntax error at this location." : "JavaScript parser reported a syntax error at this location." });
       if (findings.length >= MAX_JS_ISSUES) return { filesChecked, issues: findings, truncated: true };
     }
   }
@@ -125,7 +125,7 @@ export async function exportJavascriptValidationReport(project) {
   return JSON.stringify({
     schema: "eternyx-javascript-parser-report-v1",
     generatedAt: new Date().toISOString(),
-    scope: "TypeScript JavaScript parser syntax only; no evaluation, compilation, type checking or runtime proof.",
+    scope: "JavaScript and TypeScript parser syntax only; no evaluation, compilation, type checking or runtime proof.",
     filesChecked: result.filesChecked,
     truncated: result.truncated,
     issues: result.issues.map(({ file, line, column, code }) => ({ file, line, column, code })),

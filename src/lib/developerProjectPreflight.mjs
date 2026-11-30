@@ -12,7 +12,7 @@ export async function runDeveloperPreflight(project) {
   const warnings = staticFindings.filter(item => item.level === "warning").length;
   const report = {
     schema: DEVELOPER_PREFLIGHT_SCHEMA, createdAt: new Date().toISOString(),
-    scope: "Local static rules plus TypeScript JS parsing. Not execution, deployment, authentication, or security certification.",
+    scope: "Local static rules plus JavaScript/TypeScript syntax parsing. Not execution, deployment, authentication, or security certification.",
     filesChecked: valid.files.length, jsFilesChecked: js.filesChecked,
     errors, warnings, truncated: js.truncated,
     previewReadiness: errors === 0 && !js.truncated ? "no-blocking-issues-found" : "review-required",
