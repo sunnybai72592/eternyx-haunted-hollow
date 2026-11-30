@@ -166,3 +166,58 @@ export function buildCloudHostedOwnerSummary(enrollment,control,{now=Date.now()}
   productionDeploymentAuthorized:false
  });
 }
+
+
+// Phase 6: a bounded foreground observation, not an engine connection.
+export const CLOUD_SAMPLE_TTL_MS=120000;
+export function isCloudSampleFresh(observedAt,now=Date.now()){
+ return Number.isFinite(now)&&timestamp(observedAt,now,CLOUD_SAMPLE_TTL_MS);
+}
+export function buildCloudGovernanceSummary(control,owner){
+ if(!UUID.test(owner||""))throw Error("Invalid account identity.");
+ assertPayload(control,"Docker governance");
+ if(control.source!=="authenticated_server"||control.remoteExecutionEnabled!==false||
+    control.releaseExecutionAuthorized!==false||control.releaseIndependentApprovalVerified!==false||
+    control.releaseReviewerIdentityIndependentlyVerified!==false)
+  throw Error("Hosted execution posture changed.");
+ const reviews=records(control.releaseReviews,30,"release review");
+ const assignments=records(control.releaseReviewerAssignments,60,"reviewer assignment");
+ const events=records(control.releaseReviewEvents,100,"release event");
+ unique(reviews,"id","release review");
+ unique(assignments,"review_id","reviewer assignment");
+ const states=new Set(["submitted","in_review","reviewed","blocked"]);
+ const decisions=new Set(["invited","accepted","declined"]);
+ const eventKinds=new Set(["submitted","in_review","reviewed","blocked","reviewer_invited","reviewer_accepted","reviewer_declined"]);
+ const eventIds=new Set();
+ for(const e of events){
+  if(e.owner_id!==owner||!UUID.test(e.review_id||"")||!UUID.test(e.actor_id||"")||
+     !Number.isSafeInteger(e.id)||e.id<1||eventIds.has(e.id)||!eventKinds.has(e.event_kind)||
+     !timeValue(e.occurred_at)||!HEX.test(e.previous_sha256||"")||!HEX.test(e.entry_sha256||""))
+   throw Error("Invalid release event owner or metadata.");
+  eventIds.add(e.id);
+ }
+ for(const x of reviews){
+  if(x.owner_id!==undefined&&x.owner_id!==owner||!states.has(x.state)||
+     !/^[a-f0-9]{40}$/.test(x.commit_sha||"")||!HEX.test(x.candidate_sha256||"")||
+     !timeValue(x.updated_at))throw Error("Invalid owner release review.");
+ }
+ for(const a of assignments){
+  if(!UUID.test(a.owner_id||"")||!UUID.test(a.reviewer_id||"")||a.owner_id===a.reviewer_id||
+     (a.owner_id!==owner&&a.reviewer_id!==owner)||!decisions.has(a.state)||
+     !HEX.test(a.candidate_sha256||"")||!timeValue(a.invited_at))
+   throw Error("Invalid reviewer assignment identity.");
+  const review=reviews.find(x=>x.id===a.review_id);
+  if(review&&(a.owner_id!==owner||a.candidate_sha256!==review.candidate_sha256))
+   throw Error("Reviewer assignment does not match owned review.");
+ }
+ return Object.freeze({
+  ownedCount:reviews.length,
+  awaitingReview:reviews.filter(x=>x.state==="submitted"||x.state==="in_review").length,
+  reviewed:reviews.filter(x=>x.state==="reviewed").length,
+  blocked:reviews.filter(x=>x.state==="blocked").length,
+  incomingPending:assignments.filter(a=>a.reviewer_id===owner&&a.state==="invited").length,
+  auditEvents:events.length,
+  recentReviews:reviews.slice(0,5).map(x=>({id:x.id,commit:x.commit_sha.slice(0,12),state:x.state,updatedAt:timeValue(x.updated_at)})),
+  executionAuthorized:false
+ });
+}
