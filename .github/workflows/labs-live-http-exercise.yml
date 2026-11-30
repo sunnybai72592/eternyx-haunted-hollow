@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/labs-live-http-exercise.yml'
       - 'scripts/labs-runner-http-exercise.py'
+      - 'scripts/labs-fixed-guest-verifier.py'
+      - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs'
+      - 'infrastructure/cyber-range/ingress/server.mjs'
+      - 'tests/labs-fixed-guest-verifier-test.py'
       - 'scripts/labs-http-exercise-check.py'
       - 'tests/labs-runner-http-exercise-test.py'
       - 'tests/labs-http-exercise-image-test.py'
@@ -50,6 +54,7 @@ jobs:
           python3 -B tests/labs-runner-fixed-vsock-test.py
           python3 -B tests/labs-http-exercise-image-test.py
           python3 -B tests/labs-runner-http-exercise-test.py
+          python3 -B tests/labs-fixed-guest-verifier-test.py
   live-exercise:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_EPHEMERAL_HTTP_SECURITY_EXERCISE' }}
     needs: offline-contract
