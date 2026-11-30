@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {buildCloudHostedOwnerSummary}
+import {buildCloudHostedOwnerSummary,buildCloudGovernanceSummary,isCloudSampleFresh,CLOUD_SAMPLE_TTL_MS}
  from "../src/lib/cloudHostedOwnerSummary.mjs";
 
 const USER_A="11111111-1111-4111-8111-111111111111";
@@ -162,15 +162,15 @@ test("Cloud UI only calls fixed owner-guarded list actions; account-switch reche
  const control=readFileSync(new URL("../supabase/functions/docker-control/index.ts",import.meta.url),"utf8");
  assert.match(page,/import HostedCloudControlCenter from/);
  assert.match(page,/<HostedCloudControlCenter \/>/);
- assert.match(panel,/supabase\.auth\.getUser\(\)/);
+ assert.match(panel,/supabase\.auth\.getUser\(accessToken\)/);
  assert.match(panel,/supabase\.auth\.getSession\(\)/);
  assert.match(panel,/before\.data\.user\?\.id!==owner/);
  assert.match(panel,/after\.data\.session\?\.user\.id!==owner/);
  assert.match(panel,/serial\.current!==token/);
  assert.match(panel,/state\.ownerId===owner/);
- assert.match(panel,/useEffect\(\(\)=>\{\s*void load\(\);\s*return \(\)=>\{serial\.current\+\+;\}/);
- assert.match(panel,/supabase\.functions\.invoke\("docker-enrollment",\{body:\{action:"list"\}\}\)/);
- assert.match(panel,/supabase\.functions\.invoke\("docker-control",\{body:\{action:"list"\}\}\)/);
+ assert.match(panel,/useEffect\(\(\)=>\{\s*void load\(\);\s*return \(\)=>\{serial\.current\+\+;inFlight\.current=false;\}/);
+ assert.match(panel,/supabase\.functions\.invoke\("docker-enrollment",\{body:\{action:"list"\},headers:\{Authorization:"Bearer "\+accessToken\}\}\)/);
+ assert.match(panel,/supabase\.functions\.invoke\("docker-control",\{body:\{action:"list"\},headers:\{Authorization:"Bearer "\+accessToken\}\}\)/);
  assert.doesNotMatch(panel,/functions\.invoke\([^,]+,\{body:\{action:"(?:request|decide|policy|revoke|begin|verify|execute|delete|create_workspace)"/);
  assert.doesNotMatch(panel,/\bfetch\(["']https?:|DOCKER_HOST|service_role|docker\.sock|Deno\.Command/);
  assert.match(enrollment,/verifiedDockerOwnerId\(user,supabase\)/);
@@ -179,4 +179,54 @@ test("Cloud UI only calls fixed owner-guarded list actions; account-switch reche
  assert.match(control,/verifiedDockerOwnerId\(user,supabase\)/);
  assert.match(control,/\.eq\("owner_id",owner\)/);
  assert.match(control,/remoteExecutionEnabled:false/);
+});
+
+
+function governanceFixture(){
+ const control=fixtures().control;
+ const review="aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+ const incoming="bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+ return {...control,
+  releaseReviews:[{id:review,state:"reviewed",commit_sha:"a".repeat(40),candidate_sha256:"b".repeat(64),updated_at:earlier(1)}],
+  releaseReviewerAssignments:[
+   {review_id:review,owner_id:USER_A,reviewer_id:USER_B,state:"accepted",candidate_sha256:"b".repeat(64),invited_at:earlier(5)},
+   {review_id:incoming,owner_id:USER_B,reviewer_id:USER_A,state:"invited",candidate_sha256:"c".repeat(64),invited_at:earlier(2)}
+  ],
+  releaseReviewEvents:[{id:1,review_id:review,owner_id:USER_A,actor_id:USER_B,event_kind:"reviewer_accepted",note:"Private reviewer note",occurred_at:earlier(3),previous_sha256:"0".repeat(64),entry_sha256:"d".repeat(64)}]
+ };
+}
+test("Phase 6 governance lists only owned review summaries and scoped incoming invitations",()=>{
+ const s=buildCloudGovernanceSummary(governanceFixture(),USER_A);
+ assert.equal(s.ownedCount,1);assert.equal(s.reviewed,1);assert.equal(s.incomingPending,1);
+ assert.equal(s.auditEvents,1);assert.equal(s.executionAuthorized,false);
+ assert.equal(s.recentReviews[0].commit,"a".repeat(12));
+ assert.doesNotMatch(JSON.stringify(s),/Private reviewer note|owner_id|reviewer_id|candidate_sha256|entry_sha256/);
+});
+test("Phase 6 refuses foreign events, assignments, contradictory bindings and unsafe execution posture",()=>{
+ const f=governanceFixture();
+ for(const bad of [
+  {...f,releaseReviewEvents:[{...f.releaseReviewEvents[0],owner_id:USER_B}]},
+  {...f,releaseReviewerAssignments:[{...f.releaseReviewerAssignments[0],owner_id:USER_B,reviewer_id:"33333333-3333-4333-8333-333333333333"}]},
+  {...f,releaseReviewerAssignments:[{...f.releaseReviewerAssignments[0],candidate_sha256:"c".repeat(64)}]},
+  {...f,releaseReviews:[{...f.releaseReviews[0],state:"approved"}]},
+  {...f,releaseReviews:undefined},
+  {...f,releaseReviewEvents:[...f.releaseReviewEvents,...f.releaseReviewEvents]},
+  {...f,remoteExecutionEnabled:true}
+ ])assert.throws(()=>buildCloudGovernanceSummary(bad,USER_A));
+});
+test("Phase 6 samples expire even without a new request",()=>{
+ assert.equal(isCloudSampleFresh(at.toISOString(),at.valueOf()+CLOUD_SAMPLE_TTL_MS-1),true);
+ assert.equal(isCloudSampleFresh(at.toISOString(),at.valueOf()+CLOUD_SAMPLE_TTL_MS+1),false);
+ assert.equal(isCloudSampleFresh("invalid",at.valueOf()),false);
+ assert.equal(isCloudSampleFresh(new Date(at.valueOf()+31000).toISOString(),at.valueOf()),false);
+});
+test("Phase 6 dashboard invalidates hidden/offline state, pins both requests and defaults refresh off",()=>{
+ const panel=readFileSync(new URL("../src/components/cloud/HostedCloudControlCenter.tsx",import.meta.url),"utf8");
+ assert.match(panel,/useState\(false\)/);
+ assert.match(panel,/after\.data\.session\.access_token!==accessToken/);
+ assert.match(panel,/window\.addEventListener\("offline",invalidate\)/);
+ assert.match(panel,/document\.visibilityState!=="visible"\)\{invalidate\(\);return;\}/);
+ assert.match(panel,/CLOUD_SAMPLE_TTL_MS-\(Date\.now\(\)-Date\.parse\(state\.summary\.observedAt\)\)/);
+ assert.match(panel,/buildCloudGovernanceSummary\(control\.data,owner\)/);
+ assert.match(panel,/navigator\.onLine&&!inFlight\.current/);
 });
