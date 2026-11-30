@@ -6,6 +6,7 @@ CREATE TABLE public.cloud_capacity_recovery (
  plan_instance_id uuid NOT NULL,
  held_at timestamptz NOT NULL,
  expires_at timestamptz NOT NULL CHECK(expires_at>held_at AND expires_at<=held_at+interval '60 minutes'),
+ released_at timestamptz CHECK(released_at IS NULL OR (released_at>=held_at AND released_at<expires_at)),
  fence integer NOT NULL DEFAULT 0 CHECK(fence BETWEEN 0 AND 3),
  lease_until timestamptz,
  result text CHECK(result IN ('verified','needs_review')),
@@ -21,8 +22,8 @@ GRANT SELECT,INSERT,UPDATE ON public.cloud_capacity_recovery TO service_role;
 CREATE POLICY cloud_recovery_owner_read ON public.cloud_capacity_recovery FOR SELECT TO authenticated
  USING ((SELECT auth.uid())=owner_id AND (SELECT auth.jwt()->>'is_anonymous') IS DISTINCT FROM 'true');
 -- Preserve existing accepted hold identities during migration.
-INSERT INTO public.cloud_capacity_recovery(owner_id,request_id,slot,plan_instance_id,held_at,expires_at)
- SELECT owner_id,request_id,slot,plan_instance_id,held_at,expires_at FROM public.cloud_capacity_holds;
+INSERT INTO public.cloud_capacity_recovery(owner_id,request_id,slot,plan_instance_id,held_at,expires_at,released_at)
+ SELECT owner_id,request_id,slot,plan_instance_id,held_at,expires_at,released_at FROM public.cloud_capacity_holds;
 
 CREATE OR REPLACE FUNCTION public.cloud_rehearse_capacity_hold(p_owner uuid,p_slot smallint,p_plan_instance_id uuid,p_request_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $fn$
@@ -65,6 +66,26 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.cloud_rehearse_capacity_hold(uuid,smallint,uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.cloud_rehearse_capacity_hold(uuid,smallint,uuid,uuid) TO service_role;
 
+
+CREATE OR REPLACE FUNCTION public.cloud_release_capacity_hold(p_owner uuid,p_plan_instance_id uuid,p_request_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $fn$
+DECLARE h public.cloud_capacity_holds%ROWTYPE; t timestamptz;
+BEGIN
+ IF p_owner IS NULL OR p_plan_instance_id IS NULL OR p_request_id IS NULL THEN RETURN jsonb_build_object('ok',false,'reason','invalid_request'); END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(20261130,pg_catalog.hashtext(p_owner::text));
+ SELECT * INTO h FROM public.cloud_capacity_holds WHERE owner_id=p_owner AND plan_instance_id=p_plan_instance_id AND request_id=p_request_id FOR UPDATE;
+ IF NOT FOUND THEN
+  IF EXISTS(SELECT 1 FROM public.cloud_capacity_recovery WHERE owner_id=p_owner AND request_id=p_request_id AND plan_instance_id=p_plan_instance_id) THEN RETURN jsonb_build_object('ok',false,'reason','plan_retired'); END IF;
+  RETURN jsonb_build_object('ok',false,'reason','not_found'); END IF;
+ t:=pg_catalog.clock_timestamp();
+ IF h.released_at IS NOT NULL THEN RETURN jsonb_build_object('ok',true,'reused',true,'state','released','actual_capacity_reserved',false,'execution_authorized',false); END IF;
+ IF h.expires_at<=t THEN RETURN jsonb_build_object('ok',true,'reused',true,'state','expired','actual_capacity_reserved',false,'execution_authorized',false); END IF;
+ UPDATE public.cloud_capacity_holds SET released_at=t WHERE owner_id=p_owner AND request_id=p_request_id;
+ UPDATE public.cloud_capacity_recovery SET released_at=t,lease_until=NULL WHERE owner_id=p_owner AND request_id=p_request_id;
+ RETURN jsonb_build_object('ok',true,'reused',false,'state','released','actual_capacity_reserved',false,'execution_authorized',false);
+END $fn$;
+REVOKE ALL ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.cloud_release_capacity_hold(uuid,uuid,uuid) TO service_role;
 
 -- Fences are scoped to owner, request and immutable plan instance.
 -- A lease only authorizes synthetic evidence reconciliation, not execution.
