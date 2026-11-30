@@ -4,7 +4,7 @@ on:
     inputs:
       phase:
         type: choice
-        options: [pre-cutover, post-cutover, scanners]
+        options: [pre-cutover, post-cutover, scanners, workspace-evidence]
         required: true
       tls_host:
         description: "Optional owned or explicitly authorized TLS assessment hostname"
@@ -44,6 +44,10 @@ jobs:
           for script in security-wave18-real-auth security-wave19-session-evidence security-wave21-live-fence security-wave25-gateway-acceptance security-wave29-scanner-acceptance; do
             git show "$TEST_SHA:scripts/$script.mjs" > "scripts/$script.mjs"
           done
+          for path in scripts/security-wave34-workspace-acceptance.mjs src/lib/privateEvidenceTransport.mjs src/lib/securityCaseSnapshot.mjs src/lib/securityAssessmentUtils.mjs src/lib/securityInvestigationUtils.mjs src/lib/securityIncidentHandoff.mjs src/lib/incidentResponseUtils.mjs src/lib/securityCaseIntelligence.mjs src/lib/securityUnifiedCases.mjs src/lib/securityEvidenceProvenance.mjs; do
+            mkdir -p "$(dirname "$path")"
+            git show "$TEST_SHA:$path" > "$path"
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -56,6 +60,7 @@ jobs:
           ETERNYX_STAGING_ONLY: 'yes'
           ETERNYX_W18_ACK: I_APPROVE_PERSISTENT_SYNTHETIC_STAGING_FIXTURES
           ETERNYX_W25_ACK: I_APPROVE_SYNTHETIC_STAGING_GATEWAY_FIXTURES
+          ETERNYX_W34_ACK: I_APPROVE_SYNTHETIC_PRIVATE_WORKSPACE_FIXTURES
           ETERNYX_W29_ACK: I_APPROVE_STAGING_SCANNER_RESEARCH
           ETERNYX_W29_TLS_HOST: ${{ inputs.tls_host }}
           ETERNYX_W29_TLS_ACK: ${{ inputs.tls_acknowledge }}
@@ -70,6 +75,9 @@ jobs:
           if [[ "$ETERNYX_W25_PHASE" == "scanners" ]]; then
             node scripts/security-wave29-scanner-acceptance.mjs --check-config
             node scripts/security-wave29-scanner-acceptance.mjs --run > observation.json
+          elif [[ "$ETERNYX_W25_PHASE" == "workspace-evidence" ]]; then
+            node scripts/security-wave34-workspace-acceptance.mjs --check-config
+            node scripts/security-wave34-workspace-acceptance.mjs --run > observation.json
           else
             node scripts/security-wave25-gateway-acceptance.mjs --check-config
             node scripts/security-wave25-gateway-acceptance.mjs --run > observation.json
