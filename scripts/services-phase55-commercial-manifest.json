@@ -1,0 +1,40 @@
+{
+  "schema": "eternyx-services-commercial-rollout-v1",
+  "target": "mhodwvypfbxafamkrgsk",
+  "targetName": "Eternyx Staging",
+  "requiredBaseSteps": 16,
+  "steps": [
+    {
+      "phase": 51,
+      "sourcePath": "scripts/sql/services-staging-quotation-agreements-candidate.sql",
+      "gitBlobSha": "1c24d1192c412197f5cf295037844d5519182284",
+      "managedName": "services_phase51_quotation_agreements",
+      "verifiedReplayPR": 842
+    },
+    {
+      "phase": 52,
+      "sourcePath": "scripts/sql/services-staging-order-planning-candidate.sql",
+      "gitBlobSha": "cbdc8c9698addae62de9b88a25698e2db1495f78",
+      "managedName": "services_phase52_order_planning",
+      "verifiedReplayPR": 891
+    },
+    {
+      "phase": 53,
+      "sourcePath": "scripts/sql/services-staging-payment-preparation-candidate.sql",
+      "gitBlobSha": "47334f08a54d554e21582f7cb730fbfc922ce632",
+      "managedName": "services_phase53_payment_preparation",
+      "verifiedReplayPR": 901
+    },
+    {
+      "phase": 54,
+      "sourcePath": "scripts/sql/services-staging-delivery-review-candidate.sql",
+      "gitBlobSha": "af9e0dac0803abc5355b5f0287f0f75f1d4a5eb3",
+      "managedName": "services_phase54_delivery_review",
+      "verifiedReplayPR": 908
+    }
+  ],
+  "requiresSeparateExplicitStagingApproval": true,
+  "productionDeploymentAuthorized": false,
+  "liveCheckoutAuthorized": false,
+  "actualDeliveryAuthorized": false
+}
