@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { educationProtectedTarget } from "@/lib/educationReleaseInterlock.mjs";
 
 export type CbtAttempt = { id: string; start_time: string; status: string };
 export type CbtSaveOutcome = { status: "saved" | "cleared" | "expired" | "already_submitted" };
@@ -10,9 +11,11 @@ type RpcResponse<T> = { data: T | null; error: { message: string } | null };
  * Staging-gated until reviewed SQL functions, column grants and browser auth
  * are deployed together. Existing production remains on its current path.
  */
-export const atomicCbtEnabled = import.meta.env.VITE_CBT_ATOMIC_RPC === "true";
+export const atomicCbtEnabled = import.meta.env.VITE_CBT_ATOMIC_RPC === "true" &&
+  educationProtectedTarget(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) !== "blocked";
 
 async function callRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  if (!atomicCbtEnabled) throw new Error("Protected CBT service is not configured.");
   // The generated Database types must be regenerated after the staging SQL
   // rollout; this narrow adapter keeps the provisional RPC types local.
   const rpc = supabase.rpc.bind(supabase) as unknown as
