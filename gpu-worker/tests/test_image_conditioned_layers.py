@@ -1069,3 +1069,27 @@ class ImageConditionedLayersTests(unittest.TestCase):
             self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
             self.assertEqual(sha256(source),source_hash)
             print(json.dumps({"keyframed_image_v30":result,"first_frame_pixel_exact":True},allow_nan=False))
+
+            # V31: independent authored depth over real learned trajectories.
+            import generate_depth_aware_animation as v31
+            depth_value={**transformed,"depth_tracks":[
+                [{"frame":0,"depth":0},{"frame":255,"depth":1}],
+                [{"frame":0,"depth":1},{"frame":255,"depth":0}]]}
+            depth_plan=root/"v31-plan.json";depth_plan.write_text(json.dumps(depth_value))
+            review=v31.preview(image_dir,source_manifest,depth_plan,root/"v31-preview")
+            self.assertEqual(review["preview_sha256"]["transform-0000.png"],review["preview_sha256"]["prepared.png"])
+            depth_frames=v31.render(prepared,model,sixty_bank,coef,depth_value)
+            np.testing.assert_array_equal(depth_frames[0],photo)
+            self.assertGreater(np.count_nonzero(depth_frames[-1]!=transformed_frames[-1]),100)
+            self.assertGreater(len({hashlib.sha256(f).digest() for f in depth_frames}),20)
+            target=root/"v31-video"
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                v31.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,depth_plan,"0"*64,target)
+            self.assertFalse(target.exists())
+            result=v31.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,depth_plan,review["preparation_sha256"],target)
+            self.assertEqual(result["raw_sample_sha256"],hashlib.sha256(depth_frames.tobytes()).hexdigest())
+            self.assertEqual(video_info(probe(target/"native.mp4",count_frames=True)),(192,144,256))
+            self.assertEqual(video_info(probe(target/"generated.mp4",count_frames=True)),(512,384,256))
+            self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
+            self.assertEqual(sha256(source),source_hash)
+            print(json.dumps({"depth_aware_v31":result,"first_frame_pixel_exact":True},allow_nan=False))
