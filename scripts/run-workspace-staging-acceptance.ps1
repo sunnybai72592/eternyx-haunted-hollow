@@ -1,7 +1,7 @@
 # Windows-only, operator-run staging setup. Never paste private keys into chat.
 [CmdletBinding()]
 param(
-    [ValidateSet('Provision','Suite')][string]$Mode = 'Provision',
+    [ValidateSet('Provision','Suite','DeveloperSnapshot')][string]$Mode = 'Provision',
     [string]$ReceiptPath
 )
 $ErrorActionPreference = 'Stop'
@@ -98,6 +98,15 @@ try {
         Assert-PrivateAcl $root $true
         Assert-PrivateAcl $dir $true
         Assert-PrivateAcl $receipt $false
+        if ($Mode -eq 'DeveloperSnapshot') {
+            $previousDeveloperConfirm = [Environment]::GetEnvironmentVariable('DEVELOPER_SNAPSHOT_CONFIRM','Process')
+            try {
+                $env:DEVELOPER_SNAPSHOT_CONFIRM = 'RUN_DISPOSABLE_DEVELOPER_SNAPSHOT_ACCEPTANCE'
+                Invoke-NodeChecked @("--env-file=$receipt",'scripts/developer-snapshot-staging-acceptance.mjs','--config-check')
+                Invoke-NodeChecked @("--env-file=$receipt",'scripts/developer-snapshot-staging-acceptance.mjs','--run')
+            } finally { [Environment]::SetEnvironmentVariable('DEVELOPER_SNAPSHOT_CONFIRM',$previousDeveloperConfirm,'Process') }
+            return
+        }
         $env:WORKSPACE_FIXTURE_SUITE_CONFIRM = 'RUN_DISPOSABLE_WORKSPACE_STAGING_ACCEPTANCE'
         Invoke-NodeChecked @("--env-file=$receipt",'scripts/workspace-staging-acceptance-suite.mjs','--config-check')
         Invoke-NodeChecked @("--env-file=$receipt",'scripts/workspace-staging-acceptance-suite.mjs','--run')
