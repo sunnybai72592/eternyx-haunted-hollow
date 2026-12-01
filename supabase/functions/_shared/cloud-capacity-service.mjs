@@ -52,7 +52,7 @@ function listRecords(data,owner,now){
  });
  return {plans,holds};
 }
-const reasons=new Map([["invalid_request",400],["not_found",404],["idempotency_conflict",409],["plan_already_consumed",409],["rehearsal_quota",429],["unsupported_isolation",503]]);
+const reasons=new Map([["invalid_request",400],["not_found",404],["idempotency_conflict",409],["plan_already_consumed",409],["rehearsal_quota",429],["unsupported_isolation",503],["plan_retired",409],["recovery_history_limit",429]]);
 export async function handleCapacityRequest(req,deps){
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reject("method_not_allowed",405);

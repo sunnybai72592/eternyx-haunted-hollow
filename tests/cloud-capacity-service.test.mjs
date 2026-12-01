@@ -63,7 +63,7 @@ test("authenticated owner is bound to the exact hold/release request; retries pr
  assert.deepEqual(calls,[[A,hold],[A,hold],[A,release]]);
 });
 test("database denials map to bounded statuses; malformed or unsafe successes fail closed",async()=>{
- for(const [reason,status] of [["not_found",404],["idempotency_conflict",409],["plan_already_consumed",409],["rehearsal_quota",429],["unsupported_isolation",503]]){
+ for(const [reason,status] of [["not_found",404],["idempotency_conflict",409],["plan_already_consumed",409],["rehearsal_quota",429],["unsupported_isolation",503],["plan_retired",409],["recovery_history_limit",429]]){
  const {deps}=fixture({mutate:async()=>({ok:false,reason})});await check(hold,deps,status,reason);
  }
  for(const data of [null,{ok:false,reason:"raw secret"},{ok:true,state:"held",actual_capacity_reserved:true},{ok:true,reused:false,state:"held",request_id:B,expires_at:"2026-11-30T00:30:00Z",execution_authorized:false,actual_capacity_reserved:false}]){
