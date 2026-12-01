@@ -82,6 +82,55 @@ class IndependentFootageTests(unittest.TestCase):
         result=e.scores(pred,target,np.full_like(image,255),image)
         np.testing.assert_allclose(result["temporal_delta_mse"],[1])
 
+    def test_trained_checkpoint_on_step_and_blended_motion(self):
+        from test_sixty_second_regional_horizon import picture, truth
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            training = root / "training"
+            training.mkdir()
+            sources = []
+            for label_index, tag in enumerate(v.TAGS):
+                for i in range(4):
+                    path = training / f"{tag}-{i}.mp4"
+                    encode(path, truth(picture(1000 + 100 * label_index + i), tag))
+                    sources.append({"file": path.name, "tag": tag, "sha256": v.sha256(path),
+                                    "split": "train" if i < 2 else "holdout",
+                                    "rights_ref": "original synthetic fixture"})
+            manifest = root / "training.json"
+            manifest.write_text(json.dumps(sources))
+            v.train(training, manifest, root / "trained")
+            shutil.rmtree(training)
+
+            media = root / "evaluation"
+            media.mkdir()
+            rows = []
+            for j, tag in enumerate(v.TAGS):
+                frames = truth(picture(17014 + j), tag)
+                if j:
+                    # Make a separate reference by blending between one-second anchors.
+                    # This probes sensitivity to temporal sampling, not real-world motion.
+                    anchors = [*range(0, len(frames), v.FPS), len(frames) - 1]
+                    for a, b in zip(anchors, anchors[1:]):
+                        for k in range(a + 1, b):
+                            t = (k - a) / (b - a)
+                            frames[k] = np.rint((1-t)*frames[a] + t*frames[b]).astype(np.uint8)
+                path = media / f"eval-{tag}.mp4"
+                encode(path, frames)
+                rows.append({"file": path.name, "sha256": v.sha256(path), "tag": tag,
+                             "scene_id": f"fresh-{j}", "category": "synthetic", "seconds": 60,
+                             "rights_ref": "original synthetic evaluation", "independent_of_training": True})
+            manifest = root / "evaluation.json"
+            manifest.write_text(json.dumps(rows))
+            report = e.evaluate(root / "trained/model.json", media, manifest, root / "report")
+            step, blended = report["clips"]
+            self.assertEqual(step["frame_repetition"]["reference"], step["frame_repetition"]["learned"])
+            self.assertEqual(step["metrics"]["learned"]["pixel_mse"], 0)
+            self.assertGreater(blended["frame_repetition"]["reference"]["distinct_frames"],
+                               step["frame_repetition"]["reference"]["distinct_frames"])
+            for clip in report["clips"]:
+                print(clip["scene_id"], json.dumps({"repetition": clip["frame_repetition"],
+                      "learned_metrics": clip["metrics"]["learned"]}, allow_nan=False))
+
     def test_actual_mp4_evaluation_and_leakage(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);model=root/"model.json";data=model_fixture()
