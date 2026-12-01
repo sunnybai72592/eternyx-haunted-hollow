@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/sql/education-production-review-*.sql'
+      - 'scripts/sql/education-staging-worker-fixture-rollback.sql'
       - 'tests/ci/education_worker_concurrent.py'
       - 'scripts/ci/educationOfflineRestore.sh'
       - 'scripts/ci/educationAtomicCandidate.*'
@@ -96,6 +97,9 @@ jobs:
         run: |
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-worker-monitoring.sql
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-worker-monitoring.sql
+      - name: Rehearse fixture-scoped rollback acceptance without touching waiting work
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-staging-worker-fixture-rollback.sql
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
