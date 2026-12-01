@@ -73,6 +73,10 @@ jobs:
           done
       - name: Rehearse post-upgrade synthetic logical backup and restore
         run: bash scripts/ci/educationOfflineRestore.sh post
+      - name: Rehearse Education account-retention dependency guard
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-account-retention.sql
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-account-retention.sql
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
