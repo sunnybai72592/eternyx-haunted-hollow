@@ -1041,3 +1041,31 @@ class ImageConditionedLayersTests(unittest.TestCase):
             self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
             self.assertEqual(sha256(source),source_hash)
             print(json.dumps({"refined_image_v29":result,"first_frame_pixel_exact":True},allow_nan=False))
+
+            # V30: authored transformations superimposed on real learned
+            # translation, with independent static second subject.
+            import generate_keyframed_image_animation as v30
+            def transform(f,a=0,sx=1,sy=1,b=0):
+                return {"frame":f,"angle":a,"scale_x":sx,"scale_y":sy,"bend_px":b}
+            transformed={**refined_value,"transforms":[
+                [transform(0),transform(128,30,1.2,.9,4),transform(255,-15,.9,1.1,-3)],
+                [transform(0),transform(255)]]}
+            transformed_plan=root/"v30-plan.json";transformed_plan.write_text(json.dumps(transformed))
+            review=v30.preview(image_dir,source_manifest,transformed_plan,root/"v30-preview")
+            self.assertEqual(review["transform_preview_frames"],[0,128,255])
+            self.assertEqual(review["preview_sha256"]["transform-0000.png"],review["preview_sha256"]["prepared.png"])
+            transformed_frames=v30.render(prepared,model,sixty_bank,coef,transformed)
+            np.testing.assert_array_equal(transformed_frames[0],photo)
+            self.assertGreater(np.count_nonzero(transformed_frames[128]!=actual[128]),100)
+            self.assertGreater(len({hashlib.sha256(f).digest() for f in transformed_frames}),20)
+            target=root/"v30-video"
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                v30.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,transformed_plan,"0"*64,target)
+            self.assertFalse(target.exists())
+            result=v30.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,transformed_plan,review["preparation_sha256"],target)
+            self.assertEqual(result["raw_sample_sha256"],hashlib.sha256(transformed_frames.tobytes()).hexdigest())
+            self.assertEqual(video_info(probe(target/"native.mp4",count_frames=True)),(192,144,256))
+            self.assertEqual(video_info(probe(target/"generated.mp4",count_frames=True)),(512,384,256))
+            self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
+            self.assertEqual(sha256(source),source_hash)
+            print(json.dumps({"keyframed_image_v30":result,"first_frame_pixel_exact":True},allow_nan=False))
