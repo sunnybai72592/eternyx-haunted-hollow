@@ -1,6 +1,7 @@
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { removeOwnedStorage } from "../_shared/workspace-storage-cleanup.mjs";
 import { inspectWorkspaceAccountDeletion } from "../_shared/workspace-account-delete-preflight.mjs";
+import { educationDeletionPreflightEnabled, inspectEducationAccountDeletion } from "../_shared/education-account-delete-preflight.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,11 +25,25 @@ Deno.serve(async (req) => {
   // This preflight is not a transaction spanning Storage/Auth; concurrent changes remain a risk.
   try {
     const workspace = await inspectWorkspaceAccountDeletion(supabase, user.id);
+    // Preserve the independent Workspace denial before Education or cleanup.
+    if (!workspace.allowed) {
+      if (checking) return json({ schema: "eternyx.account-deletion.workspace-preflight.v1",
+        eligible: false, reason: workspace.reason, owner_id: user.id, cleanup_started: false });
+      return json({ error: "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
+    }
+    // Dormant until separately approved staging SQL and Edge rollout.
+    // Check again on the destructive request, before any file cleanup.
+    const educationEnabled = educationDeletionPreflightEnabled(
+      Deno.env.get("EDUCATION_ACCOUNT_RETENTION_PREFLIGHT"), Deno.env.get("SUPABASE_URL"));
+    const eligibility = educationEnabled
+      ? await inspectEducationAccountDeletion(supabase, user.id) : workspace;
     if (checking) return json({ schema: "eternyx.account-deletion.workspace-preflight.v1",
-      eligible: workspace.allowed, reason: workspace.reason, owner_id: user.id, cleanup_started: false });
-    if (!workspace.allowed) return json({ error: "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
+      eligible: eligibility.allowed, reason: eligibility.reason, owner_id: user.id, cleanup_started: false });
+    if (!eligibility.allowed) return json({ error: eligibility.reason === "education_records"
+      ? "Education records require account-deletion review. Contact support before deleting your account."
+      : "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
   } catch {
-    return json({ error: "Workspace deletion safety could not be verified. No file cleanup was started." }, 503);
+    return json({ error: "Account deletion safety could not be verified. No file cleanup was started." }, 503);
   }
 
   // Never delete the Auth identity while its private Storage objects remain.
