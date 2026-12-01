@@ -27,3 +27,17 @@ test("candidate preflight precedes destructive cleanup and preserves Workspace r
  assert.match(sql,/TO service_role;/);
  assert.doesNotMatch(sql,/\b(?:DELETE FROM|UPDATE|INSERT INTO)\s+public\./i);
 });
+
+test("Workspace denial independently terminates before Education and either cleanup path",()=>{
+ const edge=readFileSync(new URL("../supabase/functions/delete-account/index.ts",import.meta.url),"utf8");
+ const workspace=edge.indexOf("await inspectWorkspaceAccountDeletion(supabase, user.id)");
+ const deny=edge.indexOf("if (!workspace.allowed)");
+ const education=edge.indexOf("const educationEnabled = educationDeletionPreflightEnabled(");
+ const cleanup=edge.indexOf("await removeOwnedStorage(");
+ assert.ok(workspace>=0 && deny>workspace && education>deny && cleanup>education);
+ const blocked=edge.slice(deny,education);
+ assert.match(blocked,/if \(checking\) return json\(\{ schema: "eternyx\.account-deletion\.workspace-preflight\.v1"/);
+ assert.match(blocked,/eligible: false, reason: workspace\.reason, owner_id: user\.id, cleanup_started: false/);
+ assert.match(blocked,/return json\(\{ error: "Shared Workspace records require account-deletion review\.[^"]*" \}, 409\)/);
+ assert.doesNotMatch(blocked,/await inspectEducationAccountDeletion|removeOwnedStorage|deleteUser/);
+});
