@@ -1009,3 +1009,35 @@ class ImageConditionedLayersTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v28.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,plan_path,target)
             print(json.dumps({"single_image_v28":result,"first_frame_pixel_exact":True},allow_nan=False))
+
+            # V29: review the actual prepared pixels, then render using the
+            # existing trained checkpoint chain and a digest-bound plan.
+            import generate_refined_image_animation as v29
+            refined=[{"box":[25,22,36,30],"foreground":[[40,32],[40,36]],"background":[],
+                      "edge_weight":12,"motion_strength":.45},
+                     {"box":[114,75,32,32],"foreground":[[130,90]],"background":[],
+                      "edge_weight":12,"motion_strength":0}]
+            refined_value={"motion_plan":sixty_value,"subjects":refined,"seconds":16,"camera_strength":0}
+            refined_plan=root/"v29-plan.json";refined_plan.write_text(json.dumps(refined_value))
+            preview=v29.preview(image_dir,source_manifest,refined_plan,root/"v29-preview")
+            self.assertEqual(preview["subject_pixels"],[384,360])
+            for filename,digest in preview["preview_sha256"].items():
+                self.assertEqual(sha256(root/"v29-preview"/filename),digest)
+            approved=preview["preparation_sha256"]
+            prepared=v29.prepare(photo,refined)
+            actual=v29.render(prepared,model,sixty_bank,coef,refined_value)
+            np.testing.assert_array_equal(actual[0],photo)
+            np.testing.assert_array_equal(actual[:,82:100,120:140],np.broadcast_to(photo[82:100,120:140],actual[:,82:100,120:140].shape))
+            self.assertGreater(len({hashlib.sha256(f).digest() for f in actual}),20)
+            target=root/"v29-video"
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                v29.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,refined_plan,"0"*64,target)
+            self.assertFalse(target.exists())
+            result=v29.generate(checkpoint,timing_model,ip,sixty_model,image_dir,source_manifest,refined_plan,approved,target)
+            self.assertEqual(result["preparation_sha256"],approved)
+            self.assertEqual(result["raw_sample_sha256"],hashlib.sha256(actual.tobytes()).hexdigest())
+            self.assertEqual(video_info(probe(target/"native.mp4",count_frames=True)),(192,144,256))
+            self.assertEqual(video_info(probe(target/"generated.mp4",count_frames=True)),(512,384,256))
+            self.assertEqual(result["video_sha256"],sha256(target/"generated.mp4"))
+            self.assertEqual(sha256(source),source_hash)
+            print(json.dumps({"refined_image_v29":result,"first_frame_pixel_exact":True},allow_nan=False))
