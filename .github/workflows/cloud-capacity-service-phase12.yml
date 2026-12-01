@@ -8,6 +8,10 @@ on:
       - 'supabase/functions/_shared/supabase.ts'
       - 'supabase/config.toml'
       - 'tests/cloud-capacity-service.test.mjs'
+      - 'tests/cloud-capacity-read-model.test.mjs'
+      - 'src/lib/cloudCapacityReadModel.mjs'
+      - 'src/components/cloud/CloudCapacityReadout.tsx'
+      - 'src/pages/CloudIntegrations.tsx'
       - '.github/workflows/cloud-capacity-service-phase12.yml'
   workflow_dispatch:
 permissions:
@@ -26,4 +30,5 @@ jobs:
       - name: Check bounded HTTP contract and fixed RPC mapping
         run: |
           node --check supabase/functions/_shared/cloud-capacity-service.mjs
-          node --test tests/cloud-capacity-service.test.mjs
+          node --check src/lib/cloudCapacityReadModel.mjs
+          node --test tests/cloud-capacity-service.test.mjs tests/cloud-capacity-read-model.test.mjs

@@ -17,9 +17,15 @@ export function parseCapacityAction(x){
  if(exact(x,["action","planInstanceId","requestId"])&&x.action==="release"&&id(x.planInstanceId)&&id(x.requestId))return x;
  return null;
 }
-export function capacityMutationEnabled({url,gate,owners},owner){
+// A fixed UTC window prevents an old environment snapshot from enabling
+// new requests indefinitely. Missing/malformed values fail closed.
+const utc=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+export function capacityMutationEnabled({url,gate,owners,window,emergencyStop},owner,now=Date.now()){
  const list=typeof owners==="string"?owners.split(","):[];
- return url===STAGING_URL&&gate==="I_APPROVE_STAGING_CAPACITY_REHEARSAL"&&list.length===2&&list.every(id)&&new Set(list).size===2&&list.includes(owner);
+ const parts=typeof window==="string"?window.split("/"):[];
+ if(parts.length!==2||!parts.every(utc)||!Number.isFinite(now))return false;
+ const [start,end]=parts.map(Date.parse);
+ return url===STAGING_URL&&gate==="I_APPROVE_STAGING_CAPACITY_REHEARSAL"&&emergencyStop==="false"&&end>start&&end-start<=15*60*1000&&now>=start&&now<end&&list.length===2&&list.every(id)&&new Set(list).size===2&&list.includes(owner);
 }
 async function readBounded(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type")||""))throw Error("content");
@@ -70,7 +76,7 @@ export async function handleCapacityRequest(req,deps){
    const snapshot=listRecords(await deps.list(auth.client,owner),owner,now);
    return reply({ok:true,source:"authenticated_staging_rehearsal",observedAt:new Date(now).toISOString(),mutationEnabled:enabled,...snapshot});
   }
-  if(!enabled)return reject("rehearsal_disabled",403);
+  if(!capacityMutationEnabled(deps,owner))return reject("rehearsal_disabled",403);
   const data=await deps.mutate(auth.client,owner,parsed);
   if(!object(data))throw Error("unavailable");
   if(data.ok===false&&reasons.has(data.reason))return reject(data.reason,reasons.get(data.reason));

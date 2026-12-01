@@ -6,7 +6,7 @@ const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222
 const P="33333333-3333-4333-8333-333333333333",R="44444444-4444-4444-8444-444444444444";
 const hold={action:"hold",slot:1,planInstanceId:P,requestId:R};
 const release={action:"release",planInstanceId:P,requestId:R};
-const enabled={url:STAGING_URL,gate:"I_APPROVE_STAGING_CAPACITY_REHEARSAL",owners:A+","+B};
+const enabled={url:STAGING_URL,gate:"I_APPROVE_STAGING_CAPACITY_REHEARSAL",owners:A+","+B,window:new Date(Date.now()-60000).toISOString()+"/"+new Date(Date.now()+600000).toISOString(),emergencyStop:"false"};
 const post=body=>new Request(STAGING_URL+"/functions/v1/cloud-capacity-rehearsal",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 function fixture(overrides={}){
  const calls=[];
@@ -87,4 +87,23 @@ test("adapter uses authenticated service, exact owner-filtered tables and only t
  assert.deepEqual([...source.matchAll(/\.rpc\("([^"]+)"/g)].map(m=>m[1]),["cloud_rehearse_capacity_hold","cloud_release_capacity_hold"]);
  assert.match(source,/p_owner:owner/);
  assert.doesNotMatch(source,/fetch\(|Deno\.Command|docker-command-dispatch/);
+});
+
+test("absolute bounded UTC window expires, rejects future or malformed windows, and honors emergency stop",async()=>{
+ const start=Date.parse("2026-12-01T10:00:00.000Z"),end=start+900000;
+ const cfg={...enabled,window:new Date(start).toISOString()+"/"+new Date(end).toISOString()};
+ assert.equal(capacityMutationEnabled(cfg,A,start),true);
+ assert.equal(capacityMutationEnabled(cfg,A,end-1),true);
+ assert.equal(capacityMutationEnabled(cfg,A,end),false);
+ assert.equal(capacityMutationEnabled(cfg,A,start-1),false);
+ for(const patch of [{window:""},{window:"2026-12-01/2026-12-02"},{window:new Date(start).toISOString()+"/"+new Date(end+1).toISOString()},{window:new Date(end).toISOString()+"/"+new Date(start).toISOString()},{emergencyStop:"true"},{emergencyStop:""},{emergencyStop:"FALSE"}]){
+ assert.equal(capacityMutationEnabled({...cfg,...patch},A,start),false);
+ }
+ for(const patch of [{window:""},{emergencyStop:"true"},{emergencyStop:""}]){
+ const {deps,calls}=fixture(patch);
+ await check(hold,deps,403,"rehearsal_disabled");
+ await check(release,deps,403,"rehearsal_disabled");
+ const x=await check({action:"list"},deps,200);assert.equal(x.mutationEnabled,false);
+ assert.deepEqual(calls,[["list",A]]);
+ }
 });
