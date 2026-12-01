@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/sql/education-production-review-*.sql'
+      - 'tests/ci/education_worker_concurrent.py'
       - 'scripts/ci/educationOfflineRestore.sh'
       - 'scripts/ci/educationAtomicCandidate.*'
       - 'scripts/ci/educationAtomicRehearsal.sh'
@@ -81,6 +82,12 @@ jobs:
         run: |
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-protected-worker.sql
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-protected-worker.sql
+      - name: Rehearse durable retry, two-session contention and quarantine
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-worker-retry.sql
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-worker-retry-fixtures.sql
+          python3 tests/ci/education_worker_concurrent.py
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-worker-retry.sql
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
