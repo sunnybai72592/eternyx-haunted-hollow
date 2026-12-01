@@ -30,6 +30,7 @@ export function verifyReviewApproval({approval,signature,publicKeyPem,trustedFin
    !verify(null,data,key,sig))throw Error("Review approval signature or key pin invalid.");
  return true;
 }
+class ReviewDenial extends Error{}
 export class HostedReviewLedger{
  #db;#pin;#key;#clock;
  constructor({databasePath,publicKeyPem,trustedFingerprint,clock=Date.now}){
@@ -44,18 +45,34 @@ export class HostedReviewLedger{
   }catch(e){this.#db.close();throw e;}
  }
  #transaction(action){
+  // Persist trusted clock observations and expiry even when an admission
+  // decision denies the request. The inner savepoint isolates action writes.
+  // A database/commit failure still aborts the outer transaction.
   this.#db.exec("BEGIN IMMEDIATE");
+  let result,rejected=false,rejection;
   try{
    const now=this.#clock();
    if(!validTime(now)||now<this.#db.prepare("SELECT last_ms FROM review_clock WHERE singleton=1").get().last_ms)throw Error("Review clock moved backwards.");
    this.#db.prepare("UPDATE review_clock SET last_ms=? WHERE singleton=1").run(now);
    this.#db.prepare("UPDATE review_jobs SET status='expired' WHERE status='reserved' AND expires_ms<=?").run(now);
-   const result=action(now);
-   this.#db.exec("COMMIT");return result;
-  }catch(e){this.#db.exec("ROLLBACK");throw e;}
+   this.#db.exec("SAVEPOINT review_action");
+   try{result=action(now);}
+   catch(e){
+    // Only deliberate policy denials are committed as clock observations;
+    // unexpected SQL or programming errors must roll back everything.
+    if(!(e instanceof ReviewDenial))throw e;
+    this.#db.exec("ROLLBACK TO review_action");
+    rejected=true;rejection=e;
+   }
+   this.#db.exec("RELEASE review_action");
+   this.#db.exec("COMMIT");
+  }catch(e){try{this.#db.exec("ROLLBACK");}catch{/* SQLite may already have aborted. */}throw e;}
+  if(rejected)throw rejection;
+  return result;
  }
  #approval(approval,signature,now){
-  verifyReviewApproval({approval,signature,publicKeyPem:this.#key,trustedFingerprint:this.#pin,now});
+  try{verifyReviewApproval({approval,signature,publicKeyPem:this.#key,trustedFingerprint:this.#pin,now});}
+  catch(e){throw new ReviewDenial(e instanceof Error?e.message:"Review approval refused.");}
  }
  async reserve(raw,approval,signature){
   // Validate and snapshot inputs before the transaction; caller cannot mutate
@@ -65,14 +82,14 @@ export class HostedReviewLedger{
   if(signed.action!=="reserve"||signed.requestId!==request.requestId||signed.packetSha256!==sha(raw))throw Error("Approval does not bind this exact job.");
   return this.#transaction(now=>{
    this.#approval(signed,signature,now);
-   if(this.#db.prepare("SELECT 1 FROM review_jobs WHERE request_id=?").get(signed.requestId))throw Error("Job replay refused.");
+   if(this.#db.prepare("SELECT 1 FROM review_jobs WHERE request_id=?").get(signed.requestId))throw new ReviewDenial("Job replay refused.");
    const day=Math.floor(now/86400000)*86400000;
    const count=(sql,...args)=>this.#db.prepare(sql).get(...args).n;
    if(count("SELECT count(*) AS n FROM review_jobs")>=REVIEW_LIMITS.retainedRecords||
       count("SELECT count(*) AS n FROM review_jobs WHERE created_ms>=?",day)>=REVIEW_LIMITS.globalPerDay||
       count("SELECT count(*) AS n FROM review_jobs WHERE owner_id=? AND created_ms>=?",signed.ownerId,day)>=REVIEW_LIMITS.ownerPerDay||
       count("SELECT count(*) AS n FROM review_jobs WHERE status='reserved'")>=REVIEW_LIMITS.globalPending||
-      count("SELECT count(*) AS n FROM review_jobs WHERE owner_id=? AND status='reserved'",signed.ownerId)>=REVIEW_LIMITS.ownerPending)throw Error("Review quota exhausted.");
+      count("SELECT count(*) AS n FROM review_jobs WHERE owner_id=? AND status='reserved'",signed.ownerId)>=REVIEW_LIMITS.ownerPending)throw new ReviewDenial("Review quota exhausted.");
    this.#db.prepare("INSERT INTO review_jobs VALUES(?,?,?,?,?,'reserved')").run(signed.requestId,signed.ownerId,signed.packetSha256,now,signed.expiresAt);
    return {status:"reserved_for_offline_review",executionAllowed:false,budgetMicros:0,hostVerified:false};
   });
@@ -83,7 +100,7 @@ export class HostedReviewLedger{
   return this.#transaction(now=>{
    this.#approval(signed,signature,now);
    const result=this.#db.prepare("UPDATE review_jobs SET status='cancelled' WHERE request_id=? AND owner_id=? AND packet_sha=? AND status='reserved'").run(signed.requestId,signed.ownerId,signed.packetSha256);
-   if(result.changes!==1)throw Error("Cancellation refused.");
+   if(result.changes!==1)throw new ReviewDenial("Cancellation refused.");
    return {status:"cancelled",executionAllowed:false,budgetMicros:0};
   });
  }

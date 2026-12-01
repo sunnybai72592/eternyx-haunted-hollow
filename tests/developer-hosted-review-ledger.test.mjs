@@ -58,3 +58,21 @@ test("atomic owner limits, expiry, signature binding and clock rollback",async()
   now--;assert.throws(()=>db.summary(),/backwards/);
  }finally{db.close();}
 });
+
+test("rejected replay commits expiry and clock watermark across database reopen",async()=>{
+ now=start;
+ const dir=mkdtempSync(join(tmpdir(),"eternyx-review-clock-")),path=join(dir,"ledger.sqlite");
+ let a,b;
+ try{
+  a=new HostedReviewLedger(options(path));
+  const f=await fixture();await reserve(a,f);
+  now+=60000;
+  const renewed={...f.approval,issuedAt:now,expiresAt:now+60000};
+  await assert.rejects(()=>a.reserve(f.raw,renewed,signed(renewed)),/replay/);
+  a.close();a=null;
+  b=new HostedReviewLedger(options(path));
+  now--;assert.throws(()=>b.summary(),/backwards/);
+  now++;assert.deepEqual(b.summary().counts,{reserved:0,cancelled:0,expired:1});
+  await assert.rejects(()=>b.reserve(f.raw,renewed,signed(renewed)),/replay/);
+ }finally{a?.close();b?.close();rmSync(dir,{recursive:true,force:true});}
+});
