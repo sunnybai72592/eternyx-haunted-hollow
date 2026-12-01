@@ -1,0 +1,69 @@
+name: Education production-shaped CBT and LMS upgrade rehearsal (offline)
+on:
+  pull_request:
+    paths:
+      - 'scripts/sql/education-production-review-*.sql'
+      - 'scripts/sql/staging-education-*.sql'
+      - 'tests/sql/education-db-*.sql'
+      - 'supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql'
+      - 'supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql'
+      - 'supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql'
+      - '.github/workflows/education-production-composed-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start isolated disposable PostgreSQL
+        run: |
+          docker run --detach --rm --network none --name education-prod-composed-ci -e POSTGRES_PASSWORD=synthetic_only postgres:17-alpine
+          # The entrypoint's temporary init server accepts Unix sockets before
+          # shutting down. TCP loopback is available only on the final server.
+          consecutive=0
+          for i in $(seq 1 45); do
+            if docker exec education-prod-composed-ci pg_isready -h 127.0.0.1 -p 5432 -U postgres -d postgres >/dev/null 2>&1 && docker exec education-prod-composed-ci psql -X -U postgres -d postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              consecutive=$((consecutive + 1))
+              if [ "$consecutive" -ge 2 ]; then
+                echo 'Final disposable PostgreSQL server ready'
+                exit 0
+              fi
+            else
+              consecutive=0
+            fi
+            sleep 1
+          done
+          docker logs education-prod-composed-ci --tail 40
+          exit 1
+      - name: Reconstruct audited production differences and existing billing before upgrade
+        run: |
+          # Establish native production-shaped column types before installing policies
+          # that depend on them. The actual upgrade never changes these column types.
+          for file in tests/sql/education-db-bootstrap.sql tests/sql/education-db-production-identity-fixture.sql tests/sql/education-db-production-identity-guard.sql scripts/sql/education-production-review-auth-fk.sql tests/sql/education-db-production-identity-post.sql tests/sql/education-db-production-composed-fixture.sql supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql tests/sql/education-db-production-composed-billing.sql; do
+            echo "Rehearsing $file"
+            docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: Apply reviewed CBT stack and legacy policy reconciliation
+        run: |
+          for file in scripts/sql/staging-education-cbt-atomic-security.sql scripts/sql/staging-education-verified-instructors.sql scripts/sql/staging-education-instructor-draft-recovery.sql scripts/sql/staging-education-publication-enrollment.sql scripts/sql/staging-education-written-review.sql scripts/sql/staging-education-atomic-final-grading.sql scripts/sql/staging-education-owned-verified-results.sql scripts/sql/staging-education-immutable-final-grade-records.sql scripts/sql/education-production-review-legacy-acl.sql tests/sql/education-db-production-composed-boundaries.sql; do
+            echo "Rehearsing $file"
+            docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          docker exec -i education-prod-composed-ci psql -X -qAt -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-hosted-db-metadata.sql | python3 -c 'import json,sys; x=json.load(sys.stdin); assert len(x["checks"])==31 and all(v is True for v in x["checks"].values()); print("PASS 31 database metadata checks")'
+      - name: Real synthetic Auth-only CBT lifecycle on production-shaped schema
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-full-journey.sql
+      - name: Compose LMS with existing billing projections and exact staged regression checks
+        run: |
+          for file in scripts/sql/staging-education-lms-foundation.sql tests/sql/education-db-lms-foundation.sql scripts/sql/staging-education-lms-admin.sql tests/sql/education-db-lms-admin.sql scripts/sql/staging-education-lms-drafts.sql scripts/sql/staging-education-lms-http-conflict.sql tests/sql/education-db-lms-http-conflict.sql scripts/sql/staging-education-lms-analytics.sql tests/sql/education-db-lms-analytics.sql supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql tests/sql/education-db-production-composed-preservation.sql; do
+            echo "Rehearsing $file"
+            docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: Destroy disposable database
+        if: always()
+        run: docker rm --force education-prod-composed-ci || true
