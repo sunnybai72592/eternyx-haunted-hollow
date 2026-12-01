@@ -1,6 +1,8 @@
 // Disposable PG17 only. Actual RPCs and signatures; simulated runtime and Auth.
 import assert from "node:assert/strict";
-import {spawnSync} from "node:child_process";
+import {spawnSync,spawn} from "node:child_process";
+import {once} from "node:events";
+import {runFixedGuestVerifierBroker,runRuntimeFencedGuestVerifierBroker} from "../infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs";
 import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
 import {verifyRangeGrantCore} from "../supabase/functions/_shared/ctf-range-access-contract.mjs";
 import {RangeAccessVerifier,STAGING_VERIFIER_URL,startLocalIngress} from "../infrastructure/cyber-range/ingress/server.mjs";
@@ -216,6 +218,45 @@ try{
 }
 console.log("PASS runtime-fenced verifier with actual private SQL and loopback response suppression");
 
+// Actual inherited private socket -> Python gateway -> fenced Node
+// verifier -> actual private SQL. CI-only fixture; synthetic Auth and
+// guest bytes. This database-backed test does not drop process privileges.
+let brokerChecks=0;
+const brokerVerifier=createRuntimeFencedVerifier({
+ binding:{sessionId:sa,workerOwner:owner,workerFence:fence,instanceRef:instance(sa)},
+ authenticate:async jwt=>(await db.auth.getUser(jwt)).data.user,
+ checkRuntimeGrant:async p=>{
+  brokerChecks++;
+  if(brokerChecks===4)query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+  return JSON.parse(query("SELECT to_jsonb(eternyx_labs_assessment_private.check_runtime_grant("+
+   [p.p_session,p.p_user,p.p_token_hash,p.p_worker_owner,p.p_worker_fence,p.p_instance].map(lit).join(",")+"));","eternyx_labs_ingress_call"));
+ }
+});
+await assert.rejects(runRuntimeFencedGuestVerifierBroker({sessionId:sa,verifier}));
+await assert.rejects(runRuntimeFencedGuestVerifierBroker({sessionId:sb,verifier:brokerVerifier}));
+await assert.rejects(runFixedGuestVerifierBroker({sessionId:sa,verifier:brokerVerifier}));
+const child=spawn("python3",["-I","-B","tests/labs-fenced-broker-pg-client.py"],{stdio:["pipe","pipe","pipe","pipe"]});
+const childDone=once(child,"close");
+const watchdog=setTimeout(()=>child.kill("SIGKILL"),15000);
+let output="";
+child.stdout.setEncoding("utf8");
+child.stdout.on("data",s=>{output+=s;if(output.length>512)child.kill("SIGKILL");});
+child.stderr.resume();
+child.stdin.on("error",()=>{});
+try{
+ child.stdin.end(JSON.stringify({session:sa,other:sb,grant:ta,jwt:jwtA}));
+ await runRuntimeFencedGuestVerifierBroker({socket:child.stdio[3],sessionId:sa,verifier:brokerVerifier,lifetimeMs:12000});
+ const [status]=await childDone;
+ assert.equal(status,0);assert.equal(brokerChecks,5);
+ assert.equal(output.trim(),"PASS fixed Python guest gateway, fenced broker, response suppression");
+}finally{
+ clearTimeout(watchdog);
+ if(child.exitCode===null&&child.signalCode===null)child.kill("SIGKILL");
+ await childDone.catch(()=>{});
+ query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
+}
+console.log("PASS actual private broker, Python gateway and PostgreSQL fence revocation composition");
+
 await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
 for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
  for(const table of ["ctf_http_assessment_observations","ctf_http_assessment_results"]){
@@ -350,5 +391,5 @@ query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
 console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
-  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,composedRuntimeFencedLoopbackVerifier:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,composedRuntimeFencedLoopbackVerifier:true,composedPrivateFencedBrokerVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
   hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));

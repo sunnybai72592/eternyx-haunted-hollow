@@ -5,13 +5,23 @@
  */
 import {Socket} from "node:net";
 import {RangeAccessVerifier} from "./server.mjs";
+import {isRuntimeFencedVerifierFor} from "./runtime-fenced-verifier.mjs";
 import {validSessionId} from "../../../supabase/functions/_shared/ctf-range-worker-contract.mjs";
 import {validAccessToken,validUserJwt} from "../../../supabase/functions/_shared/ctf-range-access-contract.mjs";
 
-export async function runFixedGuestVerifierBroker({socket,sessionId,verifier,lifetimeMs=45000}={}){
+// Separate entrypoints; fenced callers cannot downgrade to the old client.
+export async function runFixedGuestVerifierBroker(options={}){
+ if(!(options.verifier instanceof RangeAccessVerifier))throw Error("Invalid legacy verifier");
+ return runBroker(options);
+}
+export async function runRuntimeFencedGuestVerifierBroker(options={}){
+ if(!isRuntimeFencedVerifierFor(options.verifier,options.sessionId))throw Error("Invalid runtime-fenced verifier");
+ return runBroker(options);
+}
+async function runBroker({socket,sessionId,verifier,lifetimeMs=45000}={}){
   if(!(socket instanceof Socket)||socket.destroyed||socket.remoteAddress||socket.localAddress||
     !validSessionId(sessionId)||sessionId!==sessionId.toLowerCase()||
-    !(verifier instanceof RangeAccessVerifier)||!Number.isInteger(lifetimeMs)||lifetimeMs<1||lifetimeMs>45000)
+    !Number.isInteger(lifetimeMs)||lifetimeMs<1||lifetimeMs>45000)
     throw Error("Invalid private verification broker setup");
   const deadline=performance.now()+lifetimeMs;
   const expiry=setTimeout(()=>socket.destroy(),lifetimeMs);

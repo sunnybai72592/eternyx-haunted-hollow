@@ -9,6 +9,7 @@ on:
       - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-rehearsal.mjs'
       - 'tests/labs-isolated-verifier-launcher-test.py'
       - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs'
+      - 'infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs'
       - 'infrastructure/cyber-range/ingress/server.mjs'
       - 'tests/labs-fixed-guest-verifier-test.py'
       - 'scripts/labs-http-exercise-check.py'
@@ -106,7 +107,7 @@ jobs:
           if row.get("protectedFixedGuestExchanges")!=5 or any(row.get(k) is not True for k in required) or any(
               row.get(k) is not False for k in ("guestCredentialsForwarded","realLearnerAuthVerified","publicIngressVerified","providerActivationAllowed","productionReleaseReady")):
               raise SystemExit("protected fixed guest acceptance incomplete")
-          composed=("isolatedBrokerGuestExchangeVerified","isolatedBrokerResponseRevocationVerified",
+          composed=("isolatedBrokerGuestExchangeVerified","isolatedBrokerRuntimeFencedAdapterExercised","isolatedBrokerResponseRevocationVerified",
                     "isolatedBrokerCrossSessionDenied","isolatedBrokerNonAllowlistedRouteDenied","isolatedBrokerResourcesCleaned")
           if row.get("isolatedBrokerGuestExchanges")!=2 or any(row.get(k) is not True for k in composed) or any(
               row.get(k) is not False for k in ("isolatedBrokerGuestCredentialsForwarded","isolatedBrokerRealAuthVerified")):

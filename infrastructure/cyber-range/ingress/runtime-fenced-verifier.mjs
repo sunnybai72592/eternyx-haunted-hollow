@@ -7,6 +7,10 @@ import {validAccessToken,validUserJwt,hashAccessToken} from "../../../supabase/f
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const OWNER=/^[a-z][a-z0-9-]{2,39}$/;
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const bindings=new WeakMap();
+export function isRuntimeFencedVerifierFor(verifier,sessionId){
+ return bindings.has(verifier)&&bindings.get(verifier)===sessionId;
+}
 export function createRuntimeFencedVerifier({binding,authenticate,checkRuntimeGrant,timeoutMs=3000}={}){
  if(!exact(binding,["sessionId","workerOwner","workerFence","instanceRef"])||
    typeof binding.sessionId!=="string"||!UUID.test(binding.sessionId)||
@@ -16,7 +20,7 @@ export function createRuntimeFencedVerifier({binding,authenticate,checkRuntimeGr
    typeof authenticate!=="function"||typeof checkRuntimeGrant!=="function"||
    !Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>3000)throw Error("Invalid trusted runtime verifier binding");
  const fixed=Object.freeze({...binding});
- return Object.freeze({async check(sessionId,accessToken,userJwt){
+ const verifier=Object.freeze({async check(sessionId,accessToken,userJwt){
   if(sessionId!==fixed.sessionId||!validAccessToken(accessToken)||!validUserJwt(userJwt))return false;
   const controller=new AbortController();
   const deadline=performance.now()+timeoutMs;
@@ -39,4 +43,6 @@ export function createRuntimeFencedVerifier({binding,authenticate,checkRuntimeGr
   }catch{return false;}
   finally{clearTimeout(timer);controller.abort();}
  }});
+ bindings.set(verifier,fixed.sessionId);
+ return verifier;
 }

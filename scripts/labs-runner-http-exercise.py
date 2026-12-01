@@ -221,7 +221,7 @@ def isolated_broker_guest_diagnostic(path,attest,node,*,exchange=transact):
         calls.append(payload)
         return exchange(socket_path,payload,deadline)
     with launcher.prepare_disposable_rehearsal(HERE.parent,node) as (root,executable):
-        with launcher.isolated_rehearsal(root,executable) as connection:
+        with launcher.isolated_rehearsal(root,executable,runtime_fenced=True) as connection:
             gateway=fixed_guest_broker_gateway(path,attest,connection,launcher.SESSION,
                                                time.monotonic()+12,exchange=audited_exchange)
             args=(launcher.SESSION,grant,jwt,"GET","/health")
@@ -247,6 +247,7 @@ def isolated_broker_guest_diagnostic(path,attest,node,*,exchange=transact):
         v.require(connection.fileno()==-1,"private connection still open")
     v.require(not root.exists(),"owned verifier workspace remains")
     return {"isolatedBrokerGuestExchangeVerified":True,
+            "isolatedBrokerRuntimeFencedAdapterExercised":True,
             "isolatedBrokerResponseRevocationVerified":True,
             "isolatedBrokerCrossSessionDenied":True,
             "isolatedBrokerNonAllowlistedRouteDenied":True,
