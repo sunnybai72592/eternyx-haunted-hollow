@@ -7,6 +7,7 @@ import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
 import {verifyRangeGrantCore} from "../supabase/functions/_shared/ctf-range-access-contract.mjs";
 import {RangeAccessVerifier,STAGING_VERIFIER_URL,startLocalIngress} from "../infrastructure/cyber-range/ingress/server.mjs";
 import {createRuntimeFencedVerifier} from "../infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs";
+import {createStagingCredentialedVerifier,STAGING_AUTH_ISSUER,STAGING_AUTH_USER_URL,PRIVATE_GRANT_SQL,INGRESS_LOGIN} from "../infrastructure/cyber-range/ingress/staging-credentialed-verifier.mjs";
 import {createServer} from "node:http";
 import {createEvidence,admitEvidence,admitFencedEvidence,issueRuntimeSignerAuthorization,createReviewedRuntimeEvidence,createReviewedEvidenceAdmission,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
@@ -257,6 +258,47 @@ try{
 }
 console.log("PASS actual private broker, Python gateway and PostgreSQL fence revocation composition");
 
+// Disposable local Unix-socket login ONLY; no passwords or hosted login.
+query("CREATE ROLE "+INGRESS_LOGIN+" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION; GRANT eternyx_labs_ingress_call TO "+INGRESS_LOGIN+" WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;","postgres");
+function credentialQuery(sql,args,login=INGRESS_LOGIN){
+ assert.equal(sql,PRIVATE_GRANT_SQL);
+ const q="PREPARE check_grant(uuid,uuid,text,text,uuid,text) AS "+sql+"; EXECUTE check_grant("+args.map(lit).join(",")+");";
+ const result=spawnSync("docker",["exec","-i",name,"psql","-X","-qAt","-U",login,"-d","postgres","-v","ON_ERROR_STOP=1"],{input:q,encoding:"utf8",timeout:5000});
+ if(result.error||result.status!==0)throw Error("Disposable restricted login query failed");
+ assert.match(result.stdout.trim(),/^[tf]$/);
+ return {rows:[{authorized:result.stdout.trim()==="t"}]};
+}
+const signedFixture=who=>[Buffer.from(JSON.stringify({alg:"HS256"})).toString("base64url"),
+ Buffer.from(JSON.stringify({iss:STAGING_AUTH_ISSUER,aud:"authenticated",role:"authenticated",sub:who,session_id:who,exp:Math.floor(Date.now()/1000)+120})).toString("base64url"),"x".repeat(43)].join(".");
+const authA=signedFixture(A),authB=signedFixture(B);
+let verifiedCalls=0;
+const credentialed=(id,login=INGRESS_LOGIN)=>createStagingCredentialedVerifier({
+ binding:{sessionId:id,workerOwner:owner,workerFence:fence,instanceRef:instance(id)},
+ publishableKey:"sb_publishable_"+"q".repeat(32),
+ fetcher:async(url,opts)=>{
+  assert.equal(url,STAGING_AUTH_USER_URL);assert.equal(opts.redirect,"error");
+  const who=opts.headers.authorization==="Bearer "+authA?A:opts.headers.authorization==="Bearer "+authB?B:null;
+  return new Response(JSON.stringify(who?{id:who,role:"authenticated",is_anonymous:false}:{}),{status:who?200:401,headers:{"content-type":"application/json"}});
+ },
+ query:async(sql,args)=>{verifiedCalls++;return credentialQuery(sql,args,login);}
+});
+const credentialA=credentialed(sa),credentialB=credentialed(sb);
+assert.equal(await credentialA.check(sa,ta,authA),true);
+assert.equal(await credentialB.check(sb,tb,authB),true);
+assert.equal(await credentialA.check(sa,ta,authB),false);
+assert.equal(await credentialA.check(sb,tb,authB),false);
+assert.equal(await credentialed(sa,"postgres").check(sa,ta,authA),false);
+assert.equal(await credentialed(sa,"service_role").check(sa,ta,authA),false);
+assert.equal(verifiedCalls,5);
+query("GRANT eternyx_labs_grade_call TO "+INGRESS_LOGIN+" WITH INHERIT TRUE, SET FALSE;","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),false);
+query("REVOKE eternyx_labs_grade_call FROM "+INGRESS_LOGIN+";","postgres");
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),false);
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),true);
+console.log("PASS credentialed verifier, actual restricted disposable login, cross-account and excess-membership denial");
+
 await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
 for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
  for(const table of ["ctf_http_assessment_observations","ctf_http_assessment_results"]){
@@ -380,6 +422,7 @@ const adoptedGrant="rx_"+randomBytes(32).toString("hex");
 assert.equal(issue(B,sb,adoptedGrant).ok,true);
 assert.equal(fencedCheck(sb,B,adoptedGrant,replacement,takeover.fence_id),false);
 assert.equal(await runtimeB.check(sb,tb,jwtB),false);
+assert.equal(await credentialB.check(sb,tb,authB),false);
 assert.equal(await makeRuntimeVerifier(sb,replacement,takeover.fence_id).check(sb,adoptedGrant,jwtB),false);
 console.log("PASS takeover for cleanup does not reauthorize old runtime or new grants");
 assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),false);
@@ -391,5 +434,5 @@ query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
 console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
-  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,composedRuntimeFencedLoopbackVerifier:true,composedPrivateFencedBrokerVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,composedRuntimeFencedLoopbackVerifier:true,composedPrivateFencedBrokerVerified:true,restrictedDisposableLoginVerifierExercised:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
   hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));

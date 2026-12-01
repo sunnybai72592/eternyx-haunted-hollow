@@ -8,6 +8,8 @@ on:
       - 'supabase/functions/ctf-range-access-check/index.ts'
       - 'infrastructure/cyber-range/ingress/server.mjs'
       - 'infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs'
+      - 'infrastructure/cyber-range/ingress/staging-credentialed-verifier.mjs'
+      - 'tests/labs-staging-credentialed-verifier.test.mjs'
       - 'infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs'
       - 'tests/labs-fenced-broker-pg-client.py'
       - 'scripts/labs-*.py'
@@ -61,5 +63,5 @@ jobs:
           for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql scripts/sql/labs-fenced-observation-candidate.sql scripts/sql/labs-assessment-roles-candidate.sql scripts/sql/labs-observation-challenge-candidate.sql scripts/sql/labs-runtime-fenced-access-candidate.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
-          node --test tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs
+          node --test tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs tests/labs-staging-credentialed-verifier.test.mjs
           node tests/labs-composed-learner-lifecycle.mjs "$name"
