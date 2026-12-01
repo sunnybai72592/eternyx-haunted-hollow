@@ -25,11 +25,17 @@ Deno.serve(async (req) => {
   // This preflight is not a transaction spanning Storage/Auth; concurrent changes remain a risk.
   try {
     const workspace = await inspectWorkspaceAccountDeletion(supabase, user.id);
+    // Preserve the independent Workspace denial before Education or cleanup.
+    if (!workspace.allowed) {
+      if (checking) return json({ schema: "eternyx.account-deletion.workspace-preflight.v1",
+        eligible: false, reason: workspace.reason, owner_id: user.id, cleanup_started: false });
+      return json({ error: "Shared Workspace records require account-deletion review. Contact support before deleting your account." }, 409);
+    }
     // Dormant until separately approved staging SQL and Edge rollout.
     // Check again on the destructive request, before any file cleanup.
     const educationEnabled = educationDeletionPreflightEnabled(
       Deno.env.get("EDUCATION_ACCOUNT_RETENTION_PREFLIGHT"), Deno.env.get("SUPABASE_URL"));
-    const eligibility = workspace.allowed && educationEnabled
+    const eligibility = educationEnabled
       ? await inspectEducationAccountDeletion(supabase, user.id) : workspace;
     if (checking) return json({ schema: "eternyx.account-deletion.workspace-preflight.v1",
       eligible: eligibility.allowed, reason: eligibility.reason, owner_id: user.id, cleanup_started: false });
