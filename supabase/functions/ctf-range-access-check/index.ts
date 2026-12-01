@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 import { getSupabaseSecretKey } from "../_shared/supabase.ts";
 import { verifyWorkerToken } from "../_shared/ctf-range-worker-contract.mjs";
 import {
-  hashAccessToken, parseProxyVerification, validUserJwt,
+  parseProxyVerification, validUserJwt, verifyRangeGrantCore,
 } from "../_shared/ctf-range-access-contract.mjs";
 
 /**
@@ -53,22 +53,8 @@ serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: authData, error: authError } = await db.auth.getUser(userJwt);
-    const user = authData?.user;
-    if (authError || !user || user.is_anonymous) return reply({ authorized: false }, 403);
-
-    const hash = await hashAccessToken(parsed.accessToken);
-    const { data, error } = await db.rpc("ctf_range_check_access_grant", {
-      p_session_id: parsed.sessionId,
-      p_user_id: user.id,
-      p_token_hash: hash,
-    });
-    if (error) {
-      console.error("Range access verification unavailable", { code: error.code });
-      return reply({ authorized: false }, 503);
-    }
-    // No user data, database state, provider address or internal IDs exposed.
-    return reply({ authorized: data === true }, data === true ? 200 : 403);
+    const status = await verifyRangeGrantCore({ userJwt, body, db });
+    return reply({ authorized: status === 200 }, status);
   } catch {
     console.error("Range access verification failed");
     return reply({ authorized: false }, 503);

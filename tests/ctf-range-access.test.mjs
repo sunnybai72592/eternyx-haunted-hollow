@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import {
   authorizedAccessExpiry, generateAccessToken, hashAccessToken,
-  parseAccessRequest, parseProxyVerification, validAccessToken, validTokenHash, validUserJwt,
+  parseAccessRequest, parseProxyVerification, validAccessToken, validTokenHash, validUserJwt, verifyRangeGrantCore,
 } from "../supabase/functions/_shared/ctf-range-access-contract.mjs";
 import { RangeAccessVerifier, startLocalIngress, STAGING_VERIFIER_URL } from "../infrastructure/cyber-range/ingress/server.mjs";
 
@@ -199,9 +199,11 @@ test("Edge functions are separately gated, authenticate identity and never expos
   assert.match(checker, /CTF_RANGE_PROXY_VALIDATION_ENABLED/);
   assert.match(checker, /CTF_RANGE_PROXY_TOKEN/);
   assert.match(checker, /verifyWorkerToken\(supplied, secret\)/);
-  assert.match(checker, /ctf_range_check_access_grant/);
-  assert.match(checker, /auth\.getUser\(userJwt\)/);
-  assert.match(checker, /p_user_id: user\.id/);
+  const core = await read("supabase/functions/_shared/ctf-range-access-contract.mjs");
+  assert.match(checker, /verifyRangeGrantCore\(\{ userJwt, body, db \}\)/);
+  assert.match(core, /ctf_range_check_access_grant/);
+  assert.match(core, /auth\.getUser\(userJwt\)/);
+  assert.match(core, /p_user_id:user\.id/);
   assert.match(config, /\[functions\.ctf-range-access\]\s*verify_jwt\s*=\s*true/);
   assert.match(config, /\[functions\.ctf-range-access-check\]\s*verify_jwt\s*=\s*false/);
   assert.match(ui, /No target URL issued yet/);
@@ -329,4 +331,26 @@ test("non-Boolean verifier success is never authority",async(t)=>{
     headers:{authorization:"Bearer "+generateAccessToken(),"x-eternyx-auth-jwt":learnerJwt}
   });
   assert.equal(response.status,503);assert.equal(forwarded,0);
+});
+
+test("active verifier core derives owner from verified Auth and fails closed on malformed results",async()=>{
+  const body={action:"check",sessionId:a,accessToken:generateAccessToken()};
+  let calls=0;
+  const make=(identity,data=true,error=null)=>({
+    auth:{getUser:async jwt=>{assert.equal(jwt,learnerJwt);return {data:{user:identity},error:null};}},
+    rpc:async(fn,args)=>{
+      calls++;assert.equal(fn,"ctf_range_check_access_grant");
+      assert.deepEqual(args,{p_session_id:a,p_user_id:b,p_token_hash:await hashAccessToken(body.accessToken)});
+      return {data,error};
+    }
+  });
+  const identity={id:b,is_anonymous:false};
+  for(const user of [{id:b},{id:b,is_anonymous:true},{id:"invalid",is_anonymous:false},null])
+    assert.equal(await verifyRangeGrantCore({userJwt:learnerJwt,body,db:make(user)}),403);
+  assert.equal(await verifyRangeGrantCore({userJwt:"invalid",body,db:make(identity)}),401);
+  assert.equal(await verifyRangeGrantCore({userJwt:learnerJwt,body:{...body,userId:a},db:make(identity)}),400);
+  assert.equal(calls,0);
+  for(const [data,error,status] of [[true,null,200],[false,null,403],[null,null,503],[{authorized:true},null,503],[true,{code:"failure"},503]])
+    assert.equal(await verifyRangeGrantCore({userJwt:learnerJwt,body,db:make(identity,data,error)}),status);
+  assert.equal(calls,5);
 });

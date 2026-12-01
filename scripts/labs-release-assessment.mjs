@@ -17,6 +17,12 @@ const BUNDLE=Object.freeze([
  "supabase/functions/_shared/ctf-range-contract.mjs",
  "src/lib/eternyxVerifiedCtf.mjs",
 ]);
+// Exact source-only candidate delta from PR #976. These pins are not
+// deployment observations or release approval. Keep historical pins intact.
+const PHASE80_CANDIDATE=Object.freeze({
+ "supabase/functions/_shared/ctf-range-access-contract.mjs":Object.freeze({historical:"4e8a198c7d6395268864629783360e18f54de8b9",candidate:"52d682d0c5e7722d4ddee5f702c5f40609dab740"}),
+ "supabase/functions/ctf-range-access-check/index.ts":Object.freeze({historical:"a7f6061f2e3f4061c84b74336bc9904959be67bf",candidate:"2484b4b1764529f3a0b4f3bb61a0cc75a392aa18"})
+});
 const sha=/^[a-f0-9]{40}$/;
 const gitBlob=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
 const exact=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -72,8 +78,24 @@ export async function assessLabsRelease({root=ROOT,observation,deployment,fullDe
  validateFullDeploymentObservation(fullDeployment);
  const manifest=await createLabsBootstrapManifest(root);
  const pins=[...deployment.migrations.map(x=>({path:"supabase/migrations/"+x.source,gitBlobSha1:x.gitBlobSha1})),...observation.reviewedLocalBundleBlobs,...fullDeployment.additionalLocalSourcePins];
- const match=await Promise.all(pins.map(async x=>gitBlob(await readFile(path.join(root,x.path)))===x.gitBlobSha1));
+ const actual=await Promise.all(pins.map(async x=>gitBlob(await readFile(path.join(root,x.path)))));
+ const match=pins.map((x,i)=>actual[i]===x.gitBlobSha1);
  const drifted=match.filter(x=>!x).length;
+ const candidatePaths=Object.keys(PHASE80_CANDIDATE);
+ // The exact two changes are expected only for the explicit offline
+ // candidate check. All other historical files must match, and both
+ // historical pins for the changed files must remain unchanged.
+ const candidateMatches=pins.map((x,i)=>{
+   const candidate=PHASE80_CANDIDATE[x.path];
+   return candidate?x.gitBlobSha1===candidate.historical&&actual[i]===candidate.candidate:match[i];
+ });
+ const candidateMatched=candidatePaths.every(p=>pins.filter(x=>x.path===p).length===1)&&
+   candidateMatches.every(Boolean)&&drifted===candidatePaths.length;
+ const sourceCandidate={id:"phase80-source-only-candidate",status:candidateMatched?"matched":"drifted",
+   matchedFiles:candidateMatches.filter(Boolean).length,totalFiles:pins.length,
+   expectedHistoricalDriftPaths:candidatePaths,
+   actualHistoricalDriftPaths:pins.filter((_,i)=>!match[i]).map(x=>x.path),
+   remoteDeploymentVerified:false,releaseAuthorized:false};
  const missingFunctions=Object.keys(FUNCTIONS).filter(x=>!fullDeployment.functions.some(f=>f.slug===x));
  const gates=[
   {id:"reviewed-source",status:drifted===0?"matched":"drifted",matchedFiles:match.length-drifted,totalFiles:match.length},
@@ -91,16 +113,19 @@ export async function assessLabsRelease({root=ROOT,observation,deployment,fullDe
  ];
  return {schema:"eternyx.labs.release-planning.v1",classification:"offline-planning-only",historicalObservationDate:fullDeployment.observedOn,
   historicalSourceCommit:fullDeployment.sourceCommit,originalDeploymentCommit:SOURCE,
-  sourceManifestSchema:manifest.schema,gates,sourceDriftDetected:drifted>0,
+  sourceManifestSchema:manifest.schema,gates,sourceCandidate,sourceDriftDetected:drifted>0,
   liveChecksPerformed:false,deployedBundleCryptographicallyVerified:false,
   remoteDeploymentCurrent:false,physicalHostAttested:false,productionReady:false,releaseAuthorized:false,
   nextActions:["configure-staging-ctf-secret-and-two-dedicated-accounts","run-protected-fresh-auth-and-ctf-lifecycle","approve-and-create-terminal-fixtures-then-recheck-isolation","run-manual-dormant-http-acceptance","obtain-independent-offline-kvm-and-watchdog-evidence","review-provider-hard-cap-and-tenant-isolation"]};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
-  if(process.argv.length!==2)fail();
+  const mode=process.argv[2];
+  if(process.argv.length!==2&&(process.argv.length!==3||mode!=="--check-phase80-candidate"))fail();
   const report=await assessLabsRelease();
   console.log(JSON.stringify(report,null,2));
-  if(report.sourceDriftDetected)process.exitCode=1;
+  // Default deployment comparison remains strict. The explicit CI mode
+  // verifies only the exact source-only candidate, never a live release.
+  if(mode==="--check-phase80-candidate"?report.sourceCandidate.status!=="matched":report.sourceDriftDetected)process.exitCode=1;
  }catch{console.error("labs_release_assessment_failed");process.exitCode=1;}
 }
