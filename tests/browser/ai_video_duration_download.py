@@ -1,5 +1,6 @@
 """Exercise the Studio route and pass real browser downloads to the V29 validator."""
 import json
+import subprocess
 from pathlib import Path
 import sys
 
@@ -22,7 +23,11 @@ PLAN = {
 }
 
 
-def check(browser, width):
+def check(browser, width, movie):
+    job_id = "00000000-0000-4000-8000-000000000002"
+    owner_id = "00000000-0000-4000-8000-000000000001"
+    output_path = f"/ai-generation-outputs/{owner_id}/{job_id}/output.mp4"
+    attempts = []
     context = browser.new_context(viewport={"width": width, "height": 850}, service_workers="block")
     try:
         # Use a synthetic local session. No external request may leave this context.
@@ -39,6 +44,19 @@ def check(browser, width):
             url = request.request.url
             if url.startswith("http://127.0.0.1:4173/"):
                 request.continue_()
+            elif url == "http://127.0.0.1:54321/functions/v1/ai-generation-job-status":
+                request.fulfill(json={"job": {"id": job_id, "status": "succeeded",
+                    "featureKey": "ai.video.image_to_video", "attemptCount": 1, "maxAttempts": 1,
+                    "createdAt": "2026-11-30", "updatedAt": "2026-11-30", "availableAt": "2026-11-30",
+                    "startedAt": None, "completedAt": "2026-11-30", "failureCode": None}})
+            elif url.startswith("http://127.0.0.1:54321/storage/v1/object/"):
+                assert url.endswith(output_path)
+                assert request.request.headers.get("authorization", "").startswith("Bearer ")
+                attempts.append(url)
+                if len(attempts) == 1:
+                    request.fulfill(status=403, json={"message": "denied"})
+                else:
+                    request.fulfill(content_type="video/mp4", body=movie)
             elif url.startswith("http://127.0.0.1:54321/"):
                 request.fulfill(status=200, content_type="application/json", body="[]",
                                 headers={"Access-Control-Allow-Origin": "*"})
@@ -72,16 +90,36 @@ def check(browser, width):
             expect(link).to_have_count(0)
         choose(json.dumps(PLAN).encode())
         expect(link).to_be_visible()
+
+        page.get_by_label("AI job ID").fill(job_id)
+        page.get_by_role("button", name="Check status").click()
+        output = page.get_by_role("region", name="Completed video")
+        load = output.get_by_role("button", name="Load private MP4")
+        load.click()
+        expect(output.get_by_role("alert")).to_be_visible()
+        expect(output.get_by_role("link")).to_have_count(0)
+        load.click()
+        with page.expect_download() as pending:
+            output.get_by_role("link", name="Download MP4").click()
+        assert pending.value.path().read_bytes() == movie
+        assert pending.value.suggested_filename == f"eternyx-{job_id}.mp4"
+        assert len(attempts) == 2
+        page.get_by_label("AI job ID").fill("")
+        expect(output).to_have_count(0)
+        print(f"PASS {width}px: denied output, retry and byte-exact private MP4 download")
     finally:
         context.close()
 
 
 if __name__ == "__main__":
     controls(PLAN)
+    movie = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+        "color=c=blue:s=32x32:r=16", "-t", "1", "-c:v", "libx264", "-movflags",
+        "frag_keyframe+empty_moov", "-f", "mp4", "pipe:1"], timeout=30)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
             for width in (390, 1280):
-                check(browser, width)
+                check(browser, width, movie)
         finally:
             browser.close()
