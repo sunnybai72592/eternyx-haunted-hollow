@@ -1,0 +1,57 @@
+name: CPU learned image temporal transport V35
+on:
+  pull_request:
+    paths:
+      - "gpu-worker/train_compact_regional_horizon.py"
+      - "gpu-worker/train_long_regional_temporal_transport.py"
+      - "gpu-worker/tests/test_compact_regional_horizon.py"
+      - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - "gpu-worker/render_video_timeline.py"
+      - ".github/workflows/cpu-compact-regional-horizon-v35.yml"
+  push:
+    branches: [main]
+    paths:
+      - "gpu-worker/train_compact_regional_horizon.py"
+      - "gpu-worker/train_long_regional_temporal_transport.py"
+      - "gpu-worker/tests/test_compact_regional_horizon.py"
+      - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - "gpu-worker/render_video_timeline.py"
+      - ".github/workflows/cpu-compact-regional-horizon-v35.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train-and-evaluate:
+    name: Train sixteen-second displacement tracks and verify full horizon
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require local CPU dependencies
+        run: |
+          python -m pip install numpy==2.2.6
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          python -c "import numpy; print(numpy.__version__)"
+          ffmpeg -hide_banner -encoders | grep libx264rgb
+          ffmpeg -hide_banner -encoders | grep -E ' libx264 '
+      - name: Fit sixteen-second footage and verify nonlooped unseen-image MP4
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_compact_regional_horizon.py' -v
