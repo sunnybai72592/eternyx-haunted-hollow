@@ -1,4 +1,4 @@
-name: CPU image conditioned layers V27 to V29
+name: CPU image conditioned layers V27 to V30
 on:
   pull_request:
     paths:
@@ -14,6 +14,8 @@ on:
       - "gpu-worker/generate_image_conditioned_layers.py"
       - "gpu-worker/generate_single_image_animation.py"
       - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/generate_keyframed_image_animation.py"
+      - "gpu-worker/tests/test_keyframed_image_animation.py"
       - "gpu-worker/tests/test_refined_image_animation.py"
       - "gpu-worker/tests/test_single_image_animation.py"
       - "gpu-worker/train_learned_layered_scene.py"
@@ -43,6 +45,8 @@ on:
       - "gpu-worker/generate_image_conditioned_layers.py"
       - "gpu-worker/generate_single_image_animation.py"
       - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/generate_keyframed_image_animation.py"
+      - "gpu-worker/tests/test_keyframed_image_animation.py"
       - "gpu-worker/tests/test_refined_image_animation.py"
       - "gpu-worker/tests/test_single_image_animation.py"
       - "gpu-worker/train_learned_layered_scene.py"
@@ -87,5 +91,7 @@ jobs:
         run: python -m unittest discover -s gpu-worker/tests -p 'test_single_image_animation.py' -v
       - name: Verify V29 masks, preview integrity and independent motion
         run: python -m unittest discover -s gpu-worker/tests -p 'test_refined_image_animation.py' -v
+      - name: Verify V30 geometry, keyframes and reviewed transformations
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_keyframed_image_animation.py' -v
       - name: Train and verify actual generated MP4
         run: python -m unittest discover -s gpu-worker/tests -p 'test_image_conditioned_layers.py' -v
