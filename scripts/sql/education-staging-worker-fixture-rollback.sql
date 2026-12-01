@@ -268,10 +268,15 @@ DO $review$ DECLARE answer_id uuid; BEGIN
  IF public.education_instructor_review_written_answer(answer_id,1)->>'status' IS DISTINCT FROM 'review_recorded' THEN RAISE EXCEPTION 'Fixture review failed'; END IF;
 END $review$;
 RESET ROLE;
-DO $finish$ BEGIN
- IF pg_temp.education_fixture_grade_batch(2) IS DISTINCT FROM '{"processed":1,"graded":1,"pending":0,"failed":0,"quarantined":0}'::jsonb
- OR (SELECT count(*) FROM public.education_final_grades WHERE attempt_id=current_setting('eternyx.worker_fixture_b')::uuid AND score=1 AND max_score=10)<>1
- THEN RAISE EXCEPTION 'Reviewed fixture grade failed'; END IF;
+DO $finish$ DECLARE v_receipt jsonb; BEGIN
+ -- Execute the volatile worker in its own statement before reading the ledger.
+ -- SQL boolean expression evaluation does not guarantee left-to-right order.
+ v_receipt:=pg_temp.education_fixture_grade_batch(2);
+ IF v_receipt IS DISTINCT FROM '{"processed":1,"graded":1,"pending":0,"failed":0,"quarantined":0}'::jsonb THEN
+  RAISE EXCEPTION 'Reviewed fixture batch receipt mismatch: %',v_receipt;
+ END IF;
+ IF (SELECT count(*) FROM public.education_final_grades WHERE attempt_id=current_setting('eternyx.worker_fixture_b')::uuid AND score=1 AND max_score=10)<>1
+ THEN RAISE EXCEPTION 'Reviewed fixture ledger grade mismatch'; END IF;
  IF pg_temp.education_fixture_grade_batch(2)->>'processed' IS DISTINCT FROM '0' THEN RAISE EXCEPTION 'Final replay processed work'; END IF;
 END $finish$;
 -- No existing row may be modified or lost, even within this uncommitted test.
