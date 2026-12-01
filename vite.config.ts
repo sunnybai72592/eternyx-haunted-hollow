@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
+// @ts-ignore -- untyped local module
 import { assertEducationReleaseConfig } from "./src/lib/educationReleaseInterlock.mjs";
 import { createReleaseStamp } from "./scripts/releaseProvenance.mjs";
 import react from "@vitejs/plugin-react-swc";

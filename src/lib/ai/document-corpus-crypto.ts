@@ -123,9 +123,9 @@ function aad(): Uint8Array {
 }
 async function derivePasswordKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
   const engine = subtle();
-  const raw = await engine.importKey("raw", utf8(password), "PBKDF2", false, ["deriveKey"]);
+  const raw = await engine.importKey("raw", utf8(password) as BufferSource, "PBKDF2", false, ["deriveKey"]);
   return engine.deriveKey(
-    {name: "PBKDF2", salt, iterations: ENCRYPTED_CORPUS_ITERATIONS, hash: "SHA-256"},
+    {name: "PBKDF2", salt: salt as BufferSource, iterations: ENCRYPTED_CORPUS_ITERATIONS, hash: "SHA-256"},
     raw,
     {name: "AES-GCM", length: 256},
     false,
@@ -150,8 +150,8 @@ export async function encryptCorpusWorkspace(
   try {
     const key = await derivePasswordKey(password, salt);
     const ciphertext = new Uint8Array(await subtle().encrypt(
-      {name: "AES-GCM", iv: nonce, additionalData: aad(), tagLength: 128},
-      key, utf8(plaintextBackup),
+      {name: "AES-GCM", iv: nonce as BufferSource, additionalData: aad() as BufferSource, tagLength: 128},
+      key, utf8(plaintextBackup) as BufferSource,
     ));
     const envelope: EncryptedCorpusEnvelope = {
       format: ENCRYPTED_CORPUS_FORMAT, version: 1,
@@ -188,8 +188,8 @@ export async function decryptCorpusWorkspace(
   try {
     const key = await derivePasswordKey(password, salt);
     const decrypted = await subtle().decrypt(
-      {name: "AES-GCM", iv: nonce, additionalData: aad(), tagLength: 128},
-      key, cipher,
+      {name: "AES-GCM", iv: nonce as BufferSource, additionalData: aad() as BufferSource, tagLength: 128},
+      key, cipher as BufferSource,
     );
     plaintext = new TextDecoder("utf-8", {fatal: true}).decode(decrypted);
   } catch {

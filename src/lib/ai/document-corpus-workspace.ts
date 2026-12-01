@@ -54,7 +54,7 @@ function verifySize(value: string): void {
 }
 async function digest(value: string): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new CorpusWorkspaceError("crypto_unavailable");
-  const bytes = await globalThis.crypto.subtle.digest("SHA-256", toText(value));
+  const bytes = await globalThis.crypto.subtle.digest("SHA-256", toText(value) as BufferSource);
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 function validateSearchOptions(
