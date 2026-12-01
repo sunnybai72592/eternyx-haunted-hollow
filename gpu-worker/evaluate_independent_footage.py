@@ -16,7 +16,7 @@ KIND="cpu_independent_footage_evaluation_v38"
 W,H,FPS=v.W,v.H,v.FPS
 DURATIONS=(16,30,60)
 CATEGORIES=("natural","synthetic")
-FIELDS=("pixel_mse","edge_mse","luma_mae","temporal_delta_mse")
+FIELDS=("pixel_mse","edge_mse","luma_mae","temporal_delta_mse","mean_luma_step_mae")
 METHODS=("learned","persistence","fixed_linear","wrong_label")
 
 def digest(value):
@@ -87,11 +87,42 @@ def scores(pred,target,previous_pred,previous_target):
     td=np.diff(np.concatenate((before[None],delta),axis=0),axis=0)
     return {"pixel_mse":np.mean(delta**2,axis=(1,2,3)),
         "edge_mse":edge,"luma_mae":np.mean(np.abs(luma(delta)),axis=(1,2)),
-        "temporal_delta_mse":np.mean(td**2,axis=(1,2,3))}
+        "temporal_delta_mse":np.mean(td**2,axis=(1,2,3)),
+        "mean_luma_step_mae":np.abs(luma(td).mean(axis=(1,2)))}
+
+class FrameRepetition:
+    """Count exact native RGB repeats, preserving runs across render blocks."""
+    def __init__(self):
+        self.seen = set()
+        self.previous = None
+        self.run = 0
+        self.longest = 0
+        self.repeated_transitions = 0
+        self.count = 0
+
+    def observe(self, frames):
+        for frame in frames:
+            fingerprint = hashlib.sha256(frame.tobytes()).digest()
+            if fingerprint == self.previous:
+                self.repeated_transitions += 1
+                self.run += 1
+            else:
+                self.run = 1
+            self.longest = max(self.longest, self.run)
+            self.count += 1
+            self.seen.add(fingerprint)
+            self.previous = fingerprint
+
+    def report(self):
+        return {"frames": self.count, "distinct_frames": len(self.seen),
+                "identical_adjacent_pairs": self.repeated_transitions,
+                "longest_identical_run_frames": self.longest}
+
 
 def evaluate_clip(tracks,clip,tag,stage,scene):
     n=len(clip);image=clip[0];last={m:image for m in METHODS};prev_target=image
     totals={m:dict.fromkeys(FIELDS,0.) for m in METHODS};per_second=[]
+    repetition = {key: FrameRepetition() for key in ("reference", *METHODS)}
     samples={0,n//4,n//2,3*n//4,n-1};stills=[]
     for start in range(0,n,FPS):
         stop=min(start+FPS,n);idx=np.arange(start,stop);target=clip[start:stop]
@@ -100,7 +131,9 @@ def evaluate_clip(tracks,clip,tag,stage,scene):
             "fixed_linear":linear(image,tag,idx),
             "wrong_label":v.frames_at(tracks,image,v.TAGS[1-v.TAGS.index(tag)],idx)}
         skip=int(start==0);count=stop-start-skip;second={}
+        repetition["reference"].observe(target)
         for method in METHODS:
+            repetition[method].observe(pred[method])
             values=scores(pred[method],target,last[method],prev_target)
             second[method]={k:float(values[k][skip:].mean()) for k in FIELDS}
             for k in FIELDS:totals[method][k]+=float(values[k][skip:].sum())
@@ -114,7 +147,8 @@ def evaluate_clip(tracks,clip,tag,stage,scene):
             name=f"{scene}-frame-{i:04d}.png";png_io.png(stage/name,panel)
             stills.append({"frame":i,"file":name,"sha256":v.sha256(stage/name)})
     metrics={m:{k:totals[m][k]/(n-1) for k in FIELDS} for m in METHODS}
-    return {"metrics":metrics,"per_second":per_second,"comparison_stills":stills,
+    return {"frame_repetition":{key: value.report() for key,value in repetition.items()},
+        "metrics":metrics,"per_second":per_second,"comparison_stills":stills,
         "learned_wins_pixel_mse":metrics["learned"]["pixel_mse"]<min(metrics[m]["pixel_mse"] for m in METHODS if m!="learned")}
 
 def evaluate(model,root,manifest,output):

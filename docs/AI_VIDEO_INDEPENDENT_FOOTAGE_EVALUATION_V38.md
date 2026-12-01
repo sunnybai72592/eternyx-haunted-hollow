@@ -28,3 +28,11 @@ All metrics are diagnostic, not human perceptual quality, optical-flow accuracy,
 CI uses actual encoded synthetic MP4s and a deterministic fixture checkpoint. It tests exact representable motion, an illumination change the model cannot reproduce, cross-second temporal error, provenance overlap rejection, read-only behavior and still integrity. It does not train a model or assess natural footage. V37's separate learned training acceptance is already verified; V38 tests are pending. No independently curated natural footage or natural-footage result is supplied by this PR.
 
 Next run this evaluator on rights-cleared natural footage with an appropriately trained V37 checkpoint, inspect the comparison stills and per-second failures, then prioritize subpixel motion, adaptive regional geometry, and higher native detail. No production changes, paid APIs or GPU activation.
+
+Each clip now reports exact native RGB frame diversity, adjacent identical pairs,
+and the longest identical run (in frames) for the reference and each prediction.
+Runs carry across one-second blocks. Compare both sides: a stationary reference
+can legitimately repeat. The per-second mean_luma_step_mae metric measures the
+absolute spatially averaged luma-change error on a normalized 0–1 scale.
+A matching reference flash contributes zero. Localized flicker, subject
+identity, and occlusion quality still require separate assessment.

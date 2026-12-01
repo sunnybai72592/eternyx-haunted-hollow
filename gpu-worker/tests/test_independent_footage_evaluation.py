@@ -56,6 +56,20 @@ def encode(path,frames):
 
 @unittest.skipUnless(HAS_CPU_DEPS,"Requires NumPy and FFmpeg; dedicated CPU workflow")
 class IndependentFootageTests(unittest.TestCase):
+    def test_repetition_counts_across_block_boundary(self):
+        frames = np.array([0, 1, 1, 1, 0], dtype=np.uint8).reshape(5, 1, 1, 1)
+        counts = e.FrameRepetition()
+        counts.observe(frames[:2])
+        counts.observe(frames[2:])
+        self.assertEqual(counts.report(), {"frames": 5, "distinct_frames": 2,
+                         "identical_adjacent_pairs": 2, "longest_identical_run_frames": 3})
+        # Matched lighting changes cancel; an invented flash is measured.
+        black = np.zeros((2, 4, 4, 3), dtype=np.uint8)
+        flash = black.copy()
+        flash[1] = 255
+        self.assertAlmostEqual(e.scores(flash, black, black[0], black[0])["mean_luma_step_mae"][1], 1)
+        self.assertEqual(e.scores(flash, flash, black[0], black[0])["mean_luma_step_mae"][1], 0)
+
     def test_scores(self):
         image=np.zeros((96,128,3),np.uint8);target=np.stack([image,image])
         pred=target.copy();pred[0]=255
