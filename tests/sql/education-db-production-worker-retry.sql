@@ -17,7 +17,7 @@ DO $$ DECLARE n integer; r jsonb; BEGIN
    -- CI-only clock simulation, never an application recovery mechanism.
    UPDATE public.education_worker_grade_retry SET retry_after=clock_timestamp()-interval '1 second' WHERE attempt_id='70000000-0000-4000-8000-000000000034';
    r:=public.education_worker_grade_batch(1);
-   IF r->>'failed'<>'1' OR r->>'quarantined'<>CASE WHEN n=4 THEN '1' ELSE '0' END THEN RAISE EXCEPTION 'Retry/quarantine mismatch'; END IF;
+   IF (r->>'failed') IS DISTINCT FROM '1' OR (r->>'quarantined') IS DISTINCT FROM (CASE WHEN n=4 THEN '1' ELSE '0' END) THEN RAISE EXCEPTION 'Retry/quarantine mismatch'; END IF;
   END IF;
  END LOOP;
  IF public.education_worker_grade_batch(20)->>'processed'<>'0' THEN RAISE EXCEPTION 'Quarantined record replayed'; END IF;
