@@ -19,3 +19,12 @@ test("hosted rehearsal copies reviewed worker bodies with exact fixture predicat
  assert.match(s,/EXCEPT ALL/);
  assert.match(s,/REVOKE ALL ON FUNCTION pg_temp\.education_fixture_expire/);
 });
+
+test("synthetic exam bank is a complete dollar-quoted JSON literal",()=>{
+ const s=read("scripts/sql/education-staging-worker-fixture-rollback.sql");
+ const bank=s.match(/education_instructor_create_draft\(\$bank\$([\s\S]*?)\$bank\$::jsonb\)/);
+ assert.ok(bank,"missing paired bank delimiters");
+ const data=JSON.parse(bank[1]);
+ assert.equal(data.questions.length,2);
+ assert.equal(data.questions.reduce((sum,q)=>sum+q.points,0),10);
+});
