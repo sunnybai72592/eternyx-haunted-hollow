@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/sql/education-production-review-*.sql'
+      - 'scripts/ci/educationOfflineRestore.sh'
       - 'scripts/sql/staging-education-*.sql'
       - 'tests/sql/education-db-*.sql'
       - 'supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql'
@@ -48,6 +49,8 @@ jobs:
             echo "Rehearsing $file"
             docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
+      - name: Rehearse pre-upgrade synthetic logical backup and restore
+        run: bash scripts/ci/educationOfflineRestore.sh pre
       - name: Apply reviewed CBT stack and legacy policy reconciliation
         run: |
           for file in scripts/sql/staging-education-cbt-atomic-security.sql scripts/sql/staging-education-verified-instructors.sql scripts/sql/staging-education-instructor-draft-recovery.sql scripts/sql/staging-education-publication-enrollment.sql scripts/sql/staging-education-written-review.sql scripts/sql/staging-education-atomic-final-grading.sql scripts/sql/staging-education-owned-verified-results.sql scripts/sql/staging-education-immutable-final-grade-records.sql scripts/sql/education-production-review-legacy-acl.sql tests/sql/education-db-production-composed-boundaries.sql; do
@@ -64,6 +67,8 @@ jobs:
             echo "Rehearsing $file"
             docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
+      - name: Rehearse post-upgrade synthetic logical backup and restore
+        run: bash scripts/ci/educationOfflineRestore.sh post
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
