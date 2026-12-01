@@ -101,7 +101,7 @@ function AccountControlsContent() {
         setDeletionReview('Deletion safety could not be verified. No deletion was requested. Contact support.');return;
       }
       if(!data.eligible){
-        setDeletionReview('Shared Workspace records require review before deletion. Contact support; your files have not been removed.');return;
+        setDeletionReview(data.reason==='education_records' ? 'Education records require review before deletion. Contact support; your files have not been removed.' : 'Shared Workspace records require review before deletion. Contact support; your files have not been removed.');return;
       }
       setDeletionReady(true);
       setDeletionReview('Workspace preflight passed. Export any private projects you need first. The server checks again before cleanup; other account dependencies may still block deletion.');
