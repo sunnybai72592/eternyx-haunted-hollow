@@ -139,6 +139,7 @@ test("14: browser requires three staging flags, and every RPC result is checked"
 
 test("15: staged Education catalog is account-scoped and validates server metadata",()=>{
   assert.match(hub,/if \(publicationRpcEnabled\) return (?:await listEnrolledEducationTests\(\)|\(await listEnrolledEducationTests\(\)\) as any);/);
+  assert.match(hub,/enabled: !authLoading && isAuthenticated && !!user\?\.id/);
   assert.match(hub,/queryKey: \["education-active-tests", user\?\.id\]/);
   assert.match(rpc,/normalizeEducationTest/);
   assert.match(rpc,/Invalid enrolled assessment metadata/);
