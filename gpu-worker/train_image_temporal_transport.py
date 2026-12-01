@@ -1,0 +1,227 @@
+"""V32: learned first-image-conditioned temporal transport kernels.
+
+Fits convex spatial filters to actual decoded training clips. Predicts all
+future RGB frames from only the first image and a closed motion label.
+A small supervised linear model, NOT diffusion or open-domain video synthesis.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import numpy as np
+import train_joint_video_diffusion as v1
+import generate_single_image_animation as source_io
+from learn_cpu_video_texture import checked_input,validate_label,validate_output_dir,run_ffmpeg
+from render_video_timeline import probe,video_info,sha256
+
+KIND="cpu_image_temporal_transport_v32"
+W,H,F,FPS=64,48,16,16
+TAGS=("left","right")
+OFFSETS=tuple((dx,dy) for dy in range(-2,3) for dx in range(-4,5))
+K=len(OFFSETS);ZERO=OFFSETS.index((0,0))
+SHAPE=(len(TAGS),F,K)
+MAX_MODEL_BYTES=1024*1024
+
+def source_pixels(image):
+    """Each column is an independently edge-clamped source-pixel sample."""
+    if image.shape!=(H,W,3):raise ValueError("Invalid native source image")
+    yy,xx=np.mgrid[:H,:W]
+    return np.stack([image[np.clip(yy-dy,0,H-1),np.clip(xx-dx,0,W-1)] for dx,dy in OFFSETS],axis=-1)
+
+def dataset(root,manifest):
+    rows=v1.bounded_json(manifest,32768)
+    if not isinstance(rows,list) or not 8<=len(rows)<=24:raise ValueError("Require 8..24 distinct source clips")
+    training=[];holdout=[];provenance=[]
+    names=set();hashes=set();decoded=set();firsts=set()
+    for row in rows:
+        if not isinstance(row,dict) or set(row)!={"file","sha256","tag","split","rights_ref"}:
+            raise ValueError("Invalid source record")
+        if row["tag"] not in TAGS or row["split"] not in ("train","holdout"):
+            raise ValueError("Invalid motion label or split")
+        validate_label(row["rights_ref"]);path=checked_input(root,row["file"])
+        actual=sha256(path)
+        if actual!=row["sha256"] or actual in hashes or path.name.casefold() in names:
+            raise ValueError("Duplicate or mismatched source")
+        hashes.add(actual);names.add(path.name.casefold())
+        if video_info(probe(path,count_frames=True),expected_fps=FPS)!=(W,H,F):
+            raise ValueError("Require exactly 16 native 64x48 frames at 16 FPS")
+        raw=run_ffmpeg(["ffmpeg","-nostdin","-v","error","-threads","1","-protocol_whitelist","file,pipe",
+            "-i",str(path),"-map","0:v:0","-frames:v",str(F),"-an","-sn","-dn",
+            "-f","rawvideo","-pix_fmt","rgb24","pipe:1"],timeout=30)
+        if len(raw)!=F*H*W*3 or sha256(path)!=actual:raise ValueError("Source changed or invalid decode")
+        dh=hashlib.sha256(raw).hexdigest();fh=hashlib.sha256(raw[:H*W*3]).hexdigest()
+        if dh in decoded or fh in firsts:raise ValueError("Duplicate decoded clip or conditioning image")
+        decoded.add(dh);firsts.add(fh)
+        clip=np.frombuffer(raw,np.uint8).reshape(F,H,W,3).astype(np.float32)/255
+        (training if row["split"]=="train" else holdout).append((row["tag"],clip))
+        provenance.append({**row,"decoded_sha256":dh,"conditioning_sha256":fh})
+    for tag in TAGS:
+        if sum(t==tag for t,_ in training)<2 or sum(t==tag for t,_ in holdout)<2:
+            raise ValueError("Need at least two independent train and holdout files per tag")
+    return training,holdout,provenance
+
+def identity():
+    weights=np.zeros(SHAPE,np.float64);weights[:,:,ZERO]=1
+    return weights
+
+def fit(training,seed=42,updates=160):
+    """Convex constrained least squares, using training pixels only.
+    Frank-Wolfe updates preserve nonnegative unit-sum filter coefficients.
+    Each time/label filter minimizes RGB prediction error from frame zero.
+    """
+    v1.check_seed(seed)
+    if type(updates) is not int or not 1<=updates<=400:raise ValueError("Require 1..400 fit iterations")
+    rng=np.random.default_rng(seed);weights=identity()
+    for slot,tag in enumerate(TAGS):
+        design=[];targets=[]
+        for label,clip in training:
+            if label!=tag:continue
+            pos=rng.choice(H*W,512,replace=False)
+            design.append(source_pixels(clip[0]).reshape(H*W,3,K)[pos].reshape(-1,K).astype(np.float64))
+            targets.append(clip.reshape(F,H*W,3)[:,pos,:].reshape(F,-1).T.astype(np.float64))
+        if not design:raise ValueError("Missing training label")
+        x=np.concatenate(design);y=np.concatenate(targets)
+        gram=x.T@x/len(x);cross=x.T@y/len(x)
+        for t in range(1,F):
+            w=weights[slot,t]
+            for _ in range(updates):
+                grad=gram@w-cross[:,t];j=int(np.argmin(grad))
+                d=-w.copy();d[j]+=1
+                curvature=float(d@gram@d);slope=float(grad@d)
+                if curvature<=1e-14 or slope>=-1e-12:break
+                step=float(np.clip(-slope/curvature,0,1));w+=step*d
+            # Remove machine-roundoff only, not learned negative weights.
+            w[:]=np.maximum(w,0);w[:]/=w.sum()
+    return weights
+
+def predict(weights,image,tag):
+    if tag not in TAGS:raise ValueError("Unknown trained motion label")
+    if image.shape!=(H,W,3) or not np.isfinite(image).all() or np.any((image<0)|(image>1)):
+        raise ValueError("Invalid normalized image")
+    x=source_pixels(image).reshape(-1,K)
+    out=(x@weights[TAGS.index(tag)].T).T.reshape(F,H,W,3)
+    out[0]=image
+    return np.clip(out,0,1).astype(np.float32)
+
+def baseline(image,tag):
+    """Fixed, untrained linear horizontal 4-pixel motion; no target access."""
+    yy,xx=np.mgrid[:H,:W];direction=-1 if tag=="left" else 1
+    return np.stack([image[yy,np.clip(xx-direction*round(4*t/(F-1)),0,W-1)] for t in range(F)])
+
+def error(pred,target):
+    return float(np.mean((pred[1:]-target[1:])**2))
+
+def evaluate(weights,items):
+    details=[]
+    for tag,clip in items:
+        image=clip[0];pred=predict(weights,image,tag)
+        static=np.broadcast_to(image,clip.shape);linear=baseline(image,tag)
+        wrong=predict(weights,image,TAGS[1-TAGS.index(tag)])
+        details.append({"tag":tag,"prediction_mse":error(pred,clip),"persistence_mse":error(static,clip),
+            "fixed_linear_mse":error(linear,clip),"wrong_label_mse":error(wrong,clip),
+            "temporal_delta_mse":float(np.mean((np.diff(pred,axis=0)-np.diff(clip,axis=0))**2))})
+    names=("prediction_mse","persistence_mse","fixed_linear_mse","wrong_label_mse","temporal_delta_mse")
+    return {"examples":len(details),"mean":{k:float(np.mean([r[k] for r in details])) for k in names},"details":details}
+
+def atomic_output(output,writer):
+    validate_output_dir(output)
+    stage=Path(tempfile.mkdtemp(prefix=".eternyx-v32-",dir=output.parent))
+    try:
+        report=writer(stage);validate_output_dir(output);stage.rename(output);return report
+    finally:
+        if stage.exists():shutil.rmtree(stage)
+
+def train(root,manifest,output,seed=42,updates=160):
+    validate_output_dir(output);v1.check_seed(seed)
+    if type(updates) is not int or not 1<=updates<=400:raise ValueError("Require 1..400 fit iterations")
+    training,holdout,provenance=dataset(root,manifest)
+    before=identity();weights=fit(training,seed,updates)
+    metrics={"train_before":evaluate(before,training),"train_after":evaluate(weights,training),
+        "holdout_before":evaluate(before,holdout),"holdout_after":evaluate(weights,holdout)}
+    checkpoint={"kind":KIND,"version":32,"shape":[F,H,W,3],"fps":FPS,"tags":list(TAGS),
+        "offsets":[list(p) for p in OFFSETS],"seed":seed,"updates":updates,"sources":provenance,"weights":weights.tolist()}
+    encoded=json.dumps(checkpoint,separators=(",",":"),allow_nan=False).encode()
+    if len(encoded)>MAX_MODEL_BYTES:raise ValueError("Checkpoint exceeds safe size")
+    def writer(stage):
+        (stage/"model.json").write_bytes(encoded)
+        report={"kind":KIND,"model_sha256":sha256(stage/"model.json"),"parameters":int(weights.size),
+            "learned_noninitial_parameters":int(weights[:,1:].size),"fit_iterations_limit":updates,
+            "changed_coefficients":int(np.count_nonzero(np.abs(weights-before)>1e-8)),
+            "sources":provenance,"metrics":metrics,"whole_file_holdout":True,"holdout_used_for_fit":False,
+            "future_frames_used_at_inference":False,"diffusion":False,"open_domain":False}
+        (stage/"training-report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
+        return report
+    return atomic_output(output,writer)
+
+def load(path):
+    data=v1.bounded_json(path,MAX_MODEL_BYTES)
+    fields={"kind","version","shape","fps","tags","offsets","seed","updates","sources","weights"}
+    if not isinstance(data,dict) or set(data)!=fields or data["kind"]!=KIND or type(data["version"]) is not int or data["version"]!=32 or data["shape"]!=[F,H,W,3] or data["fps"]!=FPS or data["tags"]!=list(TAGS) or data["offsets"]!=[list(p) for p in OFFSETS]:
+        raise ValueError("Invalid V32 checkpoint")
+    v1.check_seed(data["seed"])
+    if type(data["updates"]) is not int or not 1<=data["updates"]<=400:raise ValueError("Invalid fit iterations")
+    rows=data["weights"]
+    if not isinstance(rows,list) or len(rows)!=len(TAGS):raise ValueError("Invalid weights")
+    for track in rows:
+        if not isinstance(track,list) or len(track)!=F:raise ValueError("Invalid weight track")
+        for row in track:
+            if not isinstance(row,list) or len(row)!=K or any(type(n) not in (int,float) or not 0<=n<=1 for n in row):
+                raise ValueError("Invalid filter coefficient")
+    w=np.array(rows,np.float64)
+    if not np.allclose(w.sum(axis=-1),1,rtol=0,atol=1e-8) or not np.array_equal(w[:,0],identity()[:,0]):
+        raise ValueError("Invalid normalized filter")
+    return w
+
+def fit_image(rgb):
+    # Preserve aspect ratio and original source colors; native 64x48.
+    h,w=rgb.shape[:2];scale=min(W/w,H/h)
+    yy,xx=np.mgrid[:H,:W]
+    sx=np.clip((xx-(W-1)/2)/scale+(w-1)/2,0,w-1)
+    sy=np.clip((yy-(H-1)/2)/scale+(h-1)/2,0,h-1)
+    return np.rint(np.stack([source_io.v18.sample_plane(rgb[...,c],sx,sy) for c in range(3)],axis=-1)).astype(np.uint8)
+
+def generate(model,root,manifest,tag,output):
+    validate_output_dir(output)
+    digest=sha256(model) if model.is_file() and not model.is_symlink() and model.stat().st_size<=MAX_MODEL_BYTES else None
+    if digest is None:raise ValueError("Invalid checkpoint path")
+    weights=load(model)
+    if sha256(model)!=digest:raise ValueError("Checkpoint changed")
+    record=v1.bounded_json(manifest,16384);image=fit_image(source_io.read_source(root,record))
+    frames=np.rint(255*predict(weights,image.astype(np.float32)/255,tag)).astype(np.uint8)
+    raw=frames.tobytes()
+    def writer(stage):
+        for name,w,h in (("native.mp4",W,H),("generated.mp4",512,384)):
+            cmd=["ffmpeg","-nostdin","-v","error","-threads","1","-f","rawvideo","-pixel_format","rgb24",
+                "-video_size",f"{W}x{H}","-framerate",str(FPS),"-i","pipe:0"]
+            if (w,h)!=(W,H):cmd+=["-vf",f"scale={w}:{h}:flags=bicubic"]
+            cmd+=["-an","-sn","-dn","-frames:v",str(F),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(stage/name)]
+            run_ffmpeg(cmd,stdin=raw,timeout=60)
+            if video_info(probe(stage/name,count_frames=True),expected_fps=FPS)!=(w,h,F):raise ValueError("Invalid V32 MP4")
+        report={"kind":KIND,"model_sha256":digest,"source_sha256":record["sha256"],"tag":tag,
+            "native_shape":[F,H,W,3],"encoded_size":[512,384],"fps":FPS,"seconds":F/FPS,
+            "raw_sample_sha256":hashlib.sha256(raw).hexdigest(),"first_frame_sha256":hashlib.sha256(frames[0].tobytes()).hexdigest(),
+            "native_video_sha256":sha256(stage/"native.mp4"),"video_sha256":sha256(stage/"generated.mp4"),
+            "distinct_raw_frames":len({hashlib.sha256(f.tobytes()).digest() for f in frames}),
+            "first_image_conditioned":True,"learned_temporal_filters":True,"training_videos_used_at_inference":False,
+            "authored_keyframes":False,"diffusion":False,"open_domain":False,"local_only":True}
+        (stage/"generation-report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
+        return report
+    return atomic_output(output,writer)
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest="command",required=True)
+    t=sub.add_parser("train")
+    for name in ("media","manifest","output"):t.add_argument("--"+name,type=Path,required=True)
+    t.add_argument("--seed",type=int,default=42);t.add_argument("--updates",type=int,default=160)
+    g=sub.add_parser("generate")
+    for name in ("model","images","manifest","output"):g.add_argument("--"+name,type=Path,required=True)
+    g.add_argument("--tag",choices=TAGS,required=True)
+    a=p.parse_args()
+    try:
+        result=train(a.media,a.manifest,a.output,a.seed,a.updates) if a.command=="train" else generate(a.model,a.images,a.manifest,a.tag,a.output)
+        print(json.dumps(result,allow_nan=False))
+    except (ValueError,OSError,TypeError,KeyError,OverflowError) as e:p.error(str(e))
+
+if __name__=="__main__":main()
