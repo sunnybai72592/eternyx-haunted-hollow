@@ -9,6 +9,8 @@ serve((req:Request)=>handleCapacityRequest(req,{
  url:Deno.env.get("SUPABASE_URL")??"",
  gate:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_GATE")??"",
  owners:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_OWNERS")??"",
+ window:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_WINDOW")??"",
+ emergencyStop:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_EMERGENCY_STOP")??"",
  authenticate:async(request:Request)=>{
   const {user,supabase}=await authenticateUser(request);
   return {user,client:supabase};
