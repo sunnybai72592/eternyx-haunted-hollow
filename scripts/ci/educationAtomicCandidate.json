@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "scope": "offline_review_only",
+  "sources": [
+    {
+      "path": "scripts/sql/education-production-review-auth-fk.sql",
+      "blob": "57d95f041c4c73fbfe358056a9a325269b9c7d3a",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-cbt-atomic-security.sql",
+      "blob": "ac40d407749e6ed96909d16c7db70713f98c9252",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-verified-instructors.sql",
+      "blob": "69f3f3c2f01880b1592f2aacbfadbd674a763dab",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-instructor-draft-recovery.sql",
+      "blob": "f2ddb595e0e3125250e62d02e48f2f1a1d6fa04d",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-publication-enrollment.sql",
+      "blob": "446202a533d95b4d9104a09994024994684fe0b7",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-written-review.sql",
+      "blob": "54c51e71b2c1843703902294327ca028519858dc",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-atomic-final-grading.sql",
+      "blob": "a1b980978b7cd8707a5c4f5b74ee406cad237372",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-owned-verified-results.sql",
+      "blob": "747ed4de461336a5707a19b0ccdf14631b12131a",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-immutable-final-grade-records.sql",
+      "blob": "1ec55c8fc80f578cdaf53500338c2c4b232a95cf",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/education-production-review-legacy-acl.sql",
+      "blob": "5c11df1df3aedfab4ce1c87847ea7bad668a0916",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-foundation.sql",
+      "blob": "b82016bc345a82162f7c2788d22ef4b2e63c1b0a",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-admin.sql",
+      "blob": "911c66d63a68c82b6775a4208428b166cd228d75",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-drafts.sql",
+      "blob": "77a18942b15e61c360834819709b42c5eb39d9dd",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-http-conflict.sql",
+      "blob": "16751b650f1b73438e036c49787c94d78e7c69b3",
+      "transactionWrapped": true
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-analytics.sql",
+      "blob": "d9f7de8228172165e34fe69774e7f111c921d86d",
+      "transactionWrapped": true
+    },
+    {
+      "path": "supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql",
+      "blob": "42b7d6048879cb761b6b769a3c245d3b30d2b350",
+      "transactionWrapped": false
+    },
+    {
+      "path": "scripts/sql/staging-education-lms-entitlements.sql",
+      "blob": "9c012402563e5a2cf648cba78d3e0e01c07945ee",
+      "transactionWrapped": true
+    }
+  ]
+}
