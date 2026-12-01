@@ -130,7 +130,7 @@ END $identities$;
 SET LOCAL ROLE authenticated;
 DO $author$ DECLARE exam uuid; BEGIN
  PERFORM set_config('request.jwt.claim.sub',current_setting('eternyx.fixture_instructor'),true);
- exam:=(public.education_instructor_create_draft($bank{"version":1,"title":"ETERNYX rollback-only worker fixture","description":"Synthetic acceptance; never committed","duration_minutes":60,"questions":[{"id":"objective","type":"multiple_choice","text":"Which answer is the synthetic correct option?","points":8,"options":[{"id":"yes","text":"Correct synthetic option","correct":true},{"id":"no","text":"Incorrect synthetic option","correct":false}]},{"id":"written","type":"short_answer","text":"Enter a synthetic written response.","points":2,"options":[]}]}$bank$::jsonb)->>'id')::uuid;
+ exam:=(public.education_instructor_create_draft($bank${"version":1,"title":"ETERNYX rollback-only worker fixture","description":"Synthetic acceptance; never committed","duration_minutes":60,"questions":[{"id":"objective","type":"multiple_choice","text":"Which answer is the synthetic correct option?","points":8,"options":[{"id":"yes","text":"Correct synthetic option","correct":true},{"id":"no","text":"Incorrect synthetic option","correct":false}]},{"id":"written","type":"short_answer","text":"Enter a synthetic written response.","points":2,"options":[]}]}$bank$::jsonb)->>'id')::uuid;
  IF exam IS NULL THEN RAISE EXCEPTION 'Synthetic draft unavailable'; END IF;
  PERFORM set_config('eternyx.worker_fixture_test',exam::text,true);
  IF public.education_request_publication(exam)->>'status' IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'Publication request failed'; END IF;
