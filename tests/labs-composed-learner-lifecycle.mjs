@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {createHash,generateKeyPairSync,randomBytes} from "node:crypto";
 import {verifyRangeGrantCore} from "../supabase/functions/_shared/ctf-range-access-contract.mjs";
-import {RangeAccessVerifier,STAGING_VERIFIER_URL} from "../infrastructure/cyber-range/ingress/server.mjs";
+import {RangeAccessVerifier,STAGING_VERIFIER_URL,startLocalIngress} from "../infrastructure/cyber-range/ingress/server.mjs";
+import {createRuntimeFencedVerifier} from "../infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs";
+import {createServer} from "node:http";
 import {createEvidence,admitEvidence,admitFencedEvidence,issueRuntimeSignerAuthorization,createReviewedRuntimeEvidence,createReviewedEvidenceAdmission,publicKeyFingerprint,submitLearnerAssessment,readLearnerAssessment}
   from "../infrastructure/cyber-range/provider/http-assessment-evidence.mjs";
 
@@ -165,6 +167,55 @@ assert.equal(await verifier.check(sa,ta,jwtA),true);
 assert.equal(checks,13);assert.equal(sqlChecks,11);
 console.log("PASS composed host verifier, Auth-derived identity, real SQL grant checks, expiry and provider lock");
 
+// Connect the new server adapter to the actual private SQL caller role.
+// No legacy RPC, broad service key, remote Auth call or real host claim.
+const makeRuntimeVerifier=(sessionId,workerOwner=owner,workerFence=fence)=>createRuntimeFencedVerifier({
+ binding:{sessionId,workerOwner,workerFence,instanceRef:instance(sessionId)},
+ authenticate:async jwt=>(await db.auth.getUser(jwt)).data.user,
+ checkRuntimeGrant:async p=>JSON.parse(query("SELECT to_jsonb(eternyx_labs_assessment_private.check_runtime_grant("+
+   [p.p_session,p.p_user,p.p_token_hash,p.p_worker_owner,p.p_worker_fence,p.p_instance].map(lit).join(",")+"));","eternyx_labs_ingress_call"))
+});
+const runtimeA=makeRuntimeVerifier(sa),runtimeB=makeRuntimeVerifier(sb);
+assert.equal(await runtimeA.check(sa,ta,jwtA),true);
+assert.equal(await runtimeB.check(sb,tb,jwtB),true);
+assert.equal(await runtimeA.check(sb,tb,jwtB),false);
+assert.equal(await runtimeA.check(sa,ta,jwtB),false);
+assert.equal(await runtimeA.check(sa,tb,jwtA),false);
+assert.equal(await runtimeA.check(sa,ta,jwtAnon),false);
+assert.equal(await makeRuntimeVerifier(sa,"foreign-worker").check(sa,ta,jwtA),false);
+assert.equal(await makeRuntimeVerifier(sa,owner,"ffffffff-ffff-4fff-8fff-ffffffffffff").check(sa,ta,jwtA),false);
+
+// Actual loopback ingress and SQL verification before forwarding and
+// again before response delivery. The upstream is a synthetic fixture,
+// not a live microVM, and is never reachable off loopback.
+let forwarded=0,expireDuringExchange=false;
+const upstream=createServer((req,res)=>{
+ forwarded++;
+ assert.equal(req.headers["x-eternyx-auth-jwt"],undefined);
+ assert.equal(req.headers.authorization,"Bearer "+"e".repeat(64));
+ if(expireDuringExchange)query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+ res.end("SYNTHETIC_RUNTIME_RESPONSE");
+});
+let ingress;
+try{
+ await new Promise((resolve,reject)=>{upstream.once("error",reject);upstream.listen(0,"127.0.0.1",resolve);});
+ ingress=await startLocalIngress({sessionId:sa,gatewayPort:upstream.address().port,gatewayToken:"e".repeat(64),verifier:runtimeA});
+ const url="http://127.0.0.1:"+ingress.port+"/api/tickets";
+ const send=(token,jwt)=>fetch(url,{headers:{authorization:"Bearer "+token,"x-eternyx-auth-jwt":jwt},signal:AbortSignal.timeout(10000)});
+ assert.equal((await send(ta,jwtB)).status,403);assert.equal(forwarded,0);
+ const positive=await send(ta,jwtA);
+ assert.equal(positive.status,200);assert.equal(await positive.text(),"SYNTHETIC_RUNTIME_RESPONSE");
+ expireDuringExchange=true;
+ const revoked=await send(ta,jwtA);
+ assert.equal(revoked.status,403);assert.doesNotMatch(await revoked.text(),/SYNTHETIC_RUNTIME_RESPONSE/);
+ assert.equal((await send(ta,jwtA)).status,403);assert.equal(forwarded,2);
+}finally{
+ if(ingress)await ingress.close();
+ await new Promise(resolve=>upstream.close(resolve));
+ query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
+}
+console.log("PASS runtime-fenced verifier with actual private SQL and loopback response suppression");
+
 await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
 for(const role of ["service_role","eternyx_labs_observe_call","eternyx_labs_grade_call","anon","authenticated"]){
  for(const table of ["ctf_http_assessment_observations","ctf_http_assessment_results"]){
@@ -259,6 +310,8 @@ assert.equal(await verifier.check(sa,ta,jwtA),false);
 assert.equal(await verifier.check(sb,tb,jwtB),true);
 assert.equal(fencedCheck(sa,A,ta),false);
 assert.equal(fencedCheck(sb,B,tb),true);
+assert.equal(await runtimeA.check(sa,ta,jwtA),false);
+assert.equal(await runtimeB.check(sb,tb,jwtB),true);
 await assert.rejects(submit(A,sa,ta));
 assert.equal(request(A).session_id,sa);
 assert.equal(call("ctf_range_worker_report",[owner,fence,sa,"stopped",null]),true);
@@ -285,6 +338,8 @@ assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime
 const adoptedGrant="rx_"+randomBytes(32).toString("hex");
 assert.equal(issue(B,sb,adoptedGrant).ok,true);
 assert.equal(fencedCheck(sb,B,adoptedGrant,replacement,takeover.fence_id),false);
+assert.equal(await runtimeB.check(sb,tb,jwtB),false);
+assert.equal(await makeRuntimeVerifier(sb,replacement,takeover.fence_id).check(sb,adoptedGrant,jwtB),false);
 console.log("PASS takeover for cleanup does not reauthorize old runtime or new grants");
 assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),false);
 assert.equal(call("ctf_range_worker_report",[replacement,takeover.fence_id,sb,"expired",null]),true);
@@ -295,5 +350,5 @@ query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
 console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
-  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,composedRuntimeFencedLoopbackVerifier:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
   hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));
