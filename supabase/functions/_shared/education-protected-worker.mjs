@@ -1,4 +1,3 @@
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function protectedEducationWorkerEnabled(flag,url,trustedGrading) {
  if(flag===undefined||flag==="false")return false;
  if(flag==="true"&&url==="https://mhodwvypfbxafamkrgsk.supabase.co"&&trustedGrading==="true")return true;
@@ -13,17 +12,10 @@ export async function runProtectedEducationWorker(client,limit=10) {
  };
  const expired=await call("education_worker_expire",{p_limit:limit});
  if(!Number.isInteger(expired)||expired<0||expired>limit)throw Error("Invalid expiration receipt");
- const ids=await call("education_worker_grade_candidates",{p_limit:limit});
- if(!Array.isArray(ids)||ids.length>limit||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=="string"||!UUID.test(id)))throw Error("Invalid grade candidate receipt");
- let graded=0,pending=0,failures=0;
- for(const id of ids){
-  try{
-   const r=await call("education_finalize_cbt_grade",{p_attempt_id:id});
-   if(r?.attempt_id!==id||!Number.isInteger(r.pending_manual_review))throw Error("Invalid finalizer receipt");
-   if(r.status==="pending_review"&&r.score===null&&r.max_score===null&&r.pending_manual_review>0)pending++;
-   else if(["finalized","already_finalized"].includes(r.status)&&Number.isInteger(r.score)&&Number.isInteger(r.max_score)&&r.score>=0&&r.max_score>=r.score&&r.max_score<=100000&&r.pending_manual_review===0)graded++;
-   else throw Error("Invalid finalizer receipt");
-  }catch{failures++;}
- }
- return {success:failures===0,autoSubmittedCount:expired,gradeProcessingCount:ids.length,gradedCount:graded,manualReviewPendingCount:pending,gradingFailureCount:failures};
+ const r=await call("education_worker_grade_batch",{p_limit:limit});
+ const fields=["processed","graded","pending","failed","quarantined"];
+ if(!r||typeof r!=="object"||Array.isArray(r)||Object.keys(r).length!==fields.length||
+ fields.some(k=>!Object.hasOwn(r,k)||!Number.isInteger(r[k])||r[k]<0||r[k]>limit)||
+ r.processed!==r.graded+r.pending+r.failed||r.quarantined>r.failed)throw Error("Invalid grade batch receipt");
+ return {success:r.failed===0,autoSubmittedCount:expired,gradeProcessingCount:r.processed,gradedCount:r.graded,manualReviewPendingCount:r.pending,gradingFailureCount:r.failed,newlyQuarantinedCount:r.quarantined};
 }
