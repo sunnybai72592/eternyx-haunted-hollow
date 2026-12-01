@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import VideoStoryboard from "@/components/VideoStoryboard";
 import LocalVideoEditor from "@/components/LocalVideoEditor";
+import CpuDurationPlan from "@/components/CpuDurationPlan";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -219,6 +220,7 @@ const AIVideoStudio = () => {
           </AlertDescription>
         </Alert>
 
+        <CpuDurationPlan />
         <LocalVideoEditor />
         <VideoStoryboard />
 
