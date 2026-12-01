@@ -26,7 +26,7 @@ const responses=[["200 OK",'{"status":"ready"}'],["200 OK",'{"role":"learner","d
  (i===4?"Allow: GET\r\n":"")+"Content-Length: "+Buffer.byteLength(body)+"\r\n\r\n"+body));
 
 function query(sql,role="service_role"){
-  assert.ok(["service_role","postgres","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call","eternyx_labs_challenge_call"].includes(role));
+  assert.ok(["service_role","postgres","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call","eternyx_labs_challenge_call","eternyx_labs_ingress_call"].includes(role));
   const result=spawnSync("docker",["exec","-i",name,"psql","-X","-qAt","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],
     {input:"SET ROLE "+role+";\n"+sql+"\n",encoding:"utf8",timeout:20000});
   if(result.error||result.status!==0)throw Error("Disposable SQL execution failed: "+(result.stderr??result.error));
@@ -94,6 +94,28 @@ assert.deepEqual(visible(A),[sa]);assert.deepEqual(visible(B),[sb]);
 assert.throws(()=>query("SELECT provider_instance_ref FROM public.ctf_range_sessions;","authenticated"),/permission denied/i);
 assert.throws(()=>query("SELECT id FROM public.ctf_range_sessions;","anon"),/permission denied/i);
 console.log("PASS access grants, browser RLS and private instance columns");
+const fencedCheck=(id,who,token,worker=owner,workerFence=fence,ref=instance(id))=>JSON.parse(query(
+ "SELECT eternyx_labs_assessment_private.check_runtime_grant("+[id,who,hash(token),worker,workerFence,ref].map(lit).join(",")+");","eternyx_labs_ingress_call"));
+assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime_access_binding;","postgres"),"2");
+for(const role of ["service_role","authenticated","anon","eternyx_labs_ingress_call"]){
+ assert.throws(()=>query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime_access_binding;",role),/permission denied/i);
+ assert.throws(()=>query("UPDATE eternyx_labs_assessment_private.runtime_access_binding SET bound_at=clock_timestamp();",role),/permission denied/i);
+}
+for(const role of ["service_role","authenticated","anon","eternyx_labs_observe_call","eternyx_labs_grade_call","eternyx_labs_challenge_call"])
+ assert.throws(()=>query("SELECT eternyx_labs_assessment_private.check_runtime_grant(NULL,NULL,NULL,NULL,NULL,NULL);",role),/permission denied/i);
+assert.equal(fencedCheck(sa,A,ta),true);
+assert.equal(fencedCheck(sb,B,tb),true);
+assert.equal(fencedCheck(sa,B,ta),false);
+assert.equal(fencedCheck(sa,A,tb),false);
+assert.equal(fencedCheck(sa,A,ta,"foreign-worker"),false);
+assert.equal(fencedCheck(sa,A,ta,owner,"ffffffff-ffff-4fff-8fff-ffffffffffff"),false);
+assert.equal(fencedCheck(sa,A,ta,owner,fence,instance(sb)),false);
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+assert.equal(fencedCheck(sa,A,ta),false);
+assert.equal(fencedCheck(sb,B,tb),false);
+query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
+assert.equal(fencedCheck(sa,A,ta),true);
+console.log("PASS private runtime binding, scoped ingress role, cross-identity and expired worker fence denial");
 
 // Actual host verifier client -> actual Edge authorization core -> actual
 // disposable SQL. The only substituted boundary is HTTPS/Auth transport.
@@ -235,6 +257,8 @@ assert.equal(check(sa,A,ta),false);
 assert.equal(check(sb,B,tb),true);
 assert.equal(await verifier.check(sa,ta,jwtA),false);
 assert.equal(await verifier.check(sb,tb,jwtB),true);
+assert.equal(fencedCheck(sa,A,ta),false);
+assert.equal(fencedCheck(sb,B,tb),true);
 await assert.rejects(submit(A,sa,ta));
 assert.equal(request(A).session_id,sa);
 assert.equal(call("ctf_range_worker_report",[owner,fence,sa,"stopped",null]),true);
@@ -247,10 +271,21 @@ assert.equal(stop(A,next.session_id).status,"stopped");
 console.log("PASS stop revocation, survivor access, retained grade, restart budget");
 
 query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-interval '1 second';","postgres");
+assert.equal(fencedCheck(sb,B,tb),false);
 const takeover=call("ctf_range_worker_acquire",[replacement,null]);
 assert.equal(takeover.ok,true);assert.notEqual(takeover.fence_id,fence);
 const inventory=call("ctf_range_worker_inventory",[replacement,takeover.fence_id]);
 assert.equal(inventory.ok,true);assert.deepEqual(inventory.sessions.map(x=>x.id),[sb]);
+assert.equal(fencedCheck(sb,B,tb),false);
+assert.equal(fencedCheck(sb,B,tb,replacement,takeover.fence_id),false);
+assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime_access_binding WHERE worker_fence="+lit(fence)+";","postgres"),"2");
+// Even an otherwise valid newly minted grant cannot restore access to
+// the adopted runtime. The ledger still records the original fence.
+// The legacy grant issuer is unchanged in this candidate.
+const adoptedGrant="rx_"+randomBytes(32).toString("hex");
+assert.equal(issue(B,sb,adoptedGrant).ok,true);
+assert.equal(fencedCheck(sb,B,adoptedGrant,replacement,takeover.fence_id),false);
+console.log("PASS takeover for cleanup does not reauthorize old runtime or new grants");
 assert.equal(call("ctf_range_worker_report",[owner,fence,sb,"stopped",null]),false);
 assert.equal(call("ctf_range_worker_report",[replacement,takeover.fence_id,sb,"expired",null]),true);
 assert.equal(check(sb,B,tb),false);assert.equal(await verifier.check(sb,tb,jwtB),false);assert.equal((await read(B,sb)).correct,6);
@@ -260,5 +295,5 @@ query("UPDATE public.ctf_range_provider SET enabled=false,ingress_approved=false
 assert.equal(request(B).reason,"provider_offline");
 console.log("PASS fenced takeover, simulated cleanup, expiry revocation and default-off restoration");
 console.log(JSON.stringify({schema:"eternyx-composed-learner-rehearsal-v1",actualPostgresRpcVerified:true,
-  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
+  actualEd25519Verification:true,actualHostVerifierAndSqlGrantCoreVerified:true,privateRuntimeFenceGrantCandidateVerified:true,syntheticAuthUsers:true,simulatedRuntimeEvidence:true,
   hostedIngressVerified:false,dedicatedHardwareVerified:false,productionReleaseReady:false}));
