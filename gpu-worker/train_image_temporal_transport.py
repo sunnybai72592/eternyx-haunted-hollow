@@ -201,9 +201,9 @@ def generate(model,root,manifest,tag,output):
             if video_info(probe(stage/name,count_frames=True),expected_fps=FPS)!=(w,h,F):raise ValueError("Invalid V32 MP4")
         report={"kind":KIND,"model_sha256":digest,"source_sha256":record["sha256"],"tag":tag,
             "native_shape":[F,H,W,3],"encoded_size":[512,384],"fps":FPS,"seconds":F/FPS,
-            "raw_sample_sha256":hashlib.sha256(raw).hexdigest(),"first_frame_sha256":hashlib.sha256(frames[0]).hexdigest(),
+            "raw_sample_sha256":hashlib.sha256(raw).hexdigest(),"first_frame_sha256":hashlib.sha256(frames[0].tobytes()).hexdigest(),
             "native_video_sha256":sha256(stage/"native.mp4"),"video_sha256":sha256(stage/"generated.mp4"),
-            "distinct_raw_frames":len({hashlib.sha256(f).digest() for f in frames}),
+            "distinct_raw_frames":len({hashlib.sha256(f.tobytes()).digest() for f in frames}),
             "first_image_conditioned":True,"learned_temporal_filters":True,"training_videos_used_at_inference":False,
             "authored_keyframes":False,"diffusion":False,"open_domain":False,"local_only":True}
         (stage/"generation-report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
