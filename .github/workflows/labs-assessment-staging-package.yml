@@ -102,7 +102,7 @@ jobs:
           sql < tests/sql/labs-assessment-release-preservation.sql
           # Emulate the managed PostgreSQL administrator with a genuine
           # non-superuser login, owning only the disposable database objects.
-          sql -c 'CREATE ROLE labs_ci_manager LOGIN CREATEROLE NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT CREATE ON DATABASE postgres TO labs_ci_manager;'
+          sql -c 'CREATE ROLE labs_ci_manager LOGIN CREATEROLE NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT CREATE ON DATABASE postgres TO labs_ci_manager; GRANT USAGE ON SCHEMA public TO labs_ci_manager WITH GRANT OPTION;'
           sql <<'SQL'
           DO $$
           DECLARE obj record;
