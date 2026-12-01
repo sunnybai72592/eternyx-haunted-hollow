@@ -20,6 +20,11 @@ test("exact guarded single transaction and rollback twin; no deployment or activ
  assert.ok(p.transaction.indexOf("Existing LABS rows changed")>p.transaction.indexOf("CREATE TRIGGER labs_runtime_binding"));
  for(const k of ["automaticDeployment","createsLoginCredentials","hostedAcceptanceVerified","productionReleaseReady"])assert.equal(p.manifest[k],false);
  assert.equal(p.manifest.sourceActivationLocked,true);
+ assert.equal(p.manifest.managedRoleTransferScoped,true);
+ assert.equal((p.transaction.match(/^ALTER FUNCTION eternyx_labs_assessment_private\..+ OWNER TO eternyx_labs_[a-z_]+;$/gm)??[]).length,6);
+ assert.ok(p.transaction.indexOf("CREATE OR REPLACE FUNCTION eternyx_labs_assessment_private.record_fenced")<p.transaction.indexOf("ALTER FUNCTION eternyx_labs_assessment_private.record_fenced"));
+ assert.ok(p.transaction.indexOf("CREATE TRIGGER labs_runtime_binding")<p.transaction.indexOf("Temporary role transfer permission missing"));
+ assert.ok(p.transaction.indexOf("REVOKE CREATE ON SCHEMA eternyx_labs_assessment_private")<p.transaction.indexOf("Temporary schema CREATE remains"));
 });
 test("unreviewed candidate bytes fail closed",async(t)=>{
  const dir=await mkdtemp(join(tmpdir(),"labs-private-upgrade-"));

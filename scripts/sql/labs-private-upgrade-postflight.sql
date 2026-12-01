@@ -11,6 +11,17 @@ BEGIN
    AND NOT rolbypassrls AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication)
   THEN RAISE EXCEPTION 'Private upgrade role boundary missing'; END IF;
  END LOOP;
+ -- No candidate role retains CREATE on the private schema. The managed
+ -- role creator's unavoidable bootstrap ADMIN-only memberships may remain,
+ -- but must confer neither SET nor inherited object access.
+ FOREACH r IN ARRAY roles LOOP
+  IF has_schema_privilege(r,'eternyx_labs_assessment_private','CREATE') THEN RAISE EXCEPTION 'Temporary schema CREATE remains'; END IF;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=current_user AND NOT rolsuper) THEN
+  FOREACH r IN ARRAY roles LOOP
+   IF pg_has_role(current_user,r,'SET') OR pg_has_role(current_user,r,'USAGE') THEN RAISE EXCEPTION 'Managed role effective membership remains'; END IF;
+  END LOOP;
+ END IF;
  -- No application role or other candidate role may inherit an owner or caller.
  FOR c IN SELECT rolname FROM pg_roles WHERE rolname=ANY(outsiders||roles||ARRAY['authenticator']) LOOP
   FOREACH r IN ARRAY roles LOOP
