@@ -1,0 +1,55 @@
+name: CPU learned image temporal transport V33
+on:
+  pull_request:
+    paths:
+      - "gpu-worker/train_regional_temporal_transport.py"
+      - "gpu-worker/tests/test_regional_temporal_transport.py"
+      - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - "gpu-worker/render_video_timeline.py"
+      - ".github/workflows/cpu-regional-temporal-transport-v33.yml"
+  push:
+    branches: [main]
+    paths:
+      - "gpu-worker/train_regional_temporal_transport.py"
+      - "gpu-worker/tests/test_regional_temporal_transport.py"
+      - "gpu-worker/generate_single_image_animation.py"
+      - "gpu-worker/generate_refined_image_animation.py"
+      - "gpu-worker/train_joint_video_diffusion.py"
+      - "gpu-worker/train_learned_layered_scene.py"
+      - "gpu-worker/learn_cpu_video_texture.py"
+      - "gpu-worker/render_video_timeline.py"
+      - ".github/workflows/cpu-regional-temporal-transport-v33.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train-and-evaluate:
+    name: Train regional filters and compare against matched global motion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require local CPU dependencies
+        run: |
+          python -m pip install numpy==2.2.6
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          python -c "import numpy; print(numpy.__version__)"
+          ffmpeg -hide_banner -encoders | grep libx264rgb
+          ffmpeg -hide_banner -encoders | grep -E ' libx264 '
+      - name: Fit actual regional footage and verify unseen-image MP4 export
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_regional_temporal_transport.py' -v
