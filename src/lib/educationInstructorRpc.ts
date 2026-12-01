@@ -19,6 +19,7 @@ export const instructorRpcEnabled = atomicCbtEnabled &&
   import.meta.env.VITE_EDUCATION_INSTRUCTOR_RPC === "true";
 
 async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  if (!instructorRpcEnabled) throw new Error("Verified instructor service is not configured.");
   const invoke = supabase.rpc.bind(supabase) as unknown as
     (fn: string, parameters?: Record<string, unknown>) => Promise<RpcResult<T>>;
   const { data, error } = await invoke(name, args);

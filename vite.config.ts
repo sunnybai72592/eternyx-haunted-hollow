@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+import { assertEducationReleaseConfig } from "./src/lib/educationReleaseInterlock.mjs";
 import { createReleaseStamp } from "./scripts/releaseProvenance.mjs";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -31,7 +32,10 @@ function releaseProvenancePlugin(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+  // Check effective build-time VITE values, including .env files and shell overrides.
+  if (command === "build") assertEducationReleaseConfig({...loadEnv(mode, process.cwd(), "VITE_"), ...process.env});
+  return ({
   define: {
     __ETERNYX_BUILD_ID__: JSON.stringify(stamp.build_id),
   },
@@ -51,4 +55,5 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-}));
+  });
+});
