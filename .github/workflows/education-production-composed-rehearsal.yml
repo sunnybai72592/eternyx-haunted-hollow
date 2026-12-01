@@ -77,6 +77,10 @@ jobs:
         run: |
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-account-retention.sql
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-account-retention.sql
+      - name: Rehearse protected expiration and grading worker RPCs
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-protected-worker.sql
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-protected-worker.sql
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
