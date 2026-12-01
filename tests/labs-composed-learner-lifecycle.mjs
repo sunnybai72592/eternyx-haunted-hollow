@@ -95,7 +95,7 @@ assert.throws(()=>query("SELECT provider_instance_ref FROM public.ctf_range_sess
 assert.throws(()=>query("SELECT id FROM public.ctf_range_sessions;","anon"),/permission denied/i);
 console.log("PASS access grants, browser RLS and private instance columns");
 const fencedCheck=(id,who,token,worker=owner,workerFence=fence,ref=instance(id))=>JSON.parse(query(
- "SELECT eternyx_labs_assessment_private.check_runtime_grant("+[id,who,hash(token),worker,workerFence,ref].map(lit).join(",")+");","eternyx_labs_ingress_call"));
+ "SELECT to_jsonb(eternyx_labs_assessment_private.check_runtime_grant("+[id,who,hash(token),worker,workerFence,ref].map(lit).join(",")+"));","eternyx_labs_ingress_call"));
 assert.equal(query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime_access_binding;","postgres"),"2");
 for(const role of ["service_role","authenticated","anon","eternyx_labs_ingress_call"]){
  assert.throws(()=>query("SELECT count(*) FROM eternyx_labs_assessment_private.runtime_access_binding;",role),/permission denied/i);
