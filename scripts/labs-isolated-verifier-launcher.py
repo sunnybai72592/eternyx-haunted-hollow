@@ -18,6 +18,7 @@ ENTRY="infrastructure/cyber-range/ingress/fixed-guest-verifier-rehearsal.mjs"
 FILES=(ENTRY,
        "infrastructure/cyber-range/ingress/fixed-guest-verifier-broker.mjs",
        "infrastructure/cyber-range/ingress/server.mjs",
+       "infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs",
        "supabase/functions/_shared/ctf-range-access-contract.mjs",
        "supabase/functions/_shared/ctf-range-worker-contract.mjs")
 SESSION="123e4567-e89b-42d3-a456-426614174001"
@@ -37,7 +38,8 @@ def trusted(path, directory=False):
             require(stat.S_ISDIR(info.st_mode))
 
 @contextlib.contextmanager
-def isolated_rehearsal(root,node):
+def isolated_rehearsal(root,node,*,runtime_fenced=False):
+    require(type(runtime_fenced) is bool)
     require(os.geteuid()==0 and isinstance(root,pathlib.Path) and isinstance(node,pathlib.Path))
     trusted(root,True)
     trusted(node)
@@ -61,7 +63,7 @@ def isolated_rehearsal(root,node):
             ["/usr/bin/unshare","--net","--","/usr/bin/setpriv",
              "--reuid",str(UID),"--regid",str(GID),"--clear-groups",
              "--no-new-privs","--inh-caps=-all","--ambient-caps=-all","--bounding-set=-all",
-             str(node),str(root/ENTRY),str(child.fileno()),str(rd)],
+             str(node),str(root/ENTRY),str(child.fileno()),str(rd)]+(["--runtime-fenced"] if runtime_fenced else []),
             cwd=root,env={"PATH":"/usr/bin:/bin","LANG":"C"},
             stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
             close_fds=True,pass_fds=(child.fileno(),rd),start_new_session=True)
