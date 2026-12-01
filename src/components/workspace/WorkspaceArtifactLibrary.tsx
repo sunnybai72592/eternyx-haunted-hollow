@@ -24,7 +24,7 @@ export default function WorkspaceArtifactLibrary({owner,projects,items,disabled,
   </div>
   {!result?<p role="status" className="text-sm text-muted-foreground">Artifact library unavailable until the private Workspace snapshot is refreshed.</p>:<>
    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-    {Object.entries(WORKSPACE_ARTIFACT_SOURCES).map(([key,meta])=><Button key={key} type="button" variant={source===key?"default":"outline"}
+    {Object.entries(WORKSPACE_ARTIFACT_SOURCES).map(([key,meta]: [string, any])=><Button key={key} type="button" variant={source===key?"default":"outline"}
      aria-pressed={source===key} onClick={()=>{setSource(source===key?"all":key);setPage(0);}} className="h-auto min-h-11 justify-between whitespace-normal text-left">
      {meta.label}<span className="ml-2 tabular-nums">{result.counts[key]}</span>
     </Button>)}
@@ -32,7 +32,7 @@ export default function WorkspaceArtifactLibrary({owner,projects,items,disabled,
    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     <label className="space-y-1 text-sm">Source
      <select className="block min-h-10 w-full rounded-md border border-border bg-background p-2" value={source} onChange={e=>{setSource(e.target.value);setPage(0);}}>
-      <option value="all">All sources</option>{Object.entries(WORKSPACE_ARTIFACT_SOURCES).map(([key,meta])=><option key={key} value={key}>{meta.label}</option>)}
+      <option value="all">All sources</option>{Object.entries(WORKSPACE_ARTIFACT_SOURCES).map(([key,meta]: [string, any])=><option key={key} value={key}>{meta.label}</option>)}
      </select>
     </label>
     <label className="space-y-1 text-sm">Project status

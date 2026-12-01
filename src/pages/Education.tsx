@@ -49,12 +49,12 @@ export default function Education() {
   }, [user?.id]);
 
   // Never return a different account's catalog from the React Query cache.
-  const { data: tests = [], isPending, isFetching, error, refetch } = useQuery<EducationTest[]>({
+  const { data: testsData, isPending, isFetching, error, refetch } = useQuery<any>({
     queryKey: ["education-active-tests", user?.id],
     enabled: !authLoading && isAuthenticated && !!user?.id,
     retry: 1,
     queryFn: async () => {
-      if (publicationRpcEnabled) return await listEnrolledEducationTests();
+      if (publicationRpcEnabled) return (await listEnrolledEducationTests()) as any;
       const activeTests = supabase
         .from("tests")
         .select("id,title,description,duration_minutes,created_at,is_active")
@@ -67,6 +67,7 @@ export default function Education() {
       return (data ?? []).map(normalizeEducationTest).filter((row): row is EducationTest => row !== null);
     },
   });
+  const tests: EducationTest[] = (testsData as EducationTest[] | undefined) ?? [];
 
   // An already-submitted exam must route to its results, never silently
   // trigger start_cbt_attempt again. Fail closed when the attempt lookup is

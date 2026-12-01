@@ -84,7 +84,7 @@ function validatedSnapshot(
     try {
       sources = addResearchSource(sources, {
         id: item.id, title: item.title, url: item.url,
-        ...(item.publisher === undefined ? {} : { publisher: item.publisher }),
+        ...(item.publisher === undefined ? {} : { publisher: item.publisher as string }),
       });
     } catch { throw new ResearchBackupError("invalid_source"); }
   }
@@ -103,8 +103,8 @@ function validatedSnapshot(
       evidence = addResearchEvidence(evidence, sources, {
         id: item.id, sourceId: item.sourceId,
         stance: item.stance as ResearchEvidence["stance"], claim: item.claim,
-        ...(item.excerpt === undefined ? {} : { excerpt: item.excerpt }),
-        ...(item.notes === undefined ? {} : { notes: item.notes }),
+        ...(item.excerpt === undefined ? {} : { excerpt: item.excerpt as string }),
+        ...(item.notes === undefined ? {} : { notes: item.notes as string }),
       });
     } catch { throw new ResearchBackupError("invalid_evidence"); }
   }

@@ -34,7 +34,7 @@ const errorMessages: Record<string, string> = {
   invalid_config: "Configuration must be valid ETERNYX workflow JSON, version 1.",
 };
 function explain(error: unknown): string {
-  return error instanceof LocalWorkflowError ? (errorMessages[error.code] || error.message) : "The local workflow could not be completed.";
+  return error instanceof LocalWorkflowError ? (errorMessages[(error as any).code] || (error as any).message) : "The local workflow could not be completed.";
 }
 function newStep(kind: string): Step {
   const step: Step = { id: crypto.randomUUID(), kind };

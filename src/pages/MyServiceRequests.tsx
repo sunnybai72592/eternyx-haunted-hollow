@@ -164,7 +164,7 @@ export default function MyServiceRequests() {
         ? query.order('updated_at', { ascending: false }).order('created_at', { ascending: false })
         : query.order('created_at', { ascending: false });
       const result = await readServiceWindowWithinBudget<RequestRow>(
-        (signal) => sorted.order('id', { ascending: false })
+        (signal) => (sorted as any).order('id', { ascending: false })
           .range(page * 20, (page + 1) * 20).abortSignal(signal),
         20,
         () => generation === requestGeneration.current && useAuthStore.getState().user?.id === userId,

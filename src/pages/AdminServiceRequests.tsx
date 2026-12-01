@@ -141,7 +141,7 @@ export default function AdminServiceRequests() {
     if (sortOrder === 'amendments') query = query.order('pending_amendment_count', { ascending: false });
     if (sortOrder === 'clarifications') query = query.order('awaiting_admin_review_count', { ascending: false });
       const result = await readServiceWindowWithinBudget<ServiceRow>(
-        (signal) => query.order('created_at', { ascending: false })
+        (signal) => (query as any).order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
           .abortSignal(signal),
