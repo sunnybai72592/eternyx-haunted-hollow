@@ -92,6 +92,10 @@ jobs:
         run: |
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-worker-requeue.sql
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-worker-requeue.sql
+      - name: Rehearse aggregate worker health and execution readiness
+        run: |
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/education-production-review-worker-monitoring.sql
+          docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-production-worker-monitoring.sql
       - name: Destroy disposable database
         if: always()
         run: docker rm --force education-prod-composed-ci || true
