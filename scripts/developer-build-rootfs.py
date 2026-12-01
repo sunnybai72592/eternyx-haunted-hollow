@@ -29,8 +29,16 @@ def digest(path):
         return hashlib.file_digest(f,"sha256").hexdigest()
 
 def command(*args,timeout=60):
-    return subprocess.run(args,check=True,timeout=timeout,env=ENV,stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+    try:
+        return subprocess.run(args,check=True,timeout=timeout,env=ENV,stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+    except subprocess.CalledProcessError as exc:
+        # Expose bounded diagnostics for trusted local build tools, but never
+        # print archive contents, raw subprocess environment or credentials.
+        if args[0]=="/usr/bin/cc":
+            raise RuntimeError("fixed guest compilation failed:\n"+
+                               (exc.stderr or b"")[-4000:].decode("utf-8",errors="replace")) from exc
+        raise
 
 def extract_runtime(bundle,root,pin):
     need(HEX.fullmatch(pin) is not None,"independent runtime bundle pin required")
@@ -94,7 +102,7 @@ def build(bundle,destination,pin):
             (root/directory).mkdir(parents=True,exist_ok=True)
         binary=root/"sbin/init"
         command("/usr/bin/cc","-static","-Os","-Wall","-Wextra","-Werror",
-                "-fstack-protector-strong","-Wl,-z,noexecstack",str(SOURCE),"-o",str(binary))
+                "-D_FORTIFY_SOURCE=2","-fstack-protector-strong","-Wl,-z,noexecstack",str(SOURCE),"-o",str(binary))
         binary.chmod(0o555)
         need(b"INTERP" not in command("/usr/bin/readelf","-l",str(binary)) and
              binary.stat().st_size<=8*1024*1024,"static bounded init required")

@@ -15,7 +15,14 @@
 
 static void finish(int ok) {
     const char *msg=ok?"ETERNYX_FIXED_NODE_SMOKE_PASS\n":"ETERNYX_FIXED_NODE_SMOKE_FAIL\n";
-    (void)write(STDOUT_FILENO,msg,strlen(msg));
+    size_t remaining=strlen(msg);
+    while (remaining>0) {
+        ssize_t written=write(STDOUT_FILENO,msg,remaining);
+        if (written<0 && errno==EINTR) continue;
+        if (written<=0) break;
+        msg+=written;
+        remaining-=(size_t)written;
+    }
     (void)reboot(RB_POWER_OFF);
     for (;;) pause();
 }

@@ -36,6 +36,13 @@ class DeveloperRootfsTest(unittest.TestCase):
             for key in ("guestBootVerified","guestIsolationVerified","executionAllowed","productionCertified"):
                 self.assertFalse(result[key])
             with self.assertRaisesRegex(RuntimeError,"already exists"): b.build(bundle,image,b.digest(bundle))
+    def test_fixed_init_compiles_with_fortified_warnings_as_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target=pathlib.Path(tmp)/"init"
+            b.command("/usr/bin/cc","-static","-Os","-Wall","-Wextra","-Werror",
+                      "-D_FORTIFY_SOURCE=2","-fstack-protector-strong","-Wl,-z,noexecstack",
+                      str(b.SOURCE),"-o",str(target))
+            self.assertNotIn(b"INTERP",b.command("/usr/bin/readelf","-l",str(target)))
     def test_reject_archive_paths_and_bad_pins(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp);tree=root/"tree";tree.mkdir();bundle=root/"bad.tar"
