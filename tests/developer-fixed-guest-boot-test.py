@@ -1,0 +1,24 @@
+import importlib.util
+import pathlib
+import unittest
+
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("boot",ROOT/"scripts/developer-fixed-guest-boot.py")
+b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
+class FixedBootTest(unittest.TestCase):
+    def test_fixed_emulator_arguments(self):
+        args=b.boot_argv(pathlib.Path("/boot/kernel"),pathlib.Path("/boot/initrd"),pathlib.Path("/tmp/developer-rootfs.ext4"))
+        self.assertEqual(args[0],"/usr/bin/qemu-system-x86_64")
+        self.assertIn("q35,accel=tcg",args)
+        self.assertIn("file=/tmp/developer-rootfs.ext4,format=raw,if=none,id=rootfs,readonly=on",args)
+        self.assertEqual(args[args.index("-nic")+1],"none")
+        self.assertEqual(args[args.index("-monitor")+1],"none")
+        with self.assertRaises(RuntimeError): b.boot_argv(pathlib.Path("/boot/kernel"),pathlib.Path("/boot/initrd"),pathlib.Path("/tmp/x,readonly=off"))
+    def test_exact_fixed_result_and_poweroff(self):
+        raw=b.RESULT+b"\r\n"+b.PASS+b"\r\n"
+        result=b.verify_console(raw,0)
+        self.assertTrue(result["fixedNodeGuestBootVerified"])
+        for key in ("firecrackerBootVerified","hardwareAcceptanceVerified","hostIsolationVerified","executionAllowed","productionCertified"): self.assertFalse(result[key])
+        for output,code in [(raw,1),(b.PASS,0),(raw+b.PASS+b"\n",0),(raw+b.FAIL+b"\n",0),(b.PASS+b"\n"+b.RESULT,0),(raw+b"Kernel panic",0),(b"x"*(b.MAX_CONSOLE+1),0)]:
+            with self.assertRaises(RuntimeError): b.verify_console(output,code)
+if __name__=="__main__": unittest.main()
