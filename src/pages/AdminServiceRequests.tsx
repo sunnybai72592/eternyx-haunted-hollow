@@ -113,7 +113,7 @@ export default function AdminServiceRequests() {
     setDrafts({});
     setHasMore(false);
     try {
-    let query = (supabase as any).from('service_admin_amendment_queue')
+    let query = supabase.from('service_admin_amendment_queue')
       .select('id,user_id,title,service_key,description,contact_email,company,status,client_update,created_at,updated_at,expected_outcome,timeframe,constraints,priority,priority_rank,assigned_admin_id,needs_follow_up,last_customer_activity_at,last_admin_activity_at,next_action_kind,next_review_on,review_bucket,last_checked_at,needs_my_check,open_clarification_count,awaiting_customer_count,awaiting_admin_review_count,last_customer_answer_at,needs_my_check_extended,needs_follow_up_extended,customer_answers_since_check,amendment_count,pending_amendment_count,last_amendment_submitted_at,needs_my_check_complete,needs_follow_up_complete');
     if (filter !== 'all') query = query.eq('status', filter);
     if (activeSearch) {
@@ -223,7 +223,7 @@ export default function AdminServiceRequests() {
     const authTimeout = window.setTimeout(() => controller.abort(), 15000);
     void (async () => {
       try {
-        const { data, error } = await (supabase as any).rpc('is_admin').abortSignal(controller.signal);
+        const { data, error } = await supabase.rpc('is_admin').abortSignal(controller.signal);
         if (!active) return;
         setAdminAccessError(!!error);
         setAuthorizedFor(!error && data === true ? user.id : null);
@@ -258,7 +258,7 @@ export default function AdminServiceRequests() {
     setReviewCountLoading(true);
     const buckets: ServiceReviewBucket[] = ['overdue', 'due_today', 'upcoming', 'unscheduled'];
     const probes = buckets.map((bucket) => (signal: AbortSignal) =>
-      (supabase as any).from('service_admin_review_queue')
+      supabase.from('service_admin_review_queue')
         .select('id', { head: true, count: 'exact' })
         .eq('review_bucket', bucket).abortSignal(signal)
     );
@@ -291,15 +291,15 @@ export default function AdminServiceRequests() {
     sharedCountAbortRef.current = controller;
     setActionCountLoading(true);
     const queries = [
-      (signal: AbortSignal) => (supabase as any).from('service_admin_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_admin_amendment_queue')
         .select('id', { head: true, count: 'exact' }).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_admin_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_admin_amendment_queue')
         .select('id', { head: true, count: 'exact' }).eq('needs_follow_up_complete', true).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_admin_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_admin_amendment_queue')
         .select('id', { head: true, count: 'exact' }).gt('pending_amendment_count', 0).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_admin_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_admin_amendment_queue')
         .select('id', { head: true, count: 'exact' }).gt('awaiting_admin_review_count', 0).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_admin_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_admin_amendment_queue')
         .select('id', { head: true, count: 'exact' }).is('assigned_admin_id', null).abortSignal(signal),
     ];
     try {
@@ -445,7 +445,7 @@ export default function AdminServiceRequests() {
     try {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || auth.user?.id !== user.id) throw new Error('Session expired');
-      const { data, error } = await (supabase as any).rpc('mark_service_request_checked', { p_request_id: id });
+      const { data, error } = await supabase.rpc('mark_service_request_checked', { p_request_id: id });
       if (error || !data) throw error ?? new Error('Check-in not confirmed');
       if (useAuthStore.getState().user?.id !== user.id) return;
       setFeedback('Your personal check-in was recorded. It does not send a message or claim anyone read one.');
@@ -496,7 +496,7 @@ export default function AdminServiceRequests() {
     if (!authorized || !user?.id) return false;
     const { data: { user: verified }, error } = await supabase.auth.getUser();
     if (error || verified?.id !== user.id || useAuthStore.getState().user?.id !== user.id) return false;
-    const { data: isAdmin, error: roleError } = await (supabase as any).rpc('is_admin');
+    const { data: isAdmin, error: roleError } = await supabase.rpc('is_admin');
     return !roleError && isAdmin === true && useAuthStore.getState().user?.id === user.id;
   };
 
@@ -580,7 +580,7 @@ export default function AdminServiceRequests() {
         throw new Error('Administrator verification failed before saving');
       }
       if (useAuthStore.getState().user?.id !== actor) return;
-      const { data, error } = await (supabase as any).from('service_requests')
+      const { data, error } = await supabase.from('service_requests')
         .update({ status: draft.status, client_update: draft.client_update.trim() || null })
         .eq('id', item.id)
         .eq('updated_at', item.updated_at)
