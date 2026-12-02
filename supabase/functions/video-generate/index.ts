@@ -19,12 +19,17 @@ const Body = z.discriminatedUnion("action", [
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+// Hard admission lock: no environment flag may bypass the pending owner/billing review.
+const HOSTED_VIDEO_ADMISSION_READY = false;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const auth = req.headers.get("Authorization") ?? "";
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data: u } = await sb.auth.getUser(auth.replace("Bearer ", ""));
   if (!u?.user) return json({ error: "Please sign in to generate videos." }, 401);
+
+  if (!HOSTED_VIDEO_ADMISSION_READY) return json({ error: "Hosted video generation is pending owner and billing admission review." }, 503);
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
