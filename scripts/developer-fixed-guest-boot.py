@@ -28,6 +28,29 @@ FAIL=b"ETERNYX_FIXED_NODE_SMOKE_FAIL"
 RESULT=b'{"schema":"eternyx-developer-fixed-smoke-v1","esm":true,"json":true,"answer":42}'
 MAX_CONSOLE=131072
 TIMEOUT=90
+DIAGNOSTIC_MEMORY_MIB=512
+MAX_INITRD=64*1024*1024
+INITRD=pathlib.Path("/tmp/eternyx-developer-fixed-initrd.img")
+POWER_DOWN=b"reboot: Power down"
+MILESTONES={
+    "kernel_started":b"Linux version ",
+    "virtio_disk_seen":b"[vda]",
+    "root_mounted":b"Mounted root",
+    "pid1_started":b"ETERNYX_FIXED_INIT_STARTED",
+    "guest_devices_ready":b"ETERNYX_FIXED_DEVICES_READY",
+    "node_launch_requested":b"ETERNYX_FIXED_NODE_LAUNCH",
+    "node_result":RESULT,
+    "pid1_pass":PASS,
+    "pid1_fail":FAIL,
+    "guest_poweroff":POWER_DOWN,
+    "kernel_panic":b"Kernel panic",
+    "root_device_missing":b"ALERT! /dev/vda does not exist",
+    "out_of_memory":b"Out of memory",
+    "initramfs_unpack_failed":b"Initramfs unpacking failed",
+    "node_exec_failed":b"ETERNYX_FIXED_NODE_EXEC_FAILED",
+    "node_child_failed":b"ETERNYX_FIXED_NODE_CHILD_FAILED",
+    "guest_mount_failed":b"ETERNYX_FIXED_MOUNT_FAILED",
+}
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C"}
 
 def need(ok,message):
@@ -37,11 +60,15 @@ def boot_argv(kernel,initrd,rootfs):
     for path in (kernel,initrd,rootfs):
         need(path.is_absolute() and re.fullmatch(r"[A-Za-z0-9_./-]+",str(path)) is not None,"unsafe fixed guest artifact path")
     return ["/usr/bin/qemu-system-x86_64","-no-user-config","-nodefaults","-machine","q35,accel=tcg",
-            "-cpu","max","-smp","1","-m","128M","-display","none","-monitor","none",
+            "-cpu","max","-smp","1","-m",str(DIAGNOSTIC_MEMORY_MIB)+"M","-display","none","-monitor","none",
             "-serial","stdio","-nic","none","-no-reboot","-kernel",str(kernel),"-initrd",str(initrd),
-            "-append","root=/dev/vda ro rootwait init=/sbin/init console=ttyS0 panic=1 quiet loglevel=3 net.ifnames=0",
+            "-append","root=/dev/vda rootfstype=ext4 ro rootdelay=10 init=/sbin/init console=ttyS0,115200 earlycon=uart8250,io,0x3f8,115200n8 panic=1 loglevel=6 noresume net.ifnames=0",
             "-drive",f"file={rootfs},format=raw,if=none,id=rootfs,readonly=on",
             "-device","virtio-blk-pci,drive=rootfs"]
+
+def console_diagnostics(raw):
+    # Only fixed vocabulary, never print raw console, paths or environment.
+    return {"consoleBytes":len(raw),**{key:marker in raw for key,marker in MILESTONES.items()}}
 
 def verify_console(raw,returncode):
     need(isinstance(raw,bytes) and len(raw)<=MAX_CONSOLE,"console limit exceeded")
@@ -49,7 +76,8 @@ def verify_console(raw,returncode):
     need(returncode==0 and lines.count(PASS)==1 and lines.count(RESULT)==1 and FAIL not in lines,
          "fixed guest result or clean poweroff not established")
     need(lines.index(RESULT)<lines.index(PASS),"guest result ordering refused")
-    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root")),"guest kernel failure")
+    need(raw.count(POWER_DOWN)==1 and raw.index(POWER_DOWN)>raw.index(PASS),"guest poweroff marker not established")
+    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory")),"guest kernel failure")
     return {"fixedNodeGuestBootVerified":True,"fixedEsmAndJsonVerified":True,"guestPoweroffObserved":True,
             "arbitraryCodeExecuted":False,"firecrackerBootVerified":False,"hardwareAcceptanceVerified":False,
             "hostIsolationVerified":False,"executionAllowed":False,"budgetMicros":0,"productionCertified":False}
@@ -73,6 +101,9 @@ def execute_fixed(argv):
                     need(len(raw)<=MAX_CONSOLE,"fixed guest console exceeded bound")
         need(time.monotonic()<deadline,"fixed guest deadline exceeded")
         return verify_console(bytes(raw),p.wait(timeout=max(0.1,deadline-time.monotonic())))
+    except Exception:
+        print("Fixed guest diagnostics: "+json.dumps(console_diagnostics(bytes(raw)),sort_keys=True),file=sys.stderr,flush=True)
+        raise
     finally:
         if p.poll() is None:
             try: os.killpg(p.pid,signal.SIGKILL)
@@ -97,11 +128,13 @@ def run():
          os.environ.get("ETERNYX_FIXED_NODE_BOOT_APPROVAL")==APPROVAL and
          "ETERNYX_DEVELOPER_REMOTE_EXECUTION" not in os.environ,"explicit standard-runner main-only approval required")
     # Kernel comes from the runner's installed package, not an arbitrary URL.
-    # The workflow supplies the matching kernel/initramfs with built-in or
-    # initramfs-loaded virtio/ext4 support; refuse missing files.
+    # The workflow builds a separate matching, bounded initramfs with explicit
+    # virtio/ext4 support; never boot the runner\'s ambient initrd.
     kernel=pathlib.Path("/boot/vmlinuz-"+os.uname().release)
-    initrd=pathlib.Path("/boot/initrd.img-"+os.uname().release)
-    need(all(p.is_file() and os.access(p,os.R_OK) for p in (kernel,initrd)),"readable matching runner kernel and initrd unavailable")
+    initrd=INITRD
+    need(kernel.is_file() and os.access(kernel,os.R_OK),"readable matching runner kernel unavailable")
+    info=initrd.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==0 and (info.st_mode&0o222)==0 and 0<info.st_size<=MAX_INITRD and os.access(initrd,os.R_OK),"trusted bounded dedicated initrd required")
     with tempfile.TemporaryDirectory(prefix="developer-fixed-boot-") as tmp:
         work=pathlib.Path(tmp)
         bundle=work/"runtime.tar";trusted_runner_bundle(bundle)
@@ -113,7 +146,7 @@ def run():
         result=execute_fixed(boot_argv(kernel,initrd,rootfs))
         need(before==builder.digest(rootfs)==build["rootfsSha256"],"read-only guest artifact changed")
         return {**result,"readOnlyRootfsHashUnchanged":True,"syntheticOnly":True,"emulator":"qemu-tcg",
-                "rootfsBuildVerified":True,"independentImageApprovalVerified":False}
+                "rootfsBuildVerified":True,"functionalBootMemoryMiB":DIAGNOSTIC_MEMORY_MIB,"target128MiBGuestVerified":False,"independentImageApprovalVerified":False}
 
 if __name__=="__main__":
     try:

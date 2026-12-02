@@ -10,15 +10,25 @@ class FixedBootTest(unittest.TestCase):
         args=b.boot_argv(pathlib.Path("/boot/kernel"),pathlib.Path("/boot/initrd"),pathlib.Path("/tmp/developer-rootfs.ext4"))
         self.assertEqual(args[0],"/usr/bin/qemu-system-x86_64")
         self.assertIn("q35,accel=tcg",args)
+        self.assertEqual(args[args.index("-m")+1],"512M")
+        self.assertIn("rootfstype=ext4",args[args.index("-append")+1])
+        self.assertNotIn("rootwait",args[args.index("-append")+1])
         self.assertIn("file=/tmp/developer-rootfs.ext4,format=raw,if=none,id=rootfs,readonly=on",args)
         self.assertEqual(args[args.index("-nic")+1],"none")
         self.assertEqual(args[args.index("-monitor")+1],"none")
         with self.assertRaises(RuntimeError): b.boot_argv(pathlib.Path("/boot/kernel"),pathlib.Path("/boot/initrd"),pathlib.Path("/tmp/x,readonly=off"))
     def test_exact_fixed_result_and_poweroff(self):
-        raw=b.RESULT+b"\r\n"+b.PASS+b"\r\n"
+        raw=b.RESULT+b"\r\n"+b.PASS+b"\r\n[  10.0] "+b.POWER_DOWN+b"\r\n"
         result=b.verify_console(raw,0)
         self.assertTrue(result["fixedNodeGuestBootVerified"])
         for key in ("firecrackerBootVerified","hardwareAcceptanceVerified","hostIsolationVerified","executionAllowed","productionCertified"): self.assertFalse(result[key])
-        for output,code in [(raw,1),(b.PASS,0),(raw+b.PASS+b"\n",0),(raw+b.FAIL+b"\n",0),(b.PASS+b"\n"+b.RESULT,0),(raw+b"Kernel panic",0),(b"x"*(b.MAX_CONSOLE+1),0)]:
+        for output,code in [(raw,1),(b.PASS,0),(raw+b.PASS+b"\n",0),(raw+b.FAIL+b"\n",0),(b.PASS+b"\n"+b.RESULT,0),(raw+b"Kernel panic",0),(b.RESULT+b"\n"+b.PASS+b"\n",0),(raw+b"reboot: Restarting system",0),(b"x"*(b.MAX_CONSOLE+1),0)]:
             with self.assertRaises(RuntimeError): b.verify_console(output,code)
+    def test_diagnostics_are_fixed_vocabulary_only(self):
+        result=b.console_diagnostics(b"private raw line\nLinux version 6\nETERNYX_FIXED_INIT_STARTED\n")
+        self.assertTrue(result["kernel_started"])
+        self.assertTrue(result["pid1_started"])
+        self.assertFalse(result["node_result"])
+        self.assertNotIn("private",str(result))
+        self.assertNotIn("Linux version",str(result))
 if __name__=="__main__": unittest.main()
