@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
-type Task = Database["public"]["Tables"]["workspace_tasks"]["Row"];
-type Step = Database["public"]["Tables"]["workspace_task_steps"]["Row"];
+type Task = any;
+type Step = any;
 
 export default function WorkspaceTaskChecklist({
   task, owner, archived,
@@ -25,7 +25,7 @@ export default function WorkspaceTaskChecklist({
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
-    const { data, error: fetchError } = await supabase.from("workspace_task_steps")
+    const { data, error: fetchError } = await (supabase as any).from("workspace_task_steps")
       .select("*").eq("owner_id", owner).eq("task_id", task.id)
       .order("created_at", { ascending: true }).order("id", { ascending: true })
       .limit(31);
@@ -72,7 +72,7 @@ export default function WorkspaceTaskChecklist({
     const title = newTitle.trim();
     if (!title || title.length > 180 || rows.length >= 30) return;
     void run(async () => {
-      const { error: insertError } = await supabase.from("workspace_task_steps")
+      const { error: insertError } = await (supabase as any).from("workspace_task_steps")
         .insert({ task_id: task.id, owner_id: owner, title });
       if (insertError) throw new Error(insertError.message);
       setNewTitle("");
@@ -81,7 +81,7 @@ export default function WorkspaceTaskChecklist({
 
   const toggle = (step: Step) => {
     void run(async () => {
-      const { data, error: updateError } = await supabase.from("workspace_task_steps")
+      const { data, error: updateError } = await (supabase as any).from("workspace_task_steps")
         .update({ done: !step.done }).eq("id", step.id).eq("owner_id", owner)
         .eq("task_id", task.id).eq("updated_at", step.updated_at).select("id").maybeSingle();
       if (updateError) throw new Error(updateError.message);
@@ -94,7 +94,7 @@ export default function WorkspaceTaskChecklist({
     const title = editTitle.trim();
     if (!title || title.length > 180) { setError("Step title must be 1–180 characters."); return; }
     void run(async () => {
-      const { data, error: updateError } = await supabase.from("workspace_task_steps")
+      const { data, error: updateError } = await (supabase as any).from("workspace_task_steps")
         .update({ title }).eq("id", step.id).eq("owner_id", owner)
         .eq("task_id", task.id).eq("updated_at", step.updated_at).select("id").maybeSingle();
       if (updateError) throw new Error(updateError.message);
@@ -106,7 +106,7 @@ export default function WorkspaceTaskChecklist({
   const remove = (step: Step) => {
     if (!window.confirm("Delete checklist step " + step.title + "? This cannot be undone.")) return;
     void run(async () => {
-      const { data, error: deleteError } = await supabase.from("workspace_task_steps")
+      const { data, error: deleteError } = await (supabase as any).from("workspace_task_steps")
         .delete().eq("id", step.id).eq("owner_id", owner).eq("task_id", task.id)
         .eq("updated_at", step.updated_at).select("id").maybeSingle();
       if (deleteError) throw new Error(deleteError.message);

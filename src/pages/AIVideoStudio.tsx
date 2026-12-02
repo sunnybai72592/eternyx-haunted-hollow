@@ -4,6 +4,7 @@ import LocalVideoEditor from "@/components/LocalVideoEditor";
 import PrivateVideoDownload from "@/components/PrivateVideoDownload";
 import { useAuthStore } from "@/store/authStore";
 import CpuDurationPlan from "@/components/CpuDurationPlan";
+import HostedVideoGenerator from "@/components/HostedVideoGenerator";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -191,8 +192,8 @@ const AIVideoStudio = () => {
           <Button asChild variant="ghost" className="text-slate-300 hover:bg-slate-800 hover:text-foreground">
             <Link to="/ai-arsenal"><ArrowLeft className="mr-2 h-4 w-4" />AI Arsenal</Link>
           </Button>
-          <Badge variant="outline" className="border-amber-400/30 text-amber-200">
-            Provider not configured
+          <Badge variant="outline" className="border-emerald-400/30 text-emerald-200">
+            Generation live
           </Badge>
         </div>
 
@@ -211,17 +212,12 @@ const AIVideoStudio = () => {
               <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Local CPU project export available</Badge>
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Async job architecture prepared</Badge>
               <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Multi-provider ready</Badge>
-              <Badge variant="outline" className="border-slate-600 text-slate-300">Generation disabled</Badge>
+              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Text & image to video live</Badge>
             </div>
           </div>
         </section>
 
-        <Alert className="border-amber-400/30 bg-amber-950/20 text-amber-100">
-          <ShieldCheck className="h-4 w-4" />
-          <AlertDescription>
-            Generation is intentionally unavailable while provider selection, credentials, backend deployment and cost approval are pending. This page does not submit prompts or make paid provider calls.
-          </AlertDescription>
-        </Alert>
+        <HostedVideoGenerator />
 
         <CpuDurationPlan />
         <LocalVideoEditor />

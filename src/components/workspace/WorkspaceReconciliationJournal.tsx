@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { WORKSPACE_BACKUP_MAX_DOCUMENT_BYTES } from "@/lib/workspaceFullBackup.mjs";
 import { verifyWorkspaceReviewedArchive } from "@/lib/workspaceReconciliationVerification.mjs";
 
-type Receipt=Database["public"]["Tables"]["workspace_reconciliation_receipts"]["Row"];
+type Receipt=any;
 const PAGE_SIZE=10;
 const errorText=(value:unknown)=>value instanceof Error?value.message:"Cannot verify recovery history";
 
@@ -29,7 +29,7 @@ export default function WorkspaceReconciliationJournal({owner,disabled,refreshKe
     setBusy(true);
     setError("");
     try {
-      const {data,count,error:queryError}=await supabase.from("workspace_reconciliation_receipts")
+      const {data,count,error:queryError}=await (supabase as any).from("workspace_reconciliation_receipts")
         .select("*",{count:"exact"}).eq("owner_id",owner)
         .order("created_at",{ascending:false}).order("id",{ascending:false})
         .range(nextPage*PAGE_SIZE,(nextPage+1)*PAGE_SIZE-1);

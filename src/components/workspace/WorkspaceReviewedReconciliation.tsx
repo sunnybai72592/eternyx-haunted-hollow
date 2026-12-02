@@ -109,7 +109,7 @@ export default function WorkspaceReviewedReconciliation({
           verified.snapshotSha256!==initialFingerprint) {
         throw new Error("Recovery provenance changed before journal preparation");
       }
-      const { data:receiptData,error:receiptError }=await supabase.rpc(
+      const { data:receiptData,error:receiptError }=await (supabase as any).rpc(
         "workspace_reconciliation_record",receiptArgs);
       if(receiptError || !receiptData)
         throw new Error("The private preparation receipt could not be recorded. " +

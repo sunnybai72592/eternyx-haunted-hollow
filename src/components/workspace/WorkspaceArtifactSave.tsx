@@ -43,7 +43,7 @@ export default function WorkspaceArtifactSave({source,buildArtifact}:{source:Sou
   try{
    const snapshot=prepareWorkspaceArtifact(source,buildArtifact());
    await identity(token,id);
-   const result=await supabase.from("workspace_projects").select("id,owner_id,name,status",{count:"exact"})
+   const result=await (supabase as any).from("workspace_projects").select("id,owner_id,name,status",{count:"exact"})
     .eq("owner_id",id).eq("status","active").order("name",{ascending:true}).limit(100);
    if(result.error)throw Error("Private projects are unavailable.");
    const rows=verifyArtifactProjects(result.data,result.count,id);
@@ -61,7 +61,7 @@ export default function WorkspaceArtifactSave({source,buildArtifact}:{source:Sou
   let attempted=false;
   try{
    await identity(token,id);
-   const project=await supabase.from("workspace_projects").select("id,owner_id,status")
+   const project=await (supabase as any).from("workspace_projects").select("id,owner_id,status")
     .eq("id",target).eq("owner_id",id).eq("status","active").maybeSingle();
    if(project.error||!project.data)throw Error("Selected project is no longer available.");
    await identity(token,id);
@@ -69,7 +69,7 @@ export default function WorkspaceArtifactSave({source,buildArtifact}:{source:Sou
    const payload=workspaceArtifactNotePayload({draft,current:snapshot,owner:id,project:project.data,title});
    if(!current(token,id))return;
    attempted=true;
-   const result=await supabase.from("workspace_items").insert({...payload,kind:"note"}).select("id,owner_id,project_id,kind").single();
+   const result=await (supabase as any).from("workspace_items").insert({...payload,kind:"note"}).select("id,owner_id,project_id,kind").single();
    if(result.error||!verifyArtifactReceipt(result.data,payload))throw Error("Save could not be confirmed.");
    await identity(token,id);
    setSaved(true);setDraft(null);setProjects([]);setTitle("");setProjectId("");

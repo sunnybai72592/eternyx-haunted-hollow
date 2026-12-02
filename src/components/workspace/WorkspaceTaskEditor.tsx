@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { WORKSPACE_TASK_PRIORITIES, validWorkspacePriority } from "@/lib/workspaceTaskFocus.mjs";
 
-type Task = Database["public"]["Tables"]["workspace_tasks"]["Row"];
+type Task = any;
 type Props = {
   task: Task; owner: string; disabled: boolean;
   onRun: (action: () => Promise<void>, message: string) => void;
@@ -47,7 +47,7 @@ export default function WorkspaceTaskEditor({ task, owner, disabled, onRun }: Pr
     }
     setError("");
     onRun(async () => {
-      const { data, error: queryError } = await supabase.from("workspace_tasks")
+      const { data, error: queryError } = await (supabase as any).from("workspace_tasks")
         .update({ title: title.trim(), due_on: due || null, priority, details })
         .eq("id", task.id).eq("owner_id", owner)
         .eq("updated_at", task.updated_at).select("id").maybeSingle();

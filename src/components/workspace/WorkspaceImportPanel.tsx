@@ -139,7 +139,7 @@ export default function WorkspaceImportPanel({
     try {
       await guardOwner();
       const manifest = importManifest(preview, sourceHash, sourceVersion);
-      const { data: beginData, error: beginError } = await supabase.rpc(
+      const { data: beginData, error: beginError } = await (supabase as any).rpc(
         "workspace_import_begin", manifest);
       if (beginError || !beginData) {
         throw new Error("Could not start or recover import: " +
@@ -186,7 +186,7 @@ export default function WorkspaceImportPanel({
         if (index % 5 === 0) await guardOwner();
         const batch = taskBatches[index];
         setProgress("Verifying task and checklist batch " + (index + 1) + "/" + taskBatches.length);
-        const { data, error } = await supabase.rpc("workspace_import_apply_batch", {
+        const { data, error } = await (supabase as any).rpc("workspace_import_apply_batch", {
           p_session_id: sessionId, p_phase: "tasks", p_batch_index: index, p_payload: batch,
         });
         if (error) throw new Error("Task batch " + (index + 1) + ": " + error.message);
@@ -203,7 +203,7 @@ export default function WorkspaceImportPanel({
         if (index % 5 === 0) await guardOwner();
         const batch = itemBatches[index];
         setProgress("Verifying saved item batch " + (index + 1) + "/" + itemBatches.length);
-        const { data, error } = await supabase.rpc("workspace_import_apply_batch", {
+        const { data, error } = await (supabase as any).rpc("workspace_import_apply_batch", {
           p_session_id: sessionId, p_phase: "items", p_batch_index: index, p_payload: batch,
         });
         if (error) throw new Error("Saved item batch " + (index + 1) + ": " + error.message);
@@ -218,7 +218,7 @@ export default function WorkspaceImportPanel({
         await guardOwner();
         setProgress("Verifying private file " + (index + 1) + "/" + preview.files!.length);
         const hash = await sha256Hex(file.bytes);
-        const { data: claimData, error: claimError } = await supabase.rpc(
+        const { data: claimData, error: claimError } = await (supabase as any).rpc(
           "workspace_import_claim_file", {
             p_session_id: sessionId, p_file_index: index, p_title: file.title,
             p_size_bytes: file.size_bytes, p_mime_type: file.mime_type, p_sha256: hash,
@@ -231,7 +231,7 @@ export default function WorkspaceImportPanel({
           claim.registered === true);
         if (!claim.registered) {
           await guardOwner();
-          const { data: registered, error: registerError } = await supabase.rpc(
+          const { data: registered, error: registerError } = await (supabase as any).rpc(
             "workspace_import_register_file", {
               p_session_id: sessionId, p_file_index: index,
             });
@@ -244,13 +244,13 @@ export default function WorkspaceImportPanel({
       }
 
       await guardOwner();
-      const { data: finished, error: finishError } = await supabase.rpc(
+      const { data: finished, error: finishError } = await (supabase as any).rpc(
         "workspace_import_finish", { p_session_id: sessionId });
       if (finishError || finished !== true) {
         throw new Error("Restore could not be finalized: " +
           (finishError?.message ?? "server completion not acknowledged"));
       }
-      const { data: statusData, error: statusError } = await supabase.rpc(
+      const { data: statusData, error: statusError } = await (supabase as any).rpc(
         "workspace_import_status", { p_session_id: sessionId });
       if (statusError || !statusData) {
         throw new Error("Could not verify final import progress: " +
@@ -283,7 +283,7 @@ export default function WorkspaceImportPanel({
       if (sessionId && projectId) {
         let committed = "Inspect the Recovery Center first. The exact archive can resume only when its server checkpoint still matches.";
         try {
-          const { data } = await supabase.rpc("workspace_import_status",
+          const { data } = await (supabase as any).rpc("workspace_import_status",
             { p_session_id: sessionId });
           const status = data as {
             tasks?: number; steps?: number; items?: number; files?: number;

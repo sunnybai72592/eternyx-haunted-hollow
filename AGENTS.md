@@ -1,4 +1,5 @@
 # Architecture rules
 
 - Keep authentication scene colors scoped to the auth-page root via CSS variables, with presentation state separate from authentication handlers, so other routes and account behavior remain unchanged.
-- Generate lamp switch audio locally with Web Audio only after interaction, and keep mute and audio failures independent of lamp operation, so sound needs no external service or autoplay permission.
+- Generate lamp switch audio locally with Web Audio only after interaction, and keep mute and audio failures independent of lamp operation, so sound needs no external service or autoplay permission.- Hosted AI video runs through the `video-generate` edge function (Lovable AI Gateway SDK, signed-in users only); the browser polls status and downloads the result, so no prompt or key reaches the client.
+- A daily database job deletes cron/http log rows older than 2 days, because the every-minute job's history filled the free-plan database.

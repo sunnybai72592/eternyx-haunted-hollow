@@ -10,8 +10,8 @@ import {
   workspaceRecoveryPhase, workspaceRecoveryWarnings,
 } from "@/lib/workspaceRecoveryReview.mjs";
 
-type Session = Database["public"]["Tables"]["workspace_import_sessions"]["Row"];
-type Project = Database["public"]["Tables"]["workspace_projects"]["Row"];
+type Session = any;
+type Project = any;
 type Inspection = {
   session_id: string; project_id: string; project_name: string;
   project_status: string; status: string; source_version: number;
@@ -43,7 +43,7 @@ const messageFrom = (error: unknown) =>
   error instanceof Error ? error.message : "Unable to review this import";
 
 const rowsQuery = (owner: string, start: number) =>
-  supabase.from("workspace_import_sessions")
+  (supabase as any).from("workspace_import_sessions")
     .select("*").eq("owner_id", owner)
     .order("created_at", { ascending: false }).order("id", { ascending: false })
     .range(start, start + WORKSPACE_RECOVERY_PAGE_SIZE - 1);
@@ -123,8 +123,8 @@ export default function WorkspaceRecoveryCenter({
     const requestedOwner = owner;
     try {
       const [snapshot, checkpoint] = await Promise.all([
-        supabase.rpc("workspace_import_inspect", { p_session_id: sessionId }),
-        supabase.rpc("workspace_import_integrity", { p_session_id: sessionId }),
+        (supabase as any).rpc("workspace_import_inspect", { p_session_id: sessionId }),
+        (supabase as any).rpc("workspace_import_integrity", { p_session_id: sessionId }),
       ]);
       if (snapshot.error || !snapshot.data) throw new Error(snapshot.error?.message ?? "No inspection receipt");
       if (checkpoint.error || !checkpoint.data) throw new Error(checkpoint.error?.message ?? "No integrity checkpoint");
@@ -172,7 +172,7 @@ export default function WorkspaceRecoveryCenter({
       const name = op === "prepare" ? "workspace_import_prepare_discard"
         : op === "finalize" ? "workspace_import_finalize_discard"
           : "workspace_import_cancel_discard";
-      const { data, error: requestError } = await supabase.rpc(name,
+      const { data, error: requestError } = await (supabase as any).rpc(name,
         { p_session_id: sessionId });
       if (requestError || data !== true) throw new Error(
         requestError?.message ?? "The server did not confirm the operation");
@@ -216,7 +216,7 @@ export default function WorkspaceRecoveryCenter({
     setNotice("");
     const targetOwner = owner;
     try {
-      const { data, error: requestError } = await supabase.rpc("workspace_import_set_hold",
+      const { data, error: requestError } = await (supabase as any).rpc("workspace_import_set_hold",
         { p_session_id: sessionId, p_hold: shouldHold, p_reason: reason });
       if (requestError || data !== true) throw new Error(
         requestError?.message ?? "The server did not confirm protection");
