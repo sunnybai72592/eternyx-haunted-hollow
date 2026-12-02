@@ -7,8 +7,9 @@ const fake="sb_publishable_local_browser_fixture_nonproduction";
 const config=(url,k,enabled)=>({VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:k,...Object.fromEntries(enabled.map(f=>[f,"true"]))});
 test("staging and exact existing offline CBT fixture remain available",()=>{
  assert.equal(assertEducationReleaseConfig(config(stage,key,flags)),"staging");
- assert.equal(assertEducationReleaseConfig(config(offline,fake,flags.slice(0,-1))),"offline");
+ assert.equal(assertEducationReleaseConfig(config(offline,fake,flags.filter(f=>f!=="VITE_EDUCATION_LMS_RPC"&&f!=="VITE_EDUCATION_WORKER_MONITOR_RPC"))),"offline");
  assert.throws(()=>assertEducationReleaseConfig(config(offline,fake,flags)),/Hosted LMS requires/);
+ assert.throws(()=>assertEducationReleaseConfig(config(offline,fake,["VITE_EDUCATION_WORKER_MONITOR_RPC"])),/Worker monitoring requires/);
 });
 test("each flag fails closed for production and all unknown hosts",()=>{
  for(const url of ["https://wcncuarekaofmfurbtbh.supabase.co","https://unknown.supabase.co",stage+"/",stage+".evil.invalid","http://mhodwvypfbxafamkrgsk.supabase.co",undefined])
