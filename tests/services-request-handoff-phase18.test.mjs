@@ -59,7 +59,7 @@ test('section action is explicitly authenticated and admin roles are verified ag
   assert.match(src, /user\.id !== viewerId/);
   assert.match(src, /currentKey\.current !== viewerKey/);
   assert.match(src, /if \(mode === 'admin'\)/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(src, /verifiedAdmin !== true/);
   assert.match(src, /user\.id !== ownerId/);
   assert.match(src, /if \(currentKey\.current !== key\) return/);
@@ -89,7 +89,7 @@ test('owner focused link renders the requested section once, with private UUID l
   const src = await read('src/pages/MyServiceRequests.tsx');
   assert.match(src, /const selectedPanel = readRequestPanel\(location\.search, 'customer'\)/);
   assert.match(src, /setOpenConversation\(!selectedPanel \|\| selectedPanel === 'conversation' \? selected : null\)/);
-  assert.match(src, /supabase\.from\('service_customer_amendment_queue'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.from\('service_customer_amendment_queue'\)/);
   assert.match(src, /\.eq\('user_id', userId\)/);
   assert.match(src, /\.eq\('id', selected\)/);
   assert.match(src, /selectedPanel !== null \|\| !visibleRows\.some/);
@@ -120,7 +120,7 @@ test('admin request links restore one verified panel and preserve legacy URL fil
   ]) assert.ok(src.includes(panel[1] + "(selectedPanel === '" + panel[0] + "' ? selected : null)"), panel.join(' '));
   assert.match(src, /\[authorized, location\.search, selectedPanel\]/);
   assert.match(src, /<ServiceRequestSectionLinks requestId=\{item\.id\} ownerId=\{item\.user_id\} mode="admin"/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(src, /const authorized = !!user && authorizedFor === user\.id/);
 });
 

@@ -11,7 +11,7 @@ test('manual readiness checks use the signed-in account and never expose privile
   assert.match(ui, /viewerKey = mode \+ ':' \+/);
   assert.match(ui, /viewerKeyRef\.current = viewerKey/);
   assert.match(ui, /if \(mode === 'admin'\) \{/);
-  assert.match(ui, /supabase\.rpc\('is_admin'\)/);
+  assert.match(ui, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(ui, /isAdmin !== true/);
   assert.match(ui, /No admin-only checks were performed/);
   assert.match(ui, /if \(!viewerId \|\| running\) return/);
@@ -112,7 +112,7 @@ test('admin desk distinguishes authorization denial from database verification f
   assert.match(admin, /\{authorized && <ServiceDeskReadiness mode="admin" \/>\}/);
   assert.match(admin, /const \[adminAccessError, setAdminAccessError\] = useState\(false\)/);
   assert.match(admin, /const \[adminAccessRetry, setAdminAccessRetry\] = useState\(0\)/);
-  assert.match(admin, /supabase\.rpc\('is_admin'\)\.abortSignal\(controller\.signal\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)\.abortSignal\(controller\.signal\)/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /window\.setTimeout\(\(\) => controller\.abort\(\), 15000\)/);
   assert.match(admin, /setAdminAccessError\(!!error\)/);

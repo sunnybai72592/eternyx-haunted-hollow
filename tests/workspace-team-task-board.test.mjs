@@ -127,7 +127,7 @@ test("quick writes use existing scoped RPC, expected timestamp and owner-fenced 
    "verifiedSpaceId!==selected.id",
    "const next=workspaceTeamNextTaskStatus(task);",
    "workspaceTeamTaskStatusPayload(task,next,selected.id,memberIds)",
-   'supabase.rpc("workspace_team_save_task",params)',
+   '(supabase as any).rpc("workspace_team_save_task",params)',
    "if(queryError||!data)throw new Error(",
    "void run(async()=>",
    "if(draft.id===task.id)setDraft(freshDraft());",

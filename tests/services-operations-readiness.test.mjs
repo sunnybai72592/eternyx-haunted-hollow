@@ -68,7 +68,7 @@ test('an admin cannot represent unverified service delivery as started or finish
 test('existing authenticated service scopes and customer feedback remain reachable', async () => {
   const admin = await read('src/pages/AdminServiceRequests.tsx');
   const owner = await read('src/pages/MyServiceRequests.tsx');
-  assert.match(admin, /supabase\.rpc\('is_admin'\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(admin, /\.eq\('updated_at', item\.updated_at\)/);
   assert.match(admin, /ServiceTriagePanel/);
   assert.match(admin, /ServiceScopeReview/);

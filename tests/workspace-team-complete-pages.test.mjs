@@ -42,8 +42,8 @@ test("action receipts require the same user and unchanged generation",()=>{
 test("server queries use exact counts for full team lists",()=>{
  const source=component();
  for(const anchor of [
-  'supabase.from("workspace_team_members").select("*",{count:"exact"})',
-  'supabase.from("workspace_team_tasks").select("*",{count:"exact"})',
+  '(supabase as any).from("workspace_team_members").select("*",{count:"exact"})',
+  '(supabase as any).from("workspace_team_tasks").select("*",{count:"exact"})',
   '"members",m.data,m.count,20,"user_id"',
   '"tasks",t.data,t.count,500,"id"',
   'members:verifiedMembers,tasks:verifiedTasks,events:e.data,',

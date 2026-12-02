@@ -48,7 +48,7 @@ test('migration restricts reads inserts and admin status updates', async () => {
 
 test('administrator view gates reading and verifies updates', async () => {
   const admin = await read('src/pages/AdminServiceRequests.tsx');
-  assert.match(admin, /supabase\.rpc\('is_admin'\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(admin, /if \(!authorized \|\| !user\)/);
   assert.match(admin, /\.update\(\{ status: draft\.status/);
   assert.match(admin, /if \(error \|\| !data\)/);

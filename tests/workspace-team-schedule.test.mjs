@@ -146,7 +146,7 @@ test("schedule UI uses existing verified rows, proper role checks, CSV and calen
     'disabled={disabled||busy||loading||!currentRole||!scheduledCount}',
     'aria-label={"Change due date for "+task.title}',
     'workspaceTeamTaskDueDatePatch(task,due,selected.id,memberIds)',
-    'supabase.rpc("workspace_team_save_task",params)',
+    '(supabase as any).rpc("workspace_team_save_task",params)',
     'verifiedSpaceId!==selected.id',
     'if(draft.id===task.id)setDraft(freshDraft());',
     'setTaskLayout("list");setDiscussionTaskId(null);',

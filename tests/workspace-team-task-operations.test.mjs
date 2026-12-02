@@ -114,7 +114,7 @@ test("real UI wires triage, CSV boundary, and account/team-scoped view reset",()
   const panel=readFileSync(new URL(
     "../src/components/workspace/WorkspaceTeamsPanel.tsx",import.meta.url),"utf8");
   for(const anchor of [
-    'supabase.from("workspace_team_spaces")',
+    '(supabase as any).from("workspace_team_spaces")',
     '.select("*",{count:"exact"}).order("created_at",{ascending:false}).limit(150)',
     'verifyWorkspaceTeamSpacePage(data,count)',
     'setTaskFilter("all");setTaskQuery("");setTaskSort("updated");',

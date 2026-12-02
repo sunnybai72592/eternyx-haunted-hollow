@@ -4,7 +4,6 @@ import LocalVideoEditor from "@/components/LocalVideoEditor";
 import PrivateVideoDownload from "@/components/PrivateVideoDownload";
 import { useAuthStore } from "@/store/authStore";
 import CpuDurationPlan from "@/components/CpuDurationPlan";
-import HostedVideoGenerator from "@/components/HostedVideoGenerator";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -192,8 +191,8 @@ const AIVideoStudio = () => {
           <Button asChild variant="ghost" className="text-slate-300 hover:bg-slate-800 hover:text-foreground">
             <Link to="/ai-arsenal"><ArrowLeft className="mr-2 h-4 w-4" />AI Arsenal</Link>
           </Button>
-          <Badge variant="outline" className="border-emerald-400/30 text-emerald-200">
-            Generation live
+          <Badge variant="outline" className="border-slate-600 text-slate-300">
+            Generation disabled
           </Badge>
         </div>
 
@@ -217,7 +216,9 @@ const AIVideoStudio = () => {
           </div>
         </section>
 
-        <HostedVideoGenerator />
+        <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+            Generation is intentionally unavailable while provider selection, credentials, backend deployment and cost approval are pending. This page does not submit prompts or make paid provider calls.
+        </div>
 
         <CpuDurationPlan />
         <LocalVideoEditor />

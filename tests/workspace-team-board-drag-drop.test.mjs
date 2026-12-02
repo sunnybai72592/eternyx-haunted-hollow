@@ -102,7 +102,7 @@ test("drag/keyboard UI cannot bypass editor role, verified space, or busy guards
     'workspaceTeamBoardDragReceipt(task,selected.id)',
     'workspaceTeamBoardResolveDrag(receipt,selected.id,visibleTasks)',
     'workspaceTeamTaskMovePayload(task,toStatus,selected.id,memberIds)',
-    'supabase.rpc("workspace_team_save_task",params)',
+    '(supabase as any).rpc("workspace_team_save_task",params)',
     'aria-label={"Move "+task.title+" to status"}',
     'disabled={busy||disabled||loading}',
     'onDrop={event=>dropBoardTask(event,column.status)}',

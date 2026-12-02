@@ -71,7 +71,7 @@ test('scope reviews and triage only mount for one selected request; recent activ
   assert.match(owner, /openScope === item\.id && user && <ServiceScopeReview/);
   assert.match(admin, /openTriage === item\.id && <ServiceTriagePanel/);
   assert.match(admin, /openScope === item\.id && <ServiceScopeReview/);
-  assert.match(admin, /supabase\.rpc\('is_admin'\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(timeline, /\.order\('created_at', \{ ascending: false \}\)/);
   assert.match(timeline, /Earlier pages use stable event cursors/);
 });
