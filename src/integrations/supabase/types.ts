@@ -14,183 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
-      workspace_team_spaces: {
-        Row: { id: string; owner_id: string; name: string; description: string; status: string; created_at: string; updated_at: string }
-        Insert: { id?: string; owner_id: string; name: string; description?: string; status?: string; created_at?: string; updated_at?: string }
-        Update: { name?: string; description?: string; status?: string; updated_at?: string }
-        Relationships: []
-      }
-      workspace_team_members: {
-        Row: { space_id: string; user_id: string; role: string; joined_at: string }
-        Insert: { space_id: string; user_id: string; role: string; joined_at?: string }
-        Update: { role?: string }
-        Relationships: []
-      }
-      workspace_team_invites: {
-        Row: { id: string; space_id: string; created_by: string; role: string; expires_at: string; created_at: string; revoked_at: string | null; consumed_by: string | null; consumed_at: string | null }
-        Insert: { id?: string; space_id: string; created_by: string; role: string; expires_at: string; created_at?: string; revoked_at?: string | null; consumed_by?: string | null; consumed_at?: string | null }
-        Update: { revoked_at?: string | null; consumed_by?: string | null; consumed_at?: string | null }
-        Relationships: []
-      }
-      workspace_team_tasks: {
-        Row: { id: string; space_id: string; created_by: string; assignee_id: string | null; title: string; details: string; status: string; priority: string; due_on: string | null; completed_at: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; space_id: string; created_by: string; assignee_id?: string | null; title: string; details?: string; status?: string; priority?: string; due_on?: string | null; completed_at?: string | null; created_at?: string; updated_at?: string }
-        Update: { assignee_id?: string | null; title?: string; details?: string; status?: string; priority?: string; due_on?: string | null; completed_at?: string | null; updated_at?: string }
-        Relationships: []
-      }
-      workspace_team_task_comments: {
-        Row: {
-          id:string;space_id:string;task_id:string;author_id:string;
-          body:string;created_at:string;redacted_at:string|null;redacted_by:string|null;
-        }
-        Insert: {
-          id?:string;space_id:string;task_id:string;author_id:string;
-          body:string;created_at?:string;redacted_at?:string|null;redacted_by?:string|null;
-        }
-        Update: {body?:string;redacted_at?:string|null;redacted_by?:string|null}
-        Relationships: []
-      }
-      workspace_team_task_steps: {
-        Row: {
-          id:string;space_id:string;task_id:string;created_by:string;title:string;
-          done:boolean;done_by:string|null;completed_at:string|null;
-          created_at:string;updated_at:string;
-        }
-        Insert: {
-          id?:string;space_id:string;task_id:string;created_by:string;title:string;
-          done?:boolean;done_by?:string|null;completed_at?:string|null;
-          created_at?:string;updated_at?:string;
-        }
-        Update: {
-          title?:string;done?:boolean;done_by?:string|null;
-          completed_at?:string|null;updated_at?:string;
-        }
-        Relationships: []
-      }
-      workspace_team_read_cursors: {
-        Row: { space_id: string; user_id: string; last_seen_event_id: number; updated_at: string }
-        Insert: { space_id: string; user_id: string; last_seen_event_id?: number; updated_at?: string }
-        Update: { last_seen_event_id?: number; updated_at?: string }
-        Relationships: []
-      }
-      workspace_team_events: {
-        Row: { id: number; space_id: string; actor_id: string; entity_id: string; event_type: string; created_at: string }
-        Insert: { space_id: string; actor_id: string; entity_id: string; event_type: string; id?: number; created_at?: string }
-        Update: {}
-        Relationships: []
-      }
-      workspace_reconciliation_receipts: {
-        Row: {
-          id: string; owner_id: string; source_session_id: string;
-          source_project_id: string; source_sha256: string;
-          snapshot_sha256: string; archive_sha256: string; payload_sha256: string;
-          source_tasks: number; current_tasks: number;
-          source_items: number; current_items: number;
-          checklist_steps: number; excluded_files: number;
-          event_type: string; created_at: string;
-        }
-        Insert: {
-          id?: string; owner_id: string; source_session_id: string;
-          source_project_id: string; source_sha256: string;
-          snapshot_sha256: string; archive_sha256: string; payload_sha256: string;
-          source_tasks: number; current_tasks: number;
-          source_items: number; current_items: number;
-          checklist_steps: number; excluded_files: number;
-          event_type?: string; created_at?: string;
-        }
-        Update: {
-          id?: string; owner_id?: string; source_session_id?: string;
-          source_project_id?: string; source_sha256?: string;
-          snapshot_sha256?: string; archive_sha256?: string; payload_sha256?: string;
-          source_tasks?: number; current_tasks?: number;
-          source_items?: number; current_items?: number;
-          checklist_steps?: number; excluded_files?: number;
-          event_type?: string; created_at?: string;
-        }
-        Relationships: []
-      }
-      workspace_import_sessions: {
-        Row: { id: string; owner_id: string; project_id: string; source_sha256: string;
-          source_version: number; expected_tasks: number; expected_steps: number;
-          expected_items: number; expected_files: number; status: string; baseline_signature: string | null; checkpoint_at: string | null;
-          held_at: string | null; hold_reason: string;
-          created_at: string; updated_at: string }
-        Insert: { id?: string; owner_id: string; project_id: string; source_sha256: string;
-          source_version: number; expected_tasks: number; expected_steps: number;
-          expected_items: number; expected_files: number; status?: string;
-          baseline_signature?: string | null; checkpoint_at?: string | null;
-          held_at?: string | null; hold_reason?: string;
-          created_at?: string; updated_at?: string }
-        Update: { id?: string; owner_id?: string; project_id?: string; source_sha256?: string;
-          source_version?: number; expected_tasks?: number; expected_steps?: number;
-          expected_items?: number; expected_files?: number; status?: string;
-          baseline_signature?: string | null; checkpoint_at?: string | null;
-          held_at?: string | null; hold_reason?: string;
-          created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      workspace_import_batches: {
-        Row: { session_id: string; phase: string; batch_index: number;
-          payload_md5: string; row_count: number; step_count: number; created_at: string }
-        Insert: { session_id: string; phase: string; batch_index: number;
-          payload_md5: string; row_count: number; step_count?: number; created_at?: string }
-        Update: { session_id?: string; phase?: string; batch_index?: number;
-          payload_md5?: string; row_count?: number; step_count?: number; created_at?: string }
-        Relationships: []
-      }
-      workspace_import_files: {
-        Row: { session_id: string; file_index: number; title: string; size_bytes: number;
-          mime_type: string; sha256: string; storage_path: string;
-          registered: boolean; created_at: string }
-        Insert: { session_id: string; file_index: number; title: string; size_bytes: number;
-          mime_type: string; sha256: string; storage_path: string;
-          registered?: boolean; created_at?: string }
-        Update: { session_id?: string; file_index?: number; title?: string; size_bytes?: number;
-          mime_type?: string; sha256?: string; storage_path?: string;
-          registered?: boolean; created_at?: string }
-        Relationships: []
-      }
-      workspace_projects: {
-        Row: { id: string; owner_id: string; name: string; description: string; status: string; pinned: boolean; created_at: string; updated_at: string }
-        Insert: { id?: string; owner_id: string; name: string; description?: string; status?: string; pinned?: boolean; created_at?: string; updated_at?: string }
-        Update: { id?: string; owner_id?: string; name?: string; description?: string; status?: string; pinned?: boolean; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      workspace_tasks: {
-        Row: { id: string; owner_id: string; project_id: string; title: string; status: string; priority: string; details: string; completed_at: string | null; due_on: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; owner_id: string; project_id: string; title: string; status?: string; priority?: string; details?: string; completed_at?: string | null; due_on?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; owner_id?: string; project_id?: string; title?: string; status?: string; priority?: string; details?: string; completed_at?: string | null; due_on?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      workspace_task_steps: {
-        Row: { id: string; task_id: string; owner_id: string; title: string; done: boolean; created_at: string; updated_at: string }
-        Insert: { id?: string; task_id: string; owner_id: string; title: string; done?: boolean; created_at?: string; updated_at?: string }
-        Update: { id?: string; task_id?: string; owner_id?: string; title?: string; done?: boolean; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      workspace_items: {
-        Row: { id: string; owner_id: string; project_id: string; kind: string; title: string; note_text: string | null; target_url: string | null; storage_path: string | null; file_size: number | null; mime_type: string | null; created_at: string; updated_at: string; revision: number }
-        Insert: { id?: string; owner_id: string; project_id: string; kind: string; title: string; note_text?: string | null; target_url?: string | null; storage_path?: string | null; file_size?: number | null; mime_type?: string | null; created_at?: string; updated_at?: string; revision?: number }
-        Update: { id?: string; owner_id?: string; project_id?: string; kind?: string; title?: string; note_text?: string | null; target_url?: string | null; storage_path?: string | null; file_size?: number | null; mime_type?: string | null; created_at?: string; updated_at?: string; revision?: number }
-        Relationships: []
-      }
-      workspace_item_revisions: {
-        Row: { id: string; item_id: string; owner_id: string; project_id: string; revision: number; kind: string; title: string; note_text: string | null; target_url: string | null; saved_at: string }
-        Insert: { id?: string; item_id: string; owner_id: string; project_id: string; revision: number; kind: string; title: string; note_text?: string | null; target_url?: string | null; saved_at?: string }
-        Update: { id?: string; item_id?: string; owner_id?: string; project_id?: string; revision?: number; kind?: string; title?: string; note_text?: string | null; target_url?: string | null; saved_at?: string }
-        Relationships: []
-      }
-      workspace_activity: {
-        Row: { id: number; owner_id: string; project_id: string; entity_id: string; event_type: string; created_at: string }
-        Insert: { id?: number; owner_id: string; project_id: string; entity_id: string; event_type: string; created_at?: string }
-        Update: { id?: number; owner_id?: string; project_id?: string; entity_id?: string; event_type?: string; created_at?: string }
-        Relationships: []
-      }
       admin_users: {
         Row: {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -216,6 +45,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           error_message?: string | null
@@ -252,21 +82,22 @@ export type Database = {
           confidence_score: number | null
           created_at: string | null
           id: string
-          input_data: Json
+          input_data: NonNullable<Json>
           model_version: string | null
           processing_time: number | null
-          results: Json
+          results: NonNullable<Json>
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           analysis_type: string
           confidence_score?: number | null
           created_at?: string | null
           id?: string
-          input_data: Json
+          input_data: NonNullable<Json>
           model_version?: string | null
           processing_time?: number | null
-          results: Json
+          results: NonNullable<Json>
           user_id?: string | null
         }
         Update: {
@@ -274,10 +105,10 @@ export type Database = {
           confidence_score?: number | null
           created_at?: string | null
           id?: string
-          input_data?: Json
+          input_data?: NonNullable<Json>
           model_version?: string | null
           processing_time?: number | null
-          results?: Json
+          results?: NonNullable<Json>
           user_id?: string | null
         }
         Relationships: [
@@ -300,6 +131,7 @@ export type Database = {
           service_name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key_encrypted: string
           created_at?: string | null
@@ -340,6 +172,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -383,6 +216,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           current_period_end?: string | null
@@ -422,6 +256,7 @@ export type Database = {
           updated_at: string
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           category: string
@@ -466,6 +301,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -483,367 +319,6 @@ export type Database = {
           status?: string
           title?: string
           user_id?: string
-        }
-        Relationships: []
-      }
-      service_request_activity: {
-        Row: {
-          id: string
-          request_id: string
-          actor_id: string | null
-          event_type: string
-          body: string | null
-          from_status: string | null
-          to_status: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          request_id: string
-          actor_id?: string | null
-          event_type: string
-          body?: string | null
-          from_status?: string | null
-          to_status?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          request_id?: string
-          actor_id?: string | null
-          event_type?: string
-          body?: string | null
-          from_status?: string | null
-          to_status?: string | null
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_request_activity_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      service_brief_amendments: {
-        Row: {
-          id: string
-          request_id: string
-          author_id: string
-          category: "scope" | "requirements" | "timeframe" | "constraints" | "other"
-          summary: string
-          details: string
-          status: "pending" | "reviewed"
-          created_at: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-        }
-        Insert: {
-          id?: string
-          request_id: string
-          author_id: string
-          category: "scope" | "requirements" | "timeframe" | "constraints" | "other"
-          summary: string
-          details: string
-          status?: "pending" | "reviewed"
-          created_at?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-        }
-        Update: { status?: "pending" | "reviewed" }
-        Relationships: [
-          {
-            foreignKeyName: "service_brief_amendments_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_clarification_questions: {
-        Row: {
-          id: string
-          request_id: string
-          author_id: string
-          prompt: string
-          state: "open" | "closed"
-          created_at: string
-          closed_at: string | null
-          closed_by: string | null
-        }
-        Insert: {
-          id?: string
-          request_id: string
-          author_id: string
-          prompt: string
-          state?: "open" | "closed"
-          created_at?: string
-          closed_at?: string | null
-          closed_by?: string | null
-        }
-        Update: {
-          state?: "open" | "closed"
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_clarification_questions_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_clarification_answers: {
-        Row: {
-          id: string
-          question_id: string
-          author_id: string
-          answer: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          question_id: string
-          author_id: string
-          answer: string
-          created_at?: string
-        }
-        Update: never
-        Relationships: [
-          {
-            foreignKeyName: "service_clarification_answers_question_id_fkey"
-            columns: ["question_id"]
-            isOneToOne: true
-            referencedRelation: "service_clarification_questions"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_request_checks: {
-        Row: {
-          request_id: string
-          user_id: string
-          checked_at: string
-        }
-        Insert: {
-          request_id: string
-          user_id: string
-          checked_at?: string
-        }
-        Update: {
-          checked_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_request_checks_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_triage_history: {
-        Row: {
-          id: string
-          request_id: string
-          actor_id: string | null
-          operation: "created" | "updated"
-          old_priority: string | null
-          new_priority: string
-          old_assigned_admin_id: string | null
-          new_assigned_admin_id: string | null
-          old_next_action_kind: string | null
-          new_next_action_kind: string
-          old_next_review_on: string | null
-          new_next_review_on: string | null
-          internal_note_changed: boolean
-          created_at: string
-        }
-        Insert: never
-        Update: never
-        Relationships: [
-          {
-            foreignKeyName: "service_triage_history_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_request_triage: {
-        Row: {
-          request_id: string
-          priority: string
-          assigned_admin_id: string | null
-          internal_note: string
-          next_action_kind: string
-          next_review_on: string | null
-          updated_at: string
-        }
-        Insert: {
-          request_id: string
-          priority?: string
-          assigned_admin_id?: string | null
-          internal_note?: string
-          next_action_kind?: string
-          next_review_on?: string | null
-          updated_at?: string
-        }
-        Update: {
-          request_id?: string
-          priority?: string
-          assigned_admin_id?: string | null
-          internal_note?: string
-          next_action_kind?: string
-          next_review_on?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_request_triage_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: true
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_scope_reviews: {
-        Row: {
-          id: string
-          request_id: string
-          author_id: string
-          scope_summary: string
-          deliverables: string
-          exclusions: string
-          assumptions: string
-          next_steps: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          request_id: string
-          author_id: string
-          scope_summary: string
-          deliverables: string
-          exclusions: string
-          assumptions: string
-          next_steps: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          request_id?: string
-          author_id?: string
-          scope_summary?: string
-          deliverables?: string
-          exclusions?: string
-          assumptions?: string
-          next_steps?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_scope_reviews_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "service_requests"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_scope_responses: {
-        Row: {
-          id: string
-          review_id: string
-          user_id: string
-          kind: string
-          note: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          review_id: string
-          user_id: string
-          kind: string
-          note: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          review_id?: string
-          user_id?: string
-          kind?: string
-          note?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "service_scope_responses_review_id_fkey"
-            columns: ["review_id"]
-            isOneToOne: false
-            referencedRelation: "service_scope_reviews"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      service_requests: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
-          client_update: string | null
-          created_at: string
-          updated_at: string
-          expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
-          authorization_understood: boolean
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company?: string | null
-          status?: string
-          client_update?: string | null
-          created_at?: string
-          updated_at?: string
-          expected_outcome?: string | null
-          timeframe?: string | null
-          constraints?: string | null
-          authorization_understood?: boolean
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          service_key?: string
-          title?: string
-          description?: string
-          contact_email?: string
-          company?: string | null
-          status?: string
-          client_update?: string | null
-          created_at?: string
-          updated_at?: string
-          expected_outcome?: string | null
-          timeframe?: string | null
-          constraints?: string | null
-          authorization_understood?: boolean
         }
         Relationships: []
       }
@@ -858,6 +333,7 @@ export type Database = {
           tokens_used: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -915,6 +391,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           budget_range?: string | null
@@ -964,6 +441,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           document_id?: string | null
@@ -1002,6 +480,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           current_streak?: number | null
@@ -1038,6 +517,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_level?: Database["public"]["Enums"]["access_level"] | null
           id?: string
@@ -1079,6 +559,7 @@ export type Database = {
           embedding: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           content: string
@@ -1116,6 +597,7 @@ export type Database = {
           original_size: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           data_name: string
@@ -1166,6 +648,7 @@ export type Database = {
           public_key: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           algorithm: string
           created_at?: string | null
@@ -1208,6 +691,7 @@ export type Database = {
           sender_id: string | null
           thread_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string | null
@@ -1248,9 +732,10 @@ export type Database = {
           created_at: string | null
           id: string
           risk_level: string | null
-          traffic_data: Json
+          traffic_data: NonNullable<Json>
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           analysis_name?: string | null
           analysis_results?: Json | null
@@ -1259,7 +744,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           risk_level?: string | null
-          traffic_data: Json
+          traffic_data: NonNullable<Json>
           user_id?: string | null
         }
         Update: {
@@ -1270,7 +755,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           risk_level?: string | null
-          traffic_data?: Json
+          traffic_data?: NonNullable<Json>
           user_id?: string | null
         }
         Relationships: [
@@ -1294,6 +779,7 @@ export type Database = {
           type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_url?: string | null
           created_at?: string
@@ -1324,6 +810,7 @@ export type Database = {
           option_text: string
           question_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1352,16 +839,17 @@ export type Database = {
         Row: {
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           engagement_id: string | null
           event_type: string
           id: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           engagement_id?: string | null
           event_type: string
           id?: string
@@ -1370,7 +858,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           engagement_id?: string | null
           event_type?: string
           id?: string
@@ -1406,6 +894,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           authorization_attested?: boolean
           authorization_attested_at?: string | null
@@ -1458,6 +947,7 @@ export type Database = {
           owner_id: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1501,6 +991,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           current_period_end?: string | null
@@ -1535,6 +1026,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -1576,6 +1068,7 @@ export type Database = {
           support_level: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -1634,6 +1127,7 @@ export type Database = {
           username: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -1698,6 +1192,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_team_member?: string | null
           budget_range?: string | null
@@ -1756,6 +1251,7 @@ export type Database = {
           status: Database["public"]["Enums"]["project_status"] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1796,6 +1292,7 @@ export type Database = {
           question_type: string
           test_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1833,6 +1330,7 @@ export type Database = {
           type: Database["public"]["Enums"]["activity_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           description: string
           id?: string
@@ -1874,6 +1372,7 @@ export type Database = {
           status: string | null
           target_system: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string | null
@@ -1922,6 +1421,7 @@ export type Database = {
           timestamp: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           event_type: string
           id?: string
@@ -1965,6 +1465,7 @@ export type Database = {
           user_id: string | null
           vulnerabilities_found: number | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -1995,6 +1496,728 @@ export type Database = {
         }
         Relationships: []
       }
+      service_clarification_answers: {
+        Row: {
+          answer: string
+          author_id: string
+          created_at: string
+          id: string
+          question_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          author_id: string
+          created_at?: string
+          id?: string
+          question_id: string
+        }
+        Update: {
+          answer?: string
+          author_id?: string
+          created_at?: string
+          id?: string
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_clarification_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "service_clarification_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_clarification_questions: {
+        Row: {
+          author_id: string
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          id: string
+          prompt: string
+          request_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          prompt: string
+          request_id: string
+          state?: string
+        }
+        Update: {
+          author_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          prompt?: string
+          request_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_clarification_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_request_activity: {
+        Row: {
+          actor_id: string | null
+          body: string | null
+          created_at: string
+          event_type: string
+          from_status: string | null
+          id: string
+          request_id: string
+          to_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          body?: string | null
+          created_at?: string
+          event_type: string
+          from_status?: string | null
+          id?: string
+          request_id: string
+          to_status?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          body?: string | null
+          created_at?: string
+          event_type?: string
+          from_status?: string | null
+          id?: string
+          request_id?: string
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_activity_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_request_checks: {
+        Row: {
+          checked_at: string
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          checked_at?: string
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_request_triage: {
+        Row: {
+          assigned_admin_id: string | null
+          internal_note: string
+          next_action_kind: string
+          next_review_on: string | null
+          priority: string
+          request_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_admin_id?: string | null
+          internal_note?: string
+          next_action_kind?: string
+          next_review_on?: string | null
+          priority?: string
+          request_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_admin_id?: string | null
+          internal_note?: string
+          next_action_kind?: string
+          next_review_on?: string | null
+          priority?: string
+          request_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_request_triage_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_requests: {
+        Row: {
+          authorization_understood: boolean
+          client_update: string | null
+          company: string | null
+          constraints: string | null
+          contact_email: string
+          created_at: string
+          description: string
+          expected_outcome: string | null
+          id: string
+          service_key: string
+          status: string
+          timeframe: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          authorization_understood?: boolean
+          client_update?: string | null
+          company?: string | null
+          constraints?: string | null
+          contact_email: string
+          created_at?: string
+          description: string
+          expected_outcome?: string | null
+          id?: string
+          service_key: string
+          status?: string
+          timeframe?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          authorization_understood?: boolean
+          client_update?: string | null
+          company?: string | null
+          constraints?: string | null
+          contact_email?: string
+          created_at?: string
+          description?: string
+          expected_outcome?: string | null
+          id?: string
+          service_key?: string
+          status?: string
+          timeframe?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      service_scope_responses: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          review_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          note: string
+          review_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          review_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_scope_responses_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "service_scope_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_scope_reviews: {
+        Row: {
+          assumptions: string
+          author_id: string
+          created_at: string
+          deliverables: string
+          exclusions: string
+          id: string
+          next_steps: string
+          request_id: string
+          scope_summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          assumptions: string
+          author_id: string
+          created_at?: string
+          deliverables: string
+          exclusions: string
+          id?: string
+          next_steps: string
+          request_id: string
+          scope_summary: string
+        }
+        Update: {
+          assumptions?: string
+          author_id?: string
+          created_at?: string
+          deliverables?: string
+          exclusions?: string
+          id?: string
+          next_steps?: string
+          request_id?: string
+          scope_summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_scope_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_triage_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          internal_note_changed: boolean
+          new_assigned_admin_id: string | null
+          new_next_action_kind: string
+          new_next_review_on: string | null
+          new_priority: string
+          old_assigned_admin_id: string | null
+          old_next_action_kind: string | null
+          old_next_review_on: string | null
+          old_priority: string | null
+          operation: string
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          internal_note_changed?: boolean
+          new_assigned_admin_id?: string | null
+          new_next_action_kind: string
+          new_next_review_on?: string | null
+          new_priority: string
+          old_assigned_admin_id?: string | null
+          old_next_action_kind?: string | null
+          old_next_review_on?: string | null
+          old_priority?: string | null
+          operation: string
+          request_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          internal_note_changed?: boolean
+          new_assigned_admin_id?: string | null
+          new_next_action_kind?: string
+          new_next_review_on?: string | null
+          new_priority?: string
+          old_assigned_admin_id?: string | null
+          old_next_action_kind?: string | null
+          old_next_review_on?: string | null
+          old_priority?: string | null
+          operation?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_attention_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_admin_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_check_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_clarification_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_customer_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_triage_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: string
@@ -2012,6 +2235,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -2058,6 +2282,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -2094,6 +2319,7 @@ export type Database = {
           teacher_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email?: string | null
@@ -2138,6 +2364,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -2172,6 +2399,7 @@ export type Database = {
           timestamp: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cpu_usage?: number | null
           disk_usage?: number | null
@@ -2210,6 +2438,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email?: string | null
@@ -2243,6 +2472,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           access_password_hash?: string | null
           created_at?: string | null
@@ -2282,6 +2512,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           thread_id: string
           user_id: string
@@ -2313,6 +2544,7 @@ export type Database = {
           id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2341,6 +2573,7 @@ export type Database = {
           tags: string[] | null
           threat_type: string
         }
+        ComputedFields: never
         Insert: {
           confidence_score?: number | null
           created_at?: string | null
@@ -2389,6 +2622,7 @@ export type Database = {
           source_ip: unknown
           source_port: number | null
         }
+        ComputedFields: never
         Insert: {
           analyst_notes?: string | null
           created_at?: string | null
@@ -2430,6 +2664,7 @@ export type Database = {
           usage_count: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2455,6 +2690,7 @@ export type Database = {
           unlocked_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           id?: string
@@ -2480,6 +2716,7 @@ export type Database = {
           selected_option_id: string | null
           short_answer_text: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_id?: string | null
           created_at?: string | null
@@ -2538,6 +2775,7 @@ export type Database = {
           test_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           end_time?: string | null
@@ -2600,6 +2838,7 @@ export type Database = {
           stats: Json | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           access_level?: Database["public"]["Enums"]["access_level"] | null
           avatar_url?: string | null
@@ -2630,6 +2869,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           role: string
@@ -2652,6 +2892,7 @@ export type Database = {
           updated_at: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -2686,6 +2927,7 @@ export type Database = {
           severity: string
           vulnerability_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           cve_id?: string | null
@@ -2737,6 +2979,7 @@ export type Database = {
           user_id: string | null
           vulnerabilities_found: number | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
@@ -2777,389 +3020,283 @@ export type Database = {
       }
     }
     Views: {
-      service_request_journal: {
+      service_admin_attention_queue: {
         Row: {
-          request_id: string
-          event_key: string
-          actor_id: string | null
-          occurred_at: string
-          stream: "conversation" | "scope" | "clarifications" | "brief_changes"
-          event_kind: string
-          title: string
-          detail: string | null
-        }
-        Relationships: []
-      }
-      service_admin_amendment_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
-          client_update: string | null
-          expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
           assigned_admin_id: string | null
-          triage_updated_at: string | null
-          last_customer_activity_at: string | null
-          last_admin_activity_at: string | null
-          needs_follow_up: boolean
-          next_action_kind: string
-          next_review_on: string | null
-          review_bucket: string
-          last_checked_at: string | null
-          needs_my_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
-          last_customer_answer_at: string | null
-          needs_my_check_extended: boolean
-          needs_follow_up_extended: boolean
-          customer_answers_since_check: number
-          amendment_count: number
-          pending_amendment_count: number
-          last_amendment_submitted_at: string | null
-          needs_my_check_complete: boolean
-          needs_follow_up_complete: boolean
-        }
-        Relationships: []
-      }
-      service_customer_amendment_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          status: string
           client_update: string | null
-          created_at: string
-          updated_at: string
-          expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
-          last_admin_activity_at: string | null
-          last_checked_at: string | null
-          has_updates_since_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
-          last_clarification_activity_at: string | null
-          has_updates_since_check_extended: boolean
-          clarification_changes_since_check: number
-          amendment_count: number
-          pending_amendment_count: number
-          last_amendment_reviewed_at: string | null
-          has_updates_since_check_complete: boolean
-        }
-        Relationships: []
-      }
-      service_admin_followup_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
           company: string | null
-          status: string
-          client_update: string | null
-          expected_outcome: string | null
-          timeframe: string | null
           constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
-          assigned_admin_id: string | null
-          triage_updated_at: string | null
+          contact_email: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          id: string | null
+          last_admin_activity_at: string | null
           last_customer_activity_at: string | null
-          last_admin_activity_at: string | null
-          needs_follow_up: boolean
-          next_action_kind: string
-          next_review_on: string | null
-          review_bucket: string
-          last_checked_at: string | null
-          needs_my_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
-          last_customer_answer_at: string | null
-          needs_my_check_extended: boolean
-          needs_follow_up_extended: boolean
-          customer_answers_since_check: number
-        }
-        Relationships: []
-      }
-      service_customer_followup_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          status: string
-          client_update: string | null
-          created_at: string
-          updated_at: string
-          expected_outcome: string | null
+          needs_follow_up: boolean | null
+          priority: string | null
+          priority_rank: number | null
+          service_key: string | null
+          status: string | null
           timeframe: string | null
+          title: string | null
+          triage_updated_at: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      service_admin_check_queue: {
+        Row: {
+          assigned_admin_id: string | null
+          client_update: string | null
+          company: string | null
           constraints: string | null
+          contact_email: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          id: string | null
           last_admin_activity_at: string | null
           last_checked_at: string | null
-          has_updates_since_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
-          last_clarification_activity_at: string | null
-          has_updates_since_check_extended: boolean
-          clarification_changes_since_check: number
+          last_customer_activity_at: string | null
+          needs_follow_up: boolean | null
+          needs_my_check: boolean | null
+          next_action_kind: string | null
+          next_review_on: string | null
+          priority: string | null
+          priority_rank: number | null
+          review_bucket: string | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          triage_updated_at: string | null
+          updated_at: string | null
+          user_id: string | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       service_admin_clarification_queue: {
         Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
-          client_update: string | null
-          expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
           assigned_admin_id: string | null
-          triage_updated_at: string | null
-          last_customer_activity_at: string | null
+          awaiting_admin_review_count: number | null
+          awaiting_customer_count: number | null
+          client_update: string | null
+          company: string | null
+          constraints: string | null
+          contact_email: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          id: string | null
           last_admin_activity_at: string | null
-          needs_follow_up: boolean
-          next_action_kind: string
-          next_review_on: string | null
-          review_bucket: string
           last_checked_at: string | null
-          needs_my_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
+          last_customer_activity_at: string | null
+          needs_follow_up: boolean | null
+          needs_my_check: boolean | null
+          next_action_kind: string | null
+          next_review_on: string | null
+          open_clarification_count: number | null
+          priority: string | null
+          priority_rank: number | null
+          review_bucket: string | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          triage_updated_at: string | null
+          updated_at: string | null
+          user_id: string | null
         }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      service_admin_followup_queue: {
+        Row: {
+          assigned_admin_id: string | null
+          awaiting_admin_review_count: number | null
+          awaiting_customer_count: number | null
+          client_update: string | null
+          company: string | null
+          constraints: string | null
+          contact_email: string | null
+          created_at: string | null
+          customer_answers_since_check: number | null
+          description: string | null
+          expected_outcome: string | null
+          id: string | null
+          last_admin_activity_at: string | null
+          last_checked_at: string | null
+          last_customer_activity_at: string | null
+          last_customer_answer_at: string | null
+          needs_follow_up: boolean | null
+          needs_follow_up_extended: boolean | null
+          needs_my_check: boolean | null
+          needs_my_check_extended: boolean | null
+          next_action_kind: string | null
+          next_review_on: string | null
+          open_clarification_count: number | null
+          priority: string | null
+          priority_rank: number | null
+          review_bucket: string | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          triage_updated_at: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      service_admin_review_queue: {
+        Row: {
+          assigned_admin_id: string | null
+          client_update: string | null
+          company: string | null
+          constraints: string | null
+          contact_email: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          id: string | null
+          last_admin_activity_at: string | null
+          last_customer_activity_at: string | null
+          needs_follow_up: boolean | null
+          next_action_kind: string | null
+          next_review_on: string | null
+          priority: string | null
+          priority_rank: number | null
+          review_bucket: string | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          triage_updated_at: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "service_request_triage_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      service_customer_check_queue: {
+        Row: {
+          client_update: string | null
+          constraints: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          has_updates_since_check: boolean | null
+          id: string | null
+          last_admin_activity_at: string | null
+          last_checked_at: string | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       service_customer_clarification_queue: {
         Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          status: string
+          awaiting_admin_review_count: number | null
+          awaiting_customer_count: number | null
           client_update: string | null
-          created_at: string
-          updated_at: string
-          expected_outcome: string | null
-          timeframe: string | null
           constraints: string | null
+          created_at: string | null
+          description: string | null
+          expected_outcome: string | null
+          has_updates_since_check: boolean | null
+          id: string | null
           last_admin_activity_at: string | null
           last_checked_at: string | null
-          has_updates_since_check: boolean
-          open_clarification_count: number
-          awaiting_customer_count: number
-          awaiting_admin_review_count: number
+          open_clarification_count: number | null
+          service_key: string | null
+          status: string | null
+          timeframe: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
-      service_admin_check_queue: {
+      service_customer_followup_queue: {
         Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
+          awaiting_admin_review_count: number | null
+          awaiting_customer_count: number | null
+          clarification_changes_since_check: number | null
           client_update: string | null
-          expected_outcome: string | null
-          timeframe: string | null
           constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
-          assigned_admin_id: string | null
-          triage_updated_at: string | null
-          last_customer_activity_at: string | null
-          last_admin_activity_at: string | null
-          needs_follow_up: boolean
-          next_action_kind: string
-          next_review_on: string | null
-          review_bucket: string
-          last_checked_at: string | null
-          needs_my_check: boolean
-        }
-        Relationships: []
-      }
-      service_customer_check_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          status: string
-          client_update: string | null
-          created_at: string
-          updated_at: string
+          created_at: string | null
+          description: string | null
           expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
+          has_updates_since_check: boolean | null
+          has_updates_since_check_extended: boolean | null
+          id: string | null
           last_admin_activity_at: string | null
           last_checked_at: string | null
-          has_updates_since_check: boolean
-        }
-        Relationships: []
-      }
-      service_admin_review_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
-          client_update: string | null
-          expected_outcome: string | null
+          last_clarification_activity_at: string | null
+          open_clarification_count: number | null
+          service_key: string | null
+          status: string | null
           timeframe: string | null
-          constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
-          assigned_admin_id: string | null
-          triage_updated_at: string | null
-          last_customer_activity_at: string | null
-          last_admin_activity_at: string | null
-          needs_follow_up: boolean
-          next_action_kind: string
-          next_review_on: string | null
-          review_bucket: string
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
         }
-        Relationships: []
-      }
-      service_admin_attention_queue: {
-        Row: {
-          id: string
-          user_id: string
-          service_key: string
-          title: string
-          description: string
-          contact_email: string
-          company: string | null
-          status: string
-          client_update: string | null
-          expected_outcome: string | null
-          timeframe: string | null
-          constraints: string | null
-          created_at: string
-          updated_at: string
-          priority: string
-          priority_rank: number
-          assigned_admin_id: string | null
-          triage_updated_at: string | null
-          last_customer_activity_at: string | null
-          last_admin_activity_at: string | null
-          needs_follow_up: boolean
-        }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
-      workspace_team_notification_snapshot: {
-        Args: { p_space_id: string }
-        Returns: Json
-      }
-      workspace_team_mark_events_seen: {
-        Args: { p_space_id: string; p_event_id: number }
-        Returns: number
-      }
-      workspace_team_post_comment: {
-        Args: {p_space_id:string;p_task_id:string;p_body:string};Returns:string
-      }
-      workspace_team_redact_comment: {
-        Args: {p_space_id:string;p_comment_id:string};Returns:boolean
-      }
-      workspace_team_add_step: {
-        Args: {p_space_id:string;p_task_id:string;p_title:string};Returns:string
-      }
-      workspace_team_check_step: {
-        Args: {
-          p_space_id:string;p_step_id:string;p_done:boolean;
-          p_expected_updated_at:string;
-        };Returns:boolean
-      }
-      workspace_team_remove_step: {
-        Args: {p_space_id:string;p_step_id:string};Returns:boolean
-      }
-      workspace_team_role: { Args: { p_space_id: string }; Returns: string | null }
-      workspace_team_create: { Args: { p_name: string; p_description?: string }; Returns: string }
-      workspace_team_invite: { Args: { p_space_id: string; p_role?: string }; Returns: Json }
-      workspace_team_accept_invite: { Args: { p_token: string }; Returns: string }
-      workspace_team_revoke_invite: { Args: { p_invite_id: string }; Returns: boolean }
-      workspace_team_member_change: { Args: { p_space_id: string; p_user_id: string; p_role?: string | null }; Returns: boolean }
-      workspace_team_leave: { Args: { p_space_id: string }; Returns: boolean }
-      workspace_team_set_status: { Args: { p_space_id: string; p_status: string }; Returns: boolean }
-      workspace_team_save_task: { Args: { p_space_id: string; p_task_id: string | null; p_title: string; p_details: string; p_status: string; p_priority: string; p_due_on: string | null; p_assignee_id: string | null; p_expected_updated_at?: string | null }; Returns: string }
-      workspace_team_delete_task: { Args: { p_space_id: string; p_task_id: string }; Returns: boolean }
-      workspace_reconciliation_record: {
-        Args: {
-          p_source_session_id: string; p_source_sha256: string;
-          p_snapshot_sha256: string; p_archive_sha256: string;
-          p_payload_sha256: string; p_source_tasks: number;
-          p_current_tasks: number; p_source_items: number;
-          p_current_items: number; p_checklist_steps: number;
-          p_excluded_files: number;
-        };
-        Returns: Json;
-      }
-      workspace_import_set_hold: { Args: { p_session_id: string; p_hold: boolean; p_reason?: string }; Returns: boolean }
-      workspace_import_integrity: { Args: { p_session_id: string }; Returns: Json }
-      workspace_import_inspect: { Args: { p_session_id: string }; Returns: Json }
-      workspace_import_prepare_discard: { Args: { p_session_id: string }; Returns: boolean }
-      workspace_import_finalize_discard: { Args: { p_session_id: string }; Returns: boolean }
-      workspace_import_cancel_discard: { Args: { p_session_id: string }; Returns: boolean }
-      workspace_import_begin: { Args: {
-        p_source_sha256: string; p_source_version: number; p_project_name: string;
-        p_description: string; p_expected_tasks: number; p_expected_steps: number;
-        p_expected_items: number; p_expected_files: number }; Returns: Json }
-      workspace_import_status: { Args: { p_session_id: string }; Returns: Json }
-      workspace_import_apply_batch: { Args: {
-        p_session_id: string; p_phase: string; p_batch_index: number; p_payload: Json }; Returns: Json }
-      workspace_import_claim_file: { Args: {
-        p_session_id: string; p_file_index: number; p_title: string; p_size_bytes: number;
-        p_mime_type: string; p_sha256: string }; Returns: Json }
-      workspace_import_register_file: { Args: { p_session_id: string; p_file_index: number }; Returns: boolean }
-      workspace_import_finish: { Args: { p_session_id: string }; Returns: boolean }
-      workspace_restore_task_batch: { Args: { p_project_id: string; p_tasks: Json }; Returns: Json }
-      mark_service_request_checked: { Args: { p_request_id: string }; Returns: string }
-      workspace_delete_archived_project: { Args: { p_project_id: string }; Returns: boolean }
       admin_list_users: {
         Args: { p_limit?: number; p_offset?: number; p_search?: string }
         Returns: {
@@ -3209,7 +3346,10 @@ export type Database = {
         Args: { p_error: string; p_event_id: string }
         Returns: undefined
       }
-      get_current_user_role: { Args: never; Returns: string }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_threat_statistics: {
         Args: { days?: number }
         Returns: {
@@ -3220,7 +3360,11 @@ export type Database = {
           total_threats: number
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mark_service_request_checked: {
+        Args: { p_request_id: string }
+        Returns: string
+      }
       visitor_presence: { Args: { contribute?: boolean }; Returns: Json }
     }
     Enums: {
