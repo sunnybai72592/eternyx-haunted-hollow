@@ -302,6 +302,35 @@ def settings_palette(page):
     expect(dock.get_by_role("button", name="Warm bronze", exact=True)).to_have_attribute("aria-pressed", "true")
     dock.get_by_role("button", name="Electric cyan", exact=True).click()
 
+    # Use the actual settings buttons, not direct DOM theme mutations.
+    root = page.locator("html")
+    profile_writes = []
+    def observe(request):
+        if request.method in ("PATCH", "PUT", "POST") and "/rest/v1/profiles" in request.url:
+            profile_writes.append(request.method)
+    page.on("request", observe)
+    surfaces = set()
+    accent = root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()")
+    for name, mode in [("Cyberpunk", "cyberpunk"), ("Midnight", "dark"), ("Matrix", "matrix")]:
+        button = page.get_by_role("button", name=name, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(root).to_have_attribute("data-eter-theme", mode)
+        surfaces.add(root.evaluate("el => ['--background','--card','--border','--eternyx-surface-hue'].map(k => getComputedStyle(el).getPropertyValue(k).trim()).join('|')"))
+        assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()") == accent
+    assert len(surfaces) == 3, "Each surface theme must change actual semantic colors"
+    assert not profile_writes, "Cosmetic theme choices must not write profile records"
+    page.reload()
+    expect(page.get_by_role("button", name="Matrix", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(root).to_have_attribute("data-eter-theme", "matrix")
+    page.goto(ORIGIN + "/developer-studio")
+    expect(root).to_have_attribute("data-eter-theme", "matrix")
+    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "145"
+    page.goto(ORIGIN + "/settings")
+    page.get_by_role("button", name="Cyberpunk", exact=True).click()
+    expect(root).to_have_attribute("data-eter-theme", "cyberpunk")
+    page.remove_listener("request", observe)
+
 
 def document_search(page):
     page.goto(ORIGIN + "/ai-arsenal/documents")
@@ -746,6 +775,25 @@ def universe_command_search(page):
     dialog = page.get_by_role("dialog", name="Search Eternyx")
     expect(dialog).to_be_visible()
     search = dialog.get_by_role("combobox", name="Search destinations")
+    expect(search).to_be_focused()
+    assert search.evaluate("""input => {
+      const wrapper = input.closest('[cmdk-input-wrapper]');
+      const w = getComputedStyle(wrapper), i = getComputedStyle(input);
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;color:hsl(var(--ring));transition:none!important';
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      return wrapper.matches(':focus-within') && i.outlineStyle === 'none' &&
+        i.boxShadow === 'none' && w.borderTopColor === expected &&
+        w.borderRightColor === expected && w.borderBottomColor === expected &&
+        w.borderLeftColor === expected && parseFloat(w.borderRadius) > 0 &&
+        w.boxShadow.includes('inset') && wrapper.getBoundingClientRect().height >= 48;
+    }"""), "Search needs one uninterrupted focus border around the whole field"
+    bounds = dialog.bounding_box()
+    assert bounds["x"] >= 0 and bounds["y"] >= -1
+    assert bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
+    assert bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1
     search.fill("zzzznotfound")
     expect(dialog.get_by_text("No matching destinations. Try another search.")).to_be_visible()
     search.fill("Account center")

@@ -45,7 +45,8 @@ test("palette controls live only in protected account personalization, with glob
   assert.match(toolbar, /flex-wrap: wrap/);
   assert.doesNotMatch(toolbar, /position:\s*fixed/);
   assert.match(styles, /min-width: 44px; min-height: 44px/);
-  assert.match(app, /applyAccountTheme\(profile\?\.preferences\?\.theme\)/);
+  assert.match(app, /useAccountThemePreference\(\)/);
+  assert.match(app, /applyAccountTheme\(theme\)/);
 });
 
 test("semantic design-system accents change globally without suppressing account themes", () => {
