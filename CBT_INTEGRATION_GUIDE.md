@@ -6,7 +6,7 @@ This document provides a complete guide for integrating the Computer-Based Test 
 
 ## What's Included
 
-### 1. Database Schema (`cbt_schema.sql`)
+### 1. Database Schema (`docs/archive/schema/cbt_schema.sql`)
 
 The schema defines the following tables:
 
@@ -68,17 +68,13 @@ Runs periodically to auto-submit expired tests:
 ### 4. Architecture Documentation
 
 *   **`cbt_architecture_plan.md`**: High-level system design and integration points
-*   **`cbt_schema.sql`**: Complete database schema with comments
+*   **`docs/archive/schema/cbt_schema.sql`**: Complete database schema with comments
 
 ## Installation Steps
 
 ### Step 1: Apply Database Schema
 
-1.  Open your Supabase dashboard
-2.  Navigate to the SQL Editor
-3.  Copy the contents of `cbt_schema.sql`
-4.  Paste and execute the SQL script
-5.  Verify that all tables are created successfully
+Review the CBT changes in `supabase/migrations/` and follow the approved migration sequence for the target environment.
 
 ### Step 2: Deploy Edge Functions
 

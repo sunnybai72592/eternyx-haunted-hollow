@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import {
@@ -5,7 +6,6 @@ import {
 } from "../_shared/automation-github-public.mjs";
 
 const headers={
-  "Access-Control-Allow-Origin":"*",
   "Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info",
   "Access-Control-Allow-Methods":"POST,OPTIONS",
   "Cache-Control":"no-store",
@@ -49,7 +49,7 @@ function failure(code:unknown) {
   return reply({error:messages[reason]??"GitHub inspection request could not be accepted",code:reason},
     statuses[reason]??503);
 }
-serve(async (req:Request)=>{
+serve(withBrowserOrigins(async (req:Request)=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   let body:unknown;
@@ -141,4 +141,4 @@ serve(async (req:Request)=>{
     });
     return reply({error:"Provider service temporarily unavailable; check deployment"},503);
   }
-});
+}));

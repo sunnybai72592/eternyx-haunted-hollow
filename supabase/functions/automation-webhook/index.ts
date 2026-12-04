@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 import { getSupabaseSecretKey } from "../_shared/supabase.ts";
@@ -10,7 +11,7 @@ import {
 const headers = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
-  "Access-Control-Allow-Origin": "*",
+
   "Access-Control-Allow-Headers": "content-type,x-eternyx-timestamp,x-eternyx-request-id,x-eternyx-signature",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
 };
@@ -46,7 +47,7 @@ async function fingerprint(userId: string, workflowId: string, revision: number,
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) {
@@ -188,4 +189,4 @@ serve(async (req: Request) => {
     });
     return reply({ error: "Webhook service is temporarily unavailable" }, 503);
   }
-});
+}));

@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { runLocalWorkflow } from "../../../src/lib/automationWorkflow.mjs";
@@ -10,7 +11,7 @@ import {
 
 const HEADERS={
   "Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",
-  "Access-Control-Allow-Origin":"*",
+
   "Access-Control-Allow-Headers":"authorization,apikey,x-client-info,content-type",
   "Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Authorization",
 };
@@ -56,7 +57,7 @@ function decodeDraft(text:string){
   }
   return {title:value.title,body:value.body};
 }
-serve(async(req:Request)=>{
+serve(withBrowserOrigins(async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:HEADERS});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   let body:unknown;
@@ -341,4 +342,4 @@ serve(async(req:Request)=>{
     });
     return reply({error:"GitHub issues integration unavailable. Verify deployment, encryption secret, or refresh status."},503);
   }
-});
+}));

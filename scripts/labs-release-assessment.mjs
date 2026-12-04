@@ -17,9 +17,12 @@ const BUNDLE=Object.freeze([
  "supabase/functions/_shared/ctf-range-contract.mjs",
  "src/lib/eternyxVerifiedCtf.mjs",
 ]);
-// Exact source-only candidate delta from PR #976. These pins are not
+// Exact offline candidate deltas for Phase 80 and browser origin restrictions. These pins are not
 // deployment observations or release approval. Keep historical pins intact.
-const PHASE80_CANDIDATE=Object.freeze({
+const SOURCE_CANDIDATE=Object.freeze({
+ "supabase/functions/ctf-verified/index.ts":Object.freeze({historical:"70cdba0366293174ec35f54443bc9a7bf357d7cf",candidate:"324bf64ff71baec0cce389ca828101af6aebdc44"}),
+ "supabase/functions/ctf-range-control/index.ts":Object.freeze({historical:"fcf564a4dc521ab27469d304ba3cc6fdd969f128",candidate:"eb7c48bd3510aa8bb443006e9053cb9975712841"}),
+ "supabase/functions/ctf-range-access/index.ts":Object.freeze({historical:"b1a96f6ea289b79a1bfed101ffaaf13c304cb59c",candidate:"ae0eebed4e48c17476fae9514ebc2aab9fd59f53"}),
  "supabase/functions/_shared/ctf-range-access-contract.mjs":Object.freeze({historical:"4e8a198c7d6395268864629783360e18f54de8b9",candidate:"52d682d0c5e7722d4ddee5f702c5f40609dab740"}),
  "supabase/functions/ctf-range-access-check/index.ts":Object.freeze({historical:"a7f6061f2e3f4061c84b74336bc9904959be67bf",candidate:"2484b4b1764529f3a0b4f3bb61a0cc75a392aa18"})
 });
@@ -81,20 +84,21 @@ export async function assessLabsRelease({root=ROOT,observation,deployment,fullDe
  const actual=await Promise.all(pins.map(async x=>gitBlob(await readFile(path.join(root,x.path)))));
  const match=pins.map((x,i)=>actual[i]===x.gitBlobSha1);
  const drifted=match.filter(x=>!x).length;
- const candidatePaths=Object.keys(PHASE80_CANDIDATE);
- // The exact two changes are expected only for the explicit offline
+ const candidatePaths=Object.keys(SOURCE_CANDIDATE);
+ // The pinned changes are expected only for the explicit offline
  // candidate check. All other historical files must match, and both
  // historical pins for the changed files must remain unchanged.
  const candidateMatches=pins.map((x,i)=>{
-   const candidate=PHASE80_CANDIDATE[x.path];
+   const candidate=SOURCE_CANDIDATE[x.path];
    return candidate?x.gitBlobSha1===candidate.historical&&actual[i]===candidate.candidate:match[i];
  });
- const candidateMatched=candidatePaths.every(p=>pins.filter(x=>x.path===p).length===1)&&
+ const originModuleMatches=gitBlob(await readFile(path.join(root,"supabase/functions/_shared/browser-origin.mjs")))==="c3ef40c49759d508acea664992efc434ab12dbe5";
+ const candidateMatched=originModuleMatches&&candidatePaths.every(p=>pins.filter(x=>x.path===p).length===1)&&
    candidateMatches.every(Boolean)&&drifted===candidatePaths.length;
- const sourceCandidate={id:"phase80-source-only-candidate",status:candidateMatched?"matched":"drifted",
+ const sourceCandidate={id:"browser-origin-source-only-candidate",status:candidateMatched?"matched":"drifted",
    matchedFiles:candidateMatches.filter(Boolean).length,totalFiles:pins.length,
-   expectedHistoricalDriftPaths:candidatePaths,
-   actualHistoricalDriftPaths:pins.filter((_,i)=>!match[i]).map(x=>x.path),
+   expectedHistoricalDriftPaths:candidatePaths.sort(),
+   actualHistoricalDriftPaths:pins.filter((_,i)=>!match[i]).map(x=>x.path).sort(),
    remoteDeploymentVerified:false,releaseAuthorized:false};
  const missingFunctions=Object.keys(FUNCTIONS).filter(x=>!fullDeployment.functions.some(f=>f.slug===x));
  const gates=[
@@ -121,11 +125,11 @@ export async function assessLabsRelease({root=ROOT,observation,deployment,fullDe
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const mode=process.argv[2];
-  if(process.argv.length!==2&&(process.argv.length!==3||mode!=="--check-phase80-candidate"))fail();
+  if(process.argv.length!==2&&(process.argv.length!==3||mode!=="--check-source-candidate"))fail();
   const report=await assessLabsRelease();
   console.log(JSON.stringify(report,null,2));
   // Default deployment comparison remains strict. The explicit CI mode
   // verifies only the exact source-only candidate, never a live release.
-  if(mode==="--check-phase80-candidate"?report.sourceCandidate.status!=="matched":report.sourceDriftDetected)process.exitCode=1;
+  if(mode==="--check-source-candidate"?report.sourceCandidate.status!=="matched":report.sourceDriftDetected)process.exitCode=1;
  }catch{console.error("labs_release_assessment_failed");process.exitCode=1;}
 }

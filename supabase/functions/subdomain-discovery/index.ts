@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -12,7 +13,6 @@ const MAX_DNS_VERIFICATIONS = 100;
 const DNS_CONCURRENCY = 5;
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -22,7 +22,7 @@ interface CertificateRecord {
   common_name?: unknown;
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -168,7 +168,7 @@ serve(async (req) => {
         : "Subdomain discovery could not be completed.",
     }, timedOut ? 504 : 502);
   }
-});
+}));
 
 
 interface DNSVerificationResult {

@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { recordAuthorizationEvent } from "../_shared/security-events.ts";
@@ -9,7 +10,6 @@ import {
 } from "../_shared/pdf-ingest-guards.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -93,7 +93,7 @@ async function extractTextFromImage(imageBase64: string, mimeType: string): Prom
   return text;
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -282,4 +282,4 @@ serve(async (req) => {
     return reply({ error: responseMessage, code: pdfError?.code ?? "DOCUMENT_PROCESSING_ERROR" },
       pdfError ? statusByCode[pdfError.code] : 500);
   }
-});
+}));

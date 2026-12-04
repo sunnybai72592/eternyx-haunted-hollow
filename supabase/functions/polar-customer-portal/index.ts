@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -6,14 +7,14 @@ const SANDBOX_API = "https://sandbox-api.polar.sh";
 const FALLBACK_APP_URL = "https://eternyx-haunted-hollow.lovable.app";
 const headers = {
   "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
+
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 function json(error: string, status: number): Response {
   return new Response(JSON.stringify({ error }), { status, headers });
 }
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return json("Method not allowed", 405);
   if (Deno.env.get("ETERNYX_POLAR_CHECKOUT_MODE") !== "sandbox") {
@@ -70,4 +71,4 @@ serve(async (req) => {
     console.error("[POLAR-PORTAL] Sandbox customer session unavailable");
     return json("Polar sandbox portal is unavailable", 503);
   }
-});
+}));

@@ -8,7 +8,7 @@ const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>object(x)&&Object.keys(x).sort().join(",")===keys.slice().sort().join(",");
 const time=x=>typeof x==="string"&&Number.isFinite(Date.parse(x));
 const flags={execution_authorized:false,actual_capacity_reserved:false};
-const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,x-client-info,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
+const headers={"Access-Control-Allow-Headers":"authorization,x-client-info,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const reply=(body,status=200)=>new Response(JSON.stringify({...body,...flags}),{status,headers});
 const reject=(code,status)=>reply({ok:false,code},status);
 export function parseCapacityAction(x){

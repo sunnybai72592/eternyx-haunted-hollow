@@ -8,14 +8,18 @@ import {spawnSync} from "node:child_process";
 import {assessLabsRelease,validateHistoricalObservation,validateFullDeploymentObservation} from "../scripts/labs-release-assessment.mjs";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const load=async name=>JSON.parse(await readFile(join(root,"docs/examples",name),"utf8"));
-test("historical assessment detects exact Phase 80 delta; separate candidate matches all nineteen pins",async()=>{
+test("historical assessment detects exact candidate delta; separate candidate matches all nineteen pins",async()=>{
  const r=await assessLabsRelease();
- assert.deepEqual(r.gates[0],{id:"reviewed-source",status:"drifted",matchedFiles:17,totalFiles:19});
+ assert.deepEqual(r.gates[0],{id:"reviewed-source",status:"drifted",matchedFiles:14,totalFiles:19});
  assert.equal(r.sourceDriftDetected,true);
  assert.equal(r.sourceCandidate.status,"matched");assert.equal(r.sourceCandidate.matchedFiles,19);
  assert.equal(r.sourceCandidate.totalFiles,19);
  assert.deepEqual(r.sourceCandidate.actualHistoricalDriftPaths,[
-   "supabase/functions/_shared/ctf-range-access-contract.mjs","supabase/functions/ctf-range-access-check/index.ts"]);
+   "supabase/functions/_shared/ctf-range-access-contract.mjs",
+   "supabase/functions/ctf-range-access-check/index.ts",
+   "supabase/functions/ctf-range-access/index.ts",
+   "supabase/functions/ctf-range-control/index.ts",
+   "supabase/functions/ctf-verified/index.ts"]);
  assert.deepEqual(r.sourceCandidate.expectedHistoricalDriftPaths,r.sourceCandidate.actualHistoricalDriftPaths);
  assert.equal(r.sourceCandidate.remoteDeploymentVerified,false);assert.equal(r.sourceCandidate.releaseAuthorized,false);
  assert.equal(r.liveChecksPerformed,false);assert.equal(r.remoteDeploymentCurrent,false);
@@ -40,7 +44,7 @@ test("changed transitive source is detected without claiming deployment drift",a
    await cp(join(root,p),join(dir,p),{recursive:true});
  await appendFile(join(dir,"supabase/functions/_shared/user-auth.ts"),"\n// changed source\n");
  const r=await assessLabsRelease({root:dir});
- assert.equal(r.sourceDriftDetected,true);assert.equal(r.gates[0].matchedFiles,16);
+ assert.equal(r.sourceDriftDetected,true);assert.equal(r.gates[0].matchedFiles,13);
  assert.equal(r.sourceCandidate.status,"drifted");assert.equal(r.sourceCandidate.matchedFiles,18);
  assert.equal(r.remoteDeploymentCurrent,false);assert.equal(r.productionReady,false);
  // A second unexpected edit, even in an expected candidate path, is denied.
@@ -53,7 +57,7 @@ test("changed transitive source is detected without claiming deployment drift",a
 
 test("strict deployment comparison fails while the explicit offline candidate mode passes",()=>{
  const script=join(root,"scripts/labs-release-assessment.mjs");
- for(const [args,status] of [[[],1],[["--check-phase80-candidate"],0]]){
+ for(const [args,status] of [[[],1],[["--check-source-candidate"],0]]){
   const result=spawnSync(process.execPath,[script,...args],{cwd:root,encoding:"utf8",timeout:15000});
   assert.ifError(result.error);assert.equal(result.status,status,result.stderr);
   const report=JSON.parse(result.stdout);

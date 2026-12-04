@@ -12,7 +12,7 @@ const base="supabase/functions/";
 const allowedExternal=new Set(["https://deno.land/std@0.190.0/http/server.ts","https://esm.sh/@supabase/supabase-js@2.58.0"]);
 const shared=base+"_shared/";
 const bundles={
- "ctf-range-access":["ctf-range-dormant-rollout.mjs","user-auth.ts","supabase.ts","ctf-range-access-contract.mjs"],
+ "ctf-range-access":["browser-origin.mjs","ctf-range-dormant-rollout.mjs","user-auth.ts","supabase.ts","ctf-range-access-contract.mjs"],
  "ctf-range-access-check":["ctf-range-dormant-rollout.mjs","supabase.ts","ctf-range-worker-contract.mjs","ctf-range-access-contract.mjs"],
  "ctf-range-worker":["ctf-range-dormant-rollout.mjs","supabase.ts","ctf-range-worker-contract.mjs","ctf-range-fenced-contract.mjs"],
 };

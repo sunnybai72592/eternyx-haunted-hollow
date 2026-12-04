@@ -12,8 +12,8 @@ import {
   workspaceTeamAcknowledgementTarget,workspaceTeamActivityDateMatches,workspaceTeamActivityDateRangeValid,
 } from "@/lib/workspaceTeamActivityHistory.mjs";
 
-type Event=any;
-type Task=any;
+type Event=Database["public"]["Tables"]["workspace_team_events"]["Row"];
+type Task=Database["public"]["Tables"]["workspace_team_tasks"]["Row"];
 type Connection="connecting"|"connected"|"disconnected";
 export default function WorkspaceTeamLiveFeed({owner,spaceId,joinedAt,events,tasks,onRemoteChange,onOpenTask}:{
   owner:string;spaceId:string;joinedAt:string;events:Event[];tasks:Task[];
@@ -79,7 +79,7 @@ export default function WorkspaceTeamLiveFeed({owner,spaceId,joinedAt,events,tas
         const auth=await supabase.auth.getUser();
         if(auth.error||auth.data.user?.id!==owner)
           throw new Error("Your Workspace account changed. Sign in again to see team notifications.");
-        const snapshot=await (supabase as any).rpc("workspace_team_notification_snapshot",{
+        const snapshot=await supabase.rpc("workspace_team_notification_snapshot",{
           p_space_id:spaceId,
         });
         if(snapshot.error)throw new Error(snapshot.error.message);
@@ -153,7 +153,7 @@ export default function WorkspaceTeamLiveFeed({owner,spaceId,joinedAt,events,tas
       if(auth.error||auth.data.user?.id!==owner)
         throw new Error("Workspace identity changed; refresh before acknowledging events");
       if(version!==revision.current)return;
-      const saved=await (supabase as any).rpc("workspace_team_mark_events_seen",{
+      const saved=await supabase.rpc("workspace_team_mark_events_seen",{
         p_space_id:spaceId,p_event_id:target,
       });
       if(saved.error||!Number.isSafeInteger(saved.data)||(saved.data as number)<target)
@@ -196,7 +196,7 @@ export default function WorkspaceTeamLiveFeed({owner,spaceId,joinedAt,events,tas
       const auth=await supabase.auth.getUser();
       if(auth.error||auth.data.user?.id!==owner)
         throw new Error("Signed-in account changed; reload this team first");
-      const page=await (supabase as any).from("workspace_team_events")
+      const page=await supabase.from("workspace_team_events")
         .select("*",{count:"exact"}).eq("space_id",spaceId)
         .lt("id",oldest).order("id",{ascending:false}).limit(limit);
       if(page.error)throw new Error(page.error.message);

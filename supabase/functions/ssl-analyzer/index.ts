@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { admitScanner } from "../_shared/scanner-admission.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -9,7 +10,6 @@ import {
 } from "../_shared/ssl-labs-assessment.mjs";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -71,7 +71,7 @@ class SSLLabsApiError extends Error {
   }
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
@@ -178,7 +178,7 @@ serve(async (req) => {
       error: "The SSL/TLS assessment could not be completed. Please try again later.",
     }, 500);
   }
-});
+}));
 
 function jsonResponse(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {

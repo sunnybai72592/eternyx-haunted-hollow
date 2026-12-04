@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 // Signed-in owner-only Docker operation REVIEW. Does not contact Docker.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
@@ -8,7 +9,6 @@ import { parseDockerIncidentAction } from "../_shared/docker-incident-contract.m
 import { parseDockerReleaseReviewAction } from "../_shared/docker-release-review-contract.mjs";
 import { parseDockerContainmentAction, deriveDockerReadiness } from "../_shared/docker-containment-contract.mjs";
 const headers={
-  "Access-Control-Allow-Origin":"*",
   "Access-Control-Allow-Headers":"authorization,x-client-info,apikey,content-type",
   "Access-Control-Allow-Methods":"POST,OPTIONS",
   "Cache-Control":"no-store",
@@ -44,7 +44,7 @@ const reasonMessage:Record<string,string>={
   history_unavailable:"Complete release audit exceeds the bounded export or contains no events",
   history_incomplete:"Release history changed or is incomplete; retry after review activity settles",
 };
-serve(async(req:Request)=>{
+serve(withBrowserOrigins(async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   let parsed;
@@ -183,4 +183,4 @@ serve(async(req:Request)=>{
   }catch{
     return reply({error:"Docker control service unavailable"},503);
   }
-});
+}));

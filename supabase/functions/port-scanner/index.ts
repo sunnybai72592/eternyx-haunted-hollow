@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -7,7 +8,6 @@ const MAX_OBSERVED_PORTS = 1000;
 const REQUEST_BODY_LIMIT_BYTES = 4 * 1024;
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -90,7 +90,7 @@ function boundedString(value: unknown, maxLength: number): string | null {
   return typeof value === 'string' && value.length > 0 ? value.slice(0, maxLength) : null
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -263,7 +263,7 @@ serve(async (req) => {
       : 'Host exposure lookup failed. No port states were inferred.'
     return json({ error: message }, 502)
   }
-})
+}))
 
 function isPublicIPv4(value: string): boolean {
   const parts = value.split('.')

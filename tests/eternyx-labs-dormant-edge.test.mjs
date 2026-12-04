@@ -26,7 +26,7 @@ test("bounded reader counts bytes and cancels streaming overflow",async()=>{
 test("all three bundles resolve the exact reviewed relative dependencies",async()=>{
  const m=await createDormantBundleManifest();
  assert.equal(m.sourceLockedDormant,true);assert.equal(m.remoteDeployed,false);
- assert.deepEqual(m.functions.map(f=>[f.slug,f.verifyJwt,f.files.length]),[["ctf-range-access",true,5],["ctf-range-access-check",false,5],["ctf-range-worker",false,5]]);
+ assert.deepEqual(m.functions.map(f=>[f.slug,f.verifyJwt,f.files.length]),[["ctf-range-access",true,6],["ctf-range-access-check",false,5],["ctf-range-worker",false,5]]);
  for(const f of m.functions){
   assert.ok(f.files.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));
   const src=await readFile(join(root,f.entrypoint),"utf8");

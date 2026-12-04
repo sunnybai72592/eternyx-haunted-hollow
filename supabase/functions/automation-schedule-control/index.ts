@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { parseScheduleControlRequest } from "../_shared/automation-schedule-contract.mjs";
@@ -6,7 +7,6 @@ import {
 } from "../_shared/automation-schedule-crypto.mjs";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
   "Cache-Control": "no-store",
@@ -30,7 +30,7 @@ function resultReply(data: Record<string, unknown> | null) {
   return reply({ error: safeError(code), code }, allowedError[code] ?? 503);
 }
 
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -123,4 +123,4 @@ serve(async (req: Request) => {
     });
     return reply({ error: "Schedule service is unavailable; check deployment and secrets" }, 503);
   }
-});
+}));

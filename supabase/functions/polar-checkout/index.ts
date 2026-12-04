@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -16,7 +17,7 @@ const plans = {
 } as const;
 const headers = {
   "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
+
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
 };
@@ -61,7 +62,7 @@ function approvedReturnUrl(): string {
   return url.origin + "/subscriptions";
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return response("Method not allowed", 405);
 
@@ -155,4 +156,4 @@ serve(async (req) => {
     console.error("[POLAR-CHECKOUT] Sandbox request unavailable");
     return response("Polar sandbox checkout could not be verified", 503);
   }
-});
+}));

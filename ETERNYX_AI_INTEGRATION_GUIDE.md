@@ -35,16 +35,7 @@
 
 ### Step 1: Apply Database Schema
 
-Execute the SQL script in `eternyx_ai_schema.sql` on your Supabase database:
-
-```bash
-# Using Supabase CLI
-supabase db push --file eternyx_ai_schema.sql
-
-# Or manually copy and paste the SQL into the Supabase SQL Editor
-```
-
-**Important:** This script enables the `pgvector` extension, which is required for vector similarity search.
+Review the AI migrations in `supabase/migrations/` for the target environment. The original design is archived in `docs/archive/schema/eternyx_ai_schema.sql`.
 
 ### Step 2: Deploy Edge Functions
 

@@ -1,9 +1,9 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { hasSameDnsAnswers, isPublicIpAddress, normalizeWebTarget } from '../_shared/web-scan-safety.mjs'
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -21,7 +21,7 @@ interface Finding {
   owasp_category: string
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -216,7 +216,7 @@ serve(async (req) => {
     if (error instanceof Error && error.name === 'AbortError') return json({ error: 'The target did not respond within the 10-second request limit.' }, 504)
     return json({ error: 'Web configuration inspection failed. No vulnerability conclusion was produced.' }, 502)
   }
-})
+}))
 
 async function readRequestBody(req: Request, limit: number): Promise<string> {
   if (!req.body) return ''

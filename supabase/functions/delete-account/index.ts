@@ -1,16 +1,16 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { removeOwnedStorage } from "../_shared/workspace-storage-cleanup.mjs";
 import { inspectWorkspaceAccountDeletion } from "../_shared/workspace-account-delete-preflight.mjs";
 import { educationDeletionPreflightEnabled, inspectEducationAccountDeletion } from "../_shared/education-account-delete-preflight.mjs";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
+Deno.serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -64,4 +64,4 @@ Deno.serve(async (req) => {
   const { error } = await supabase.auth.admin.deleteUser(user.id);
   if (error) return json({ error: "Your account could not be deleted. Please try again." }, 500);
   return json({ success: true });
-});
+}));

@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import {
@@ -9,7 +10,6 @@ import { issueWebhookCredential, openWebhookCredential, signWebhookRequest, veri
 import { decryptScheduledText, SCHEDULE_INPUT_BYTES } from "../_shared/automation-schedule-crypto.mjs";
 
 const responseHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -94,7 +94,7 @@ async function fingerprint(userId: string, workflowId: string, revision: number,
   return [...new Uint8Array(hash)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
 
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: responseHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   let body: unknown;
@@ -937,4 +937,4 @@ serve(async (req: Request) => {
     });
     return reply({ error: "Automation server is unavailable; check migration and function deployment." }, 503);
   }
-});
+}));

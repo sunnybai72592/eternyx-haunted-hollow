@@ -1,11 +1,8 @@
 import ts from "typescript";
 import {createLocalCompilerEnvironment} from "./developerTypecheck.mjs";
-import {MAX_FILE_CHARS} from "./developerProjectLab.mjs";
+import {identifier, spanValid} from "./developerCompletion.mjs";
+export {applyLocalCompletion} from "./developerCompletion.mjs";
 const LIMIT=40;
-const identifier=/^[A-Za-z_$][\w$]*$/;
-function spanValid(span,source){
- return span&&Number.isSafeInteger(span.start)&&Number.isSafeInteger(span.length)&&span.start>=0&&span.length>=0&&span.start+span.length<=source.length;
-}
 export function inspectLocalSymbol(project,libraries,reactLibraries,file,position){
  const {files,all,roots,options,host}=createLocalCompilerEnvironment(project,libraries,reactLibraries);
  const name="/project/"+file,source=files.get(name);
@@ -27,10 +24,4 @@ export function inspectLocalSymbol(project,libraries,reactLibraries,file,positio
   });
   return {hover,definitions,completions};
  }finally{service.dispose();}
-}
-export function applyLocalCompletion(source,entry){
- if(typeof source!=="string"||!entry||!identifier.test(entry.name)||!spanValid({start:entry.start,length:entry.length},source))throw new Error("Invalid completion.");
- const value=source.slice(0,entry.start)+entry.name+source.slice(entry.start+entry.length);
- if(value.length>MAX_FILE_CHARS)throw new Error("Completion exceeds file size limit.");
- return {value,caret:entry.start+entry.name.length};
 }

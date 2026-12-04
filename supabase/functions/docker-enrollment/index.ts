@@ -1,10 +1,10 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { verifiedDockerOwnerId } from "../_shared/docker-owner-guard.mjs";
 import { parseDockerEnrollmentRequest, makeEnrollmentMessage, decodeBase64url } from "../_shared/docker-enrollment-contract.mjs";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization,x-client-info,apikey,content-type",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
   "Cache-Control": "no-store",
@@ -16,7 +16,7 @@ const dbFailure=(error:any)=>{ console.error("Docker enrollment database unavail
 const rejection=(data:any)=>reply({error:"Docker enrollment action rejected",code:typeof data?.reason==="string"?data.reason:"unavailable"},data?.reason==="agent_limit"||data?.reason==="workspace_limit"||data?.reason==="daily_limit"?429:409);
 const base64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 
-serve(async (req:Request)=>{
+serve(withBrowserOrigins(async (req:Request)=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   let request;
@@ -101,4 +101,4 @@ serve(async (req:Request)=>{
   }catch{
     return reply({error:"Docker enrollment request failed"},503);
   }
-});
+}));

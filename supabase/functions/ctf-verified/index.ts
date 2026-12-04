@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import {
@@ -6,7 +7,6 @@ import {
 } from "../../../src/lib/eternyxVerifiedCtf.mjs";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -19,7 +19,7 @@ const actions = new Set(["catalog", "artifact", "submit", "progress"]);
 const validBody = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -132,4 +132,4 @@ serve(async (req: Request) => {
     console.error("CTF verification failed unexpectedly");
     return reply({ error: "CTF verification is temporarily unavailable" }, 503);
   }
-});
+}));

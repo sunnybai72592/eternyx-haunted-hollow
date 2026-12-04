@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true
+  },
+  "include": [
+    "src/lib/ai/document-corpus-office-zip.ts",
+    "src/lib/ai/document-corpus-validation.ts"
+  ]
+}

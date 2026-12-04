@@ -6,8 +6,8 @@ import {useAuthStore} from "@/store/authStore";
 import {WORKSPACE_ARTIFACT_SOURCES,workspaceArtifactCatalog} from "@/lib/workspaceArtifactHandoff.mjs";
 import type {Database} from "@/integrations/supabase/types";
 
-type Project=any;
-type Item=any;
+type Project=Database["public"]["Tables"]["workspace_projects"]["Row"];
+type Item=Database["public"]["Tables"]["workspace_items"]["Row"];
 type Props={owner:string;projects:Project[];items:Item[];disabled:boolean;onOpen:(projectId:string,itemId:string)=>void};
 export default function WorkspaceArtifactLibrary({owner,projects,items,disabled,onOpen}:Props){
  const [source,setSource]=useState("all"),[status,setStatus]=useState("all"),[query,setQuery]=useState(""),[page,setPage]=useState(0);

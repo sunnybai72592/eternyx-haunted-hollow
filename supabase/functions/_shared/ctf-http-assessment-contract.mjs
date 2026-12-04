@@ -7,7 +7,7 @@ const OPTIONS=Object.freeze({"authorization-denial":[200,403,404,405],"unknown-r
   "cache-policy":["no-store","public","max-age=60"],"content-sniffing":["nosniff","sniff","none"]});
 const exact=(o,keys)=>!!o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const id=v=>typeof v==="string"&&UUID.test(v);
-const headers=Object.freeze({"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
+const headers=Object.freeze({"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8",
   "Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"});
 const reply=(body,status)=>new Response(JSON.stringify(body),{status,headers});

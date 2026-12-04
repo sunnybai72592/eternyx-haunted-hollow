@@ -18,7 +18,7 @@ The CBT system will be implemented as a new module within the existing React app
 
 ## 2. Database Schema Design
 
-The schema is designed to be robust and support the required features (timed, auto-submit, grading). The SQL script is saved as `cbt_schema.sql`.
+The schema is designed to be robust and support the required features (timed, auto-submit, grading). The SQL script is saved as `docs/archive/schema/cbt_schema.sql`.
 
 **Key Tables:**
 1.  **`tests`**: Defines the test (title, duration, active status).
@@ -39,7 +39,7 @@ The schema is designed to be robust and support the required features (timed, au
 
 ## 4. Next Steps
 
-1.  **Implement Schema:** Apply the `cbt_schema.sql` to the Supabase database.
+1.  **Implement Schema:** Review the current CBT migrations in `supabase/migrations/`.
 2.  **API Endpoints:** Create necessary Supabase Edge Functions or backend routes for:
     *   `startTest(testId)`: Creates a new `user_attempts` record.
     *   `submitAnswer(attemptId, questionId, answer)`: Updates `user_answers`.

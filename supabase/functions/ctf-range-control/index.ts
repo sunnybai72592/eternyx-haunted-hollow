@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import {
@@ -5,7 +6,6 @@ import {
 } from "../_shared/ctf-range-contract.mjs";
 
 const responseHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
@@ -22,7 +22,7 @@ const reasonStatuses: Record<string, number> = {
   not_found_or_closed: 404,
 };
 
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: responseHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -144,4 +144,4 @@ serve(async (req: Request) => {
     console.error("Unexpected cyber range controller failure");
     return reply({ error: "Cyber range controller is temporarily unavailable" }, 503);
   }
-});
+}));

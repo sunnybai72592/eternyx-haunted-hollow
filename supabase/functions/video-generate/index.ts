@@ -1,3 +1,5 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
+import { videoJobReceipts } from "../_shared/video-job-receipt.mjs";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
@@ -12,15 +14,16 @@ const Body = z.discriminatedUnion("action", [
     aspect: z.enum(["16:9", "9:16"]).default("16:9"),
     image: z.object({ data: z.string().max(8_000_000), mime_type: z.enum(["image/png", "image/jpeg", "image/webp"]) }).optional(),
   }),
-  z.object({ action: z.literal("status"), id: z.string().min(1).max(200) }),
-  z.object({ action: z.literal("download"), id: z.string().min(1).max(200) }),
+  z.object({ action: z.literal("status"), id: z.string().min(1).max(512) }),
+  z.object({ action: z.literal("download"), id: z.string().min(1).max(512) }),
 ]);
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
+Deno.serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (Deno.env.get("HOSTED_VIDEO_ENABLED") !== "true") return json({ error: "Hosted video is disabled." }, 503);
   const auth = req.headers.get("Authorization") ?? "";
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data: u } = await sb.auth.getUser(auth.replace("Bearer ", ""));
@@ -30,6 +33,7 @@ Deno.serve(async (req) => {
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
   const b = parsed.data;
   try {
+    const receipts = await videoJobReceipts(Deno.env.get("HOSTED_VIDEO_SIGNING_KEY"), u.user.id);
     if (b.action === "create") {
       const input = b.image
         ? [{ type: "image" as const, data: b.image.data, mime_type: b.image.mime_type }, { type: "text" as const, text: b.prompt }]
@@ -39,10 +43,12 @@ Deno.serve(async (req) => {
         input,
         response_format: { type: "video", duration: `${Number(b.duration)}s`, resolution: "720p", aspect_ratio: b.aspect },
       });
-      return json({ id: job.id, status: job.status, progress: job.progress });
+      return json({ id: await receipts.issue(job.id), status: job.status, progress: job.progress });
     }
-    if (b.action === "status") return json(await getVideo(b.id));
-    const bin = await downloadVideo(b.id);
+    const jobId = await receipts.read(b.id);
+    if (!jobId) return json({ error: "Video job unavailable." }, 404);
+    if (b.action === "status") return json(await getVideo(jobId));
+    const bin = await downloadVideo(jobId);
     const res = bin.toResponse();
     const h = new Headers(res.headers);
     Object.entries(corsHeaders).forEach(([k, v]) => h.set(k, v));
@@ -57,4 +63,4 @@ Deno.serve(async (req) => {
     }
     return json({ error: "Unexpected error" }, 500);
   }
-});
+}));
