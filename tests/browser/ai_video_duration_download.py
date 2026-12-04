@@ -3,11 +3,15 @@ import json
 import subprocess
 from pathlib import Path
 import sys
+import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gpu-worker"))
 from generate_refined_image_animation import controls
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"gpu-worker"/"tests"))
+from test_local_video_plan import fixture
+from run_local_video_plan import run as run_local_plan
 
 PLAN = {
     "seconds": 16,
@@ -21,6 +25,49 @@ PLAN = {
                    "transition": "cut", "transition_frames": 0} for camera in ("locked", "pan")],
     },
 }
+
+
+def research(page):
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        pp,mp,sp,p,_=fixture(root,44,16)
+        section=page.get_by_role("region",name="Local AI video research (V40–V44)")
+        link=section.get_by_role("link",name="Download research render plan")
+        section.get_by_label("Research checkpoint").set_input_files(str(mp))
+        section.get_by_label("Research source PNG").set_input_files(str(sp))
+        expect(section.get_by_text("V44 header accepted;",exact=False)).to_be_visible()
+        expect(section.get_by_text("Source header accepted;",exact=False)).to_be_visible()
+        expect(link).to_have_count(0)
+        section.get_by_role("checkbox").check()
+        duration=section.get_by_label("Research duration")
+        for seconds in (30,60,16):
+            duration.select_option(str(seconds))
+            with page.expect_download() as pending:
+                link.click()
+            downloaded=pending.value
+            assert downloaded.suggested_filename=="render-plan.json"
+            actual=json.loads(downloaded.path().read_bytes())
+            assert actual=={**p,"seconds":seconds}
+            pp.write_bytes(downloaded.path().read_bytes())
+        output=root/"output"
+        run_local_plan(pp,mp,sp,output,True)
+        section.get_by_label("Local render receipt").set_input_files(str(output/"receipt.json"))
+        video=section.get_by_label("Local playback MP4")
+        expect(video).to_be_visible()
+        bad=(output/"generated.mp4").read_bytes()+b"x"
+        video.set_input_files({"name":"tampered.mp4","mimeType":"video/mp4","buffer":bad})
+        expect(section.get_by_role("alert")).to_be_visible()
+        expect(section.get_by_label("Local research playback")).to_have_count(0)
+        video.set_input_files(str(output/"generated.mp4"))
+        expect(section.get_by_text("Playback bytes match the selected local receipt.")).to_be_visible()
+        expect(section.get_by_label("Local research playback")).to_be_visible()
+        duration.select_option("30")
+        expect(section.get_by_label("Local research playback")).to_have_count(0)
+        expect(section.get_by_label("Local playback MP4")).to_have_count(0)
+        section.get_by_label("Research checkpoint").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b"{}"})
+        expect(section.get_by_role("alert")).to_be_visible()
+        expect(link).to_have_count(0)
+        print("PASS: real local plan download, CPU render, receipt and tampered MP4 denial",flush=True)
 
 
 def check(browser, width, movie):
@@ -91,6 +138,7 @@ def check(browser, width, movie):
         choose(json.dumps(PLAN).encode())
         expect(link).to_be_visible()
 
+        research(page)
         page.get_by_label("AI job ID").fill(job_id)
         page.get_by_role("button", name="Check status").click()
         output = page.get_by_role("region", name="Completed video")

@@ -4,6 +4,12 @@ on:
     paths:
       - src/components/PrivateVideoDownload.tsx
       - src/components/CpuDurationPlan.tsx
+      - src/components/LocalVideoResearch.tsx
+      - src/lib/ai/local-video-research.mjs
+      - gpu-worker/run_local_video_plan.py
+      - gpu-worker/tests/test_local_video_plan.py
+      - gpu-worker/train_*_horizon.py
+      - tests/ai-video-local-research.test.mjs
       - src/lib/ai/cpu-duration-plan.mjs
       - src/pages/AIVideoStudio.tsx
       - gpu-worker/generate_refined_image_animation.py
@@ -16,11 +22,16 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     # Separate bounded budgets for package setup and browser acceptance.
-    timeout-minutes: 55
+    timeout-minutes: 85
     env:
       VITE_SUPABASE_URL: http://127.0.0.1:54321
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_test_only
       VITE_DISABLE_VISITOR_PRESENCE: "true"
+      CUDA_VISIBLE_DEVICES: ""
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,8 +60,11 @@ jobs:
           ffprobe -version
           ffmpeg -hide_banner -encoders | grep libx264rgb
           ffmpeg -hide_banner -encoders | grep -E ' libx264 '
+      - name: Verify real local runner exports and denial cases
+        timeout-minutes: 20
+        run: python -m unittest discover -s gpu-worker/tests -p 'test_local_video_plan.py' -v
       - name: Download and validate duration plans on the Studio route
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/video-preview.log" 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT

@@ -1,0 +1,24 @@
+# AI Video V45 — local research integration
+
+V44 (#1041) merged with all three final workflows passing. V45 connects the native CPU research engines V40–V44 to the Studio without enabling hosted generation.
+
+## Workflow
+
+1. In the Studio's Local AI video research panel, select a trained V40–V44 checkpoint JSON and an exact native 256×192 RGB/RGBA PNG. The browser checks bounded headers and SHA256 hashes locally. Full checkpoint, PNG CRC, opacity and contrast (where required) checks are deferred to the actual engine. A trained checkpoint is required; no trained weights are bundled.
+2. Select 16, 30 or 60 seconds and the closed left/right motion label, attest that you have permission to use both files, and download render-plan.json. The plan contains only schema, model version, two file hashes, duration, label and rights attestation. No paths, commands, endpoints, credentials or embedded media.
+3. In the checked-out repository, install Python with NumPy (CI uses 3.12 and NumPy 2.2.6) and local FFmpeg/ffprobe with libx264 and libx264rgb. Place the original selected files at the example paths or adjust the explicit arguments. Choose a new output directory; no overwrite.
+
+```sh
+python gpu-worker/run_local_video_plan.py --plan render-plan.json --model model.json --source source.png --output local-video --approve-local-render
+```
+
+The explicit approval flag is required. The local runner rejects malformed/duplicate/extra plan fields, mismatched hashes, unsupported versions or durations, oversized inputs, special files and direct symlinks. It snapshots the selected model and image using fixed names in a private temporary directory; it dispatches to a fixed allowlist of existing engine implementations (no arbitrary command, provider, or dynamically imported path from the plan). No credentials, upload, network API or hosted runtime. FFmpeg uses the existing local file/pipe protocol restriction. Existing version-specific model loaders retain their own validation limits. Local filesystem and installed executables must be trusted; this is not an OS sandbox for adversarial media.
+
+4. The runner renders to a temporary output directory, validates the engine report against the plan, checks exact MP4 file hashes, container marker, dimensions, frame count and 16 FPS, decodes the native lossless RGB stream and checks the ordered raw and first-frame digests against the render report and original conditioning image. It then publishes native.mp4, generated.mp4, generation-report.json and receipt.json together using the existing atomic directory publication helper. On ordinary failure the stage is cleaned; forced termination may leave temporary directories. The native and playback MP4s are capped at 200 MiB each for this integration. A minute raw verification spool is about 135 MiB. Allow sufficient disk and memory; browser playback hashing reads the selected file into memory up to 200 MiB.
+5. Select receipt.json and generated.mp4 in the Studio. The receipt must match the current plan, and the selected playback bytes must match its SHA256 before a local object-URL preview is exposed. Changing the plan clears the receipt and preview; account changes remount the panel. The browser does not independently decode the native RGB or authenticate the unsigned receipt. The receipt is a local consistency record, not a signature, proof of model provenance or release authorization. Playback codec compatibility depends on the browser.
+
+## Acceptance and remaining boundaries
+
+Node tests cover plan/header/receipt contract, hash and tampering. Python acceptance uses explicitly authored identity fixture checkpoints (not newly trained weights) for V40–V44, actual native and playback 16-second exports for every version and 30/60-second V44 exports, approval/hash/size/schema denial, no overwrite and injected verification failure cleanup. Existing Studio desktop/mobile Chromium acceptance additionally downloads browser-generated plans for each duration, runs a real local 16-second fixture export, imports its receipt and playback, rejects altered bytes, and clears stale output on plan change. Existing private-job download and V29 duration tests stay enabled. CI is pending; no measured latency or actual browser success is claimed yet.
+
+No production or staging deployment, hosted activation, paid API, GPU service, or account/data changes are authorized by this PR. This is a local handoff, not one-click browser generation. The inherited native 256×192 grid, closed labels, stationary masks and learned residual architecture do not deliver open-domain text-to-video or semantic object motion. Independent natural footage evaluation and real-model Studio user acceptance remain outstanding. Next: multi-version independent footage evaluation, reproducible trained checkpoint distribution/licensing and real user acceptance before any separate hosted release review.
