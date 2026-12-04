@@ -18,21 +18,21 @@ const themes: {
 }[] = [
   {
     id: 'cyberpunk',
-    name: 'Cyberpunk',
-    description: 'The signature ETERNYX atmosphere.',
-    detail: 'Tinted surfaces and a vivid atmosphere in your selected accent.',
+    name: 'Midnight Indigo',
+    description: 'The new ETERNYX master appearance.',
+    detail: 'Deep navy, restrained slate panels and readable text.',
   },
   {
     id: 'dark',
-    name: 'Midnight',
+    name: 'Graphite',
     description: 'A quieter, neutral dark workspace.',
     detail: 'Low-distraction contrast for focused sessions.',
   },
   {
     id: 'matrix',
-    name: 'Matrix',
-    description: 'A deep green terminal-inspired look.',
-    detail: 'Green surfaces with your independently selected accent.',
+    name: 'Forest Slate',
+    description: 'A quiet green-gray workspace.',
+    detail: 'Subtle neutral green surfaces; accents stay independent.',
   },
 ];
 
@@ -111,7 +111,7 @@ const Settings = () => {
               <Palette className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">Current appearance</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Current appearance</p>
               <p className="mt-1 text-sm font-semibold text-white">{themes.find((item) => item.id === selectedTheme)?.name}</p>
             </div>
           </div>
@@ -158,14 +158,14 @@ const Settings = () => {
                   <div>
                     <h3 className="font-semibold text-white">{theme.name}</h3>
                     <p className="mt-1.5 text-xs leading-5 text-slate-400">{theme.description}</p>
-                    <p className="mt-2 text-[11px] leading-5 text-slate-500">{theme.detail}</p>
+                    <p className="mt-2 text-sm leading-5 text-muted-foreground">{theme.detail}</p>
                   </div>
                   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${active ? 'border-primary bg-primary text-primary-foreground' : 'border-white/20 text-transparent'}`}>
                     <Check className="h-3.5 w-3.5" />
                   </span>
                 </div>
                 <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${active ? 'text-primary' : 'text-slate-500'}`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${active ? 'text-primary' : 'text-muted-foreground'}`}>
                     {active ? 'Currently active' : 'Select theme'}
                   </span>
                   {active && <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/.8)]" />}
@@ -214,7 +214,7 @@ const Settings = () => {
           <div className="mt-0.5 rounded-lg border border-emerald-200/15 bg-emerald-200/[0.06] p-2 text-emerald-200"><LockKeyhole className="h-4 w-4" /></div>
           <div>
             <p className="text-sm font-medium text-slate-200">No pretend controls</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Only settings with a real, verified effect belong here. More account controls will appear when their behavior is ready.</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">Only settings with a real, verified effect belong here. More account controls will appear when their behavior is ready.</p>
           </div>
         </div>
         <Button variant="ghost" asChild className="justify-start text-slate-300 hover:text-white sm:justify-center">

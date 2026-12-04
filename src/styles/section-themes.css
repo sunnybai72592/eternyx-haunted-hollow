@@ -406,19 +406,19 @@
   --section-bg-secondary: var(--card);
   --section-text: var(--foreground);
   --section-muted: var(--muted-foreground);
-  --section-gradient: linear-gradient(135deg, hsl(var(--primary) / .11), hsl(var(--background)) 65%, hsl(var(--accent) / .055));
+  --section-gradient: linear-gradient(135deg, hsl(var(--background)), hsl(var(--background)) 65%, hsl(var(--card)));
   --section-card-gradient: linear-gradient(180deg, hsl(var(--card)), hsl(var(--background)));
-  --section-glow-color: hsl(var(--primary) / .26);
-  --section-grid-color: hsl(var(--primary) / .13);
-  --section-particle-color: hsl(var(--primary) / .45);
+  --section-glow-color: hsl(var(--primary) / .06);
+  --section-grid-color: hsl(var(--primary) / .035);
+  --section-particle-color: hsl(var(--primary) / .15);
   --section-aurora-1: hsl(var(--primary) / .15);
   --section-aurora-2: hsl(var(--accent) / .1);
   --section-aurora-3: hsl(var(--primary) / .06);
 }
 :root[data-eternyx-palette] [data-theme] .neural-flow {
   background:
-    radial-gradient(circle at 20% 30%, hsl(var(--primary) / .15), transparent 50%),
-    radial-gradient(circle at 80% 70%, hsl(var(--accent) / .12), transparent 50%);
+    radial-gradient(circle at 20% 30%, hsl(var(--primary) / .035), transparent 50%),
+    radial-gradient(circle at 80% 70%, hsl(var(--accent) / .02), transparent 50%);
 }
 :root[data-eternyx-palette] [data-theme] .glitch-effect::before { color: hsl(var(--primary)); }
 :root[data-eternyx-palette] [data-theme] .glitch-effect::after { color: hsl(var(--accent)); }
@@ -426,3 +426,9 @@
   .section-wrapper, .section-card { transition: none; }
   .section-enter, .section-exit, .particle, [data-theme] .aurora-bg { animation: none; }
 }
+
+/* Calm shared section treatments, independent of user accent. */
+.section-card { box-shadow: var(--eternyx-elevation-1); border-color: hsl(var(--border)); }
+.section-card:hover { box-shadow: var(--eternyx-elevation-1); transform: none; }
+.section-glow { box-shadow: none; }
+.scanlines::after { content: none; }

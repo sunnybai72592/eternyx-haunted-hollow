@@ -1,74 +1,74 @@
-/* Shared ETERNYX color engine: the /auth swatches apply to EVERY route.
-   Palette variables are semantic. Account environment (dark/matrix/cyberpunk)
-   remains a separate existing preference. */
+/* Design Evolution 2.1: Midnight Indigo. Accents never tint everyday surfaces.
+   Existing five internal IDs remain compatible; cyan is the legacy brand slot. */
 :root,
 :root[data-eternyx-palette] {
-  --eternyx-color-hue: 181;
-  --eternyx-color-saturation: 79%;
-  --swatch-cyan: 181 79% 64%;
-  --swatch-violet: 270 73% 73%;
-  --swatch-emerald: 157 54% 61%;
-  --swatch-bronze: 28 58% 65%;
-  --swatch-rose: 336 74% 74%;
+  --eternyx-color-hue: 226;
+  --eternyx-color-saturation: 32%;
+  --swatch-cyan: 226 100% 74%;
+  --swatch-violet: 270 43% 77%;
+  --swatch-emerald: 157 36% 72%;
+  --swatch-bronze: 28 42% 74%;
+  --swatch-rose: 336 42% 77%;
   --scene-shadow: 0 0% 0%;
 }
 :root,
 :root[data-eternyx-palette='cyan'] {
-  --eternyx-color-hue: 181;
-  --eternyx-color-saturation: 79%;
-  --primary: 181 79% 64%; --accent: 192 70% 51%; --ring: var(--primary);
-  --cyber-cyan: 181 79% 64%; --cyber-pink: 286 68% 73%; --cyber-green: 157 54% 61%;
-  --neon-blue: 181 79% 64%; --neon-green: 157 54% 61%; --neon-purple: 270 73% 73%;
-  --border: 190 15% 24%; --primary-foreground: 190 35% 7%;
+  --eternyx-color-hue: 226;
+  --eternyx-color-saturation: 32%;
+  --primary: 226 100% 74%; --accent: 168 76% 64%; --ring: var(--primary);
+  --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
+  --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
+  --primary-foreground: 226 49% 8%;
 }
 :root[data-eternyx-palette='violet'] {
   --eternyx-color-hue: 270;
-  --eternyx-color-saturation: 73%;
-  --primary: 270 73% 73%; --accent: 286 61% 62%; --ring: var(--primary);
-  --cyber-cyan: 270 73% 73%; --cyber-pink: 324 66% 71%; --cyber-green: 225 66% 71%;
-  --neon-blue: 270 73% 73%; --neon-green: 225 66% 71%; --neon-purple: 286 61% 62%;
-  --border: 270 14% 24%; --primary-foreground: 270 32% 8%;
+  --eternyx-color-saturation: 28%;
+  --primary: 270 43% 77%; --accent: 168 76% 64%; --ring: var(--primary);
+  --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
+  --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
+  --primary-foreground: 226 49% 8%;
 }
 :root[data-eternyx-palette='emerald'] {
   --eternyx-color-hue: 157;
-  --eternyx-color-saturation: 54%;
-  --primary: 157 54% 61%; --accent: 179 49% 47%; --ring: var(--primary);
-  --cyber-cyan: 157 54% 61%; --cyber-pink: 182 51% 62%; --cyber-green: 157 54% 61%;
-  --neon-blue: 179 49% 47%; --neon-green: 157 54% 61%; --neon-purple: 183 55% 67%;
-  --border: 160 15% 23%; --primary-foreground: 160 35% 7%;
+  --eternyx-color-saturation: 26%;
+  --primary: 157 36% 72%; --accent: 168 76% 64%; --ring: var(--primary);
+  --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
+  --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
+  --primary-foreground: 226 49% 8%;
 }
 :root[data-eternyx-palette='bronze'] {
   --eternyx-color-hue: 28;
-  --eternyx-color-saturation: 58%;
-  --primary: 28 58% 65%; --accent: 36 63% 53%; --ring: var(--primary);
-  --cyber-cyan: 28 58% 65%; --cyber-pink: 12 56% 62%; --cyber-green: 43 65% 60%;
-  --neon-blue: 28 58% 65%; --neon-green: 43 65% 60%; --neon-purple: 12 56% 62%;
-  --border: 25 15% 24%; --primary-foreground: 25 35% 7%;
+  --eternyx-color-saturation: 26%;
+  --primary: 28 42% 74%; --accent: 168 76% 64%; --ring: var(--primary);
+  --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
+  --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
+  --primary-foreground: 226 49% 8%;
 }
 :root[data-eternyx-palette='rose'] {
   --eternyx-color-hue: 336;
-  --eternyx-color-saturation: 74%;
-  --primary: 336 74% 74%; --accent: 352 65% 60%; --ring: var(--primary);
-  --cyber-cyan: 336 74% 74%; --cyber-pink: 336 74% 74%; --cyber-green: 270 64% 72%;
-  --neon-blue: 336 74% 74%; --neon-green: 270 64% 72%; --neon-purple: 315 62% 69%;
-  --border: 336 15% 24%; --primary-foreground: 336 35% 7%;
+  --eternyx-color-saturation: 28%;
+  --primary: 336 42% 77%; --accent: 168 76% 64%; --ring: var(--primary);
+  --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
+  --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
+  --primary-foreground: 226 49% 8%;
 }
 /* Ordinary semantic colors have one authority, including the first paint
    before React restores a saved palette. */
 :root,
 :root[data-eternyx-palette] {
-  --eternyx-surface-hue: var(--eternyx-color-hue);
-  --foreground: 180 13% 93%;
+  --eternyx-surface-hue: 224;
+  --foreground: 220 43% 97%;
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
   --secondary-foreground: var(--foreground);
-  --muted-foreground: 190 12% 73%;
-  --background: var(--eternyx-color-hue) 17% 5%;
-  --card: var(--eternyx-color-hue) 15% 9%;
-  --popover: var(--eternyx-color-hue) 15% 9%;
-  --muted: var(--eternyx-color-hue) 12% 14%;
-  --input: var(--eternyx-color-hue) 12% 20%;
-  --secondary: var(--eternyx-color-hue) 12% 14%;
+  --muted-foreground: 217 28% 80%;
+  --background: 226 49% 8%;
+  --card: 224 41% 12%;
+  --popover: var(--card);
+  --muted: 220 38% 15%;
+  --input: 219 29% 32%;
+  --border: 220 31% 24%;
+  --secondary: var(--muted);
   --gradient-cyber: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
   --gradient-hologram: linear-gradient(45deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--cyber-pink)));
   /* shadcn sidebars and panels also honor the selected swatch */
@@ -83,27 +83,25 @@
   --accent-foreground: var(--primary-foreground);
   color-scheme: dark;
 }
-/* Surface modes are independent of the accent. Preview cards reuse the same
-   tokens. The later high-contrast root rule retains cascade priority. */
+/* Three restrained surface environments. Preserve stored IDs and previews. */
 :root[data-eter-theme='cyberpunk'],
 [data-surface-preview='cyberpunk'] {
-  --eternyx-surface-hue: var(--eternyx-color-hue);
-  --background: var(--eternyx-surface-hue) 24% 7%; --card: var(--eternyx-surface-hue) 22% 12%;
-  --muted: var(--eternyx-surface-hue) 17% 17%; --input: var(--eternyx-surface-hue) 15% 24%;
-  --border: var(--eternyx-surface-hue) 22% 31%;
+  --eternyx-surface-hue: 224;
+  --background: 226 49% 8%; --card: 224 41% 12%;
+  --muted: 220 38% 15%; --input: 219 29% 32%; --border: 220 31% 24%;
   --popover: var(--card); --secondary: var(--muted);
 }
 :root[data-eter-theme='matrix'],
 [data-surface-preview='matrix'] {
   --eternyx-surface-hue: 145;
-  --background: 145 35% 5%; --card: 146 31% 12%; --muted: 145 24% 17%;
-  --border: 145 25% 30%; --popover: var(--card); --secondary: var(--muted); --input: 145 21% 23%;
+  --background: 150 12% 8%; --card: 150 10% 13%; --muted: 150 9% 18%;
+  --border: 150 12% 28%; --popover: var(--card); --secondary: var(--muted); --input: 150 10% 32%;
 }
 :root[data-eter-theme='dark'],
 [data-surface-preview='dark'] {
   --eternyx-surface-hue: 224;
-  --background: 224 17% 7%; --card: 224 14% 12%; --muted: 224 12% 18%;
-  --border: 224 12% 29%; --popover: var(--card); --secondary: var(--muted); --input: 224 12% 24%;
+  --background: 224 13% 8%; --card: 224 12% 13%; --muted: 224 11% 18%;
+  --border: 224 12% 29%; --popover: var(--card); --secondary: var(--muted); --input: 224 12% 32%;
 }
 .eternyx-settings-palette {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--eternyx-space-3);
@@ -156,13 +154,13 @@
    Avoid static cyan/fuchsia gradients that ignore the selected palette. */
 .eternyx-arsenal-hero {
   background:
-    radial-gradient(circle at 93% 9%, hsl(var(--primary) / .14), transparent 42%),
-    linear-gradient(135deg, hsl(var(--primary) / .08), hsl(var(--background)) 65%, hsl(var(--accent) / .06));
+    radial-gradient(circle at 93% 9%, hsl(var(--primary) / .045), transparent 42%),
+    linear-gradient(135deg, hsl(var(--primary) / .025), hsl(var(--background)) 65%, hsl(var(--accent) / .018));
 }
 .eternyx-settings-hero-glow {
   background:
-    radial-gradient(ellipse at 80% 5%, hsl(var(--primary) / .14), transparent 35%),
-    linear-gradient(115deg, hsl(var(--card) / .98), hsl(var(--background) / .94) 58%, hsl(var(--accent) / .065));
+    radial-gradient(ellipse at 80% 5%, hsl(var(--primary) / .045), transparent 35%),
+    linear-gradient(115deg, hsl(var(--card) / .98), hsl(var(--background) / .94) 58%, hsl(var(--accent) / .018));
 }
 .eternyx-theme-gradient {
   background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--primary)));
@@ -192,10 +190,10 @@ html.high-contrast[data-eternyx-palette] {
    surfaces underneath rather than permanent blue/teal RGB gradients. */
 .eternyx-account-hero-glow {
   background:
-    radial-gradient(ellipse at 80% 9%, hsl(var(--primary) / .14), transparent 35%),
+    radial-gradient(ellipse at 80% 9%, hsl(var(--primary) / .045), transparent 35%),
     linear-gradient(115deg,
       hsl(var(--card) / .98),
       hsl(var(--background) / .95) 55%,
-      hsl(var(--accent) / .065));
+      hsl(var(--accent) / .018));
   pointer-events: none;
 }

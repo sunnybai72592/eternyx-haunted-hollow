@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export const ETERNYX_PALETTES = [
-  { id: 'cyan', name: 'Electric cyan' },
+  { id: 'cyan', name: 'Midnight indigo' },
   { id: 'violet', name: 'Cosmic violet' },
   { id: 'emerald', name: 'Blue-green' },
   { id: 'bronze', name: 'Warm bronze' },
@@ -9,7 +9,8 @@ export const ETERNYX_PALETTES = [
 ] as const;
 
 export type EternyxPalette = (typeof ETERNYX_PALETTES)[number]['id'];
-const STORAGE_KEY = 'eternyx-auth-palette'; // Reuse the existing auth choice.
+// A new appearance baseline starts in indigo; legacy storage is left untouched.
+const STORAGE_KEY = 'eternyx-auth-palette-v21';
 const EVENT = 'eternyx:palette-changed';
 
 export function normalizeEternyxPalette(value: unknown): EternyxPalette {

@@ -16,7 +16,7 @@ const paletteLightness = {
 
 const paletteScale = (hueShift = 0) =>
   Object.fromEntries(Object.entries(paletteLightness).map(([shade, light]) =>
-    [shade, `hsl(calc(var(--eternyx-color-hue, 181) + ${hueShift}) var(--eternyx-color-saturation, 79%) ${light}% / <alpha-value>)`]
+    [shade, `hsl(calc(var(--eternyx-color-hue, 226) + ${hueShift}) var(--eternyx-color-saturation, 32%) ${light}% / <alpha-value>)`]
   ));
 
 /**
@@ -28,12 +28,12 @@ const paletteScale = (hueShift = 0) =>
  * including tabs, forms, cards, borders, menus, overlays and gradient stops.
  */
 const neutralLightness = {
-  50: 98, 100: 96, 200: 90, 300: 82, 400: 66, 500: 48,
+  50: 98, 100: 96, 200: 90, 300: 85, 400: 76, 500: 66,
   600: 38, 700: 27, 800: 17, 900: 10, 950: 5,
 } as const;
 const neutralScale = (offset = 0, saturation = 9) =>
   Object.fromEntries(Object.entries(neutralLightness).map(([shade, light]) =>
-    [shade, `hsl(calc(var(--eternyx-surface-hue, var(--eternyx-color-hue, 181)) + ${offset}) ${saturation}% ${light}% / <alpha-value>)`]
+    [shade, `hsl(calc(var(--eternyx-surface-hue, 224) + ${offset}) ${saturation}% ${light}% / <alpha-value>)`]
   ));
 
 
