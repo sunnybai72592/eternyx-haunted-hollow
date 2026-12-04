@@ -9,7 +9,7 @@ export function createOctadChannel(scope: string) {
   let sequence = 0, closed = false, publishing = false;
   return {
     subscribe(listener: (event: OctadEvent)=>void) {
-      if (closed || listeners.size >= 128) throw new Error('Channel unavailable');
+      if (closed || typeof listener !== 'function' || listeners.size >= 128) throw new Error('Channel unavailable');
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
@@ -23,7 +23,7 @@ export function createOctadChannel(scope: string) {
         for (const listener of [...listeners]) {
           if (closed) break;
           if (!listeners.has(listener)) continue;
-          try { listener(event); } catch { failures++; }
+          try { void Promise.resolve(listener(event)).catch(()=>{}); } catch { failures++; }
         }
       } finally { publishing = false; }
       return {event,failures};
@@ -45,6 +45,6 @@ export async function artifactDigest(raw: string): Promise<string> {
 }
 // Digest verifies consistency with a trusted expected hash, not authorship.
 export async function verifyArtifactDigest(raw: string, expected: string): Promise<boolean> {
-  if (!/^[a-f0-9]{64}$/.test(expected)) return false;
+  if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)) return false;
   return (await artifactDigest(raw)) === expected;
 }

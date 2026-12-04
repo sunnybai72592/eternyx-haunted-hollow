@@ -70,7 +70,7 @@ export async function openOctadGateway(scope: string, ownerId: string, clock?: (
         return channel.subscribe(event=>{
           if (event.artifactId !== id || !allowed(cap,id,'read')) return;
           // Do not disclose the shared sequence or activity on other artifacts.
-          listener(Object.freeze({type:event.type,artifactId:id}));
+          return listener(Object.freeze({type:event.type,artifactId:id}));
         });
       },
     });
