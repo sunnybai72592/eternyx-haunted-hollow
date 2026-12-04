@@ -946,6 +946,15 @@ def home_task_finder(page):
         expect(page.get_by_role("region", name="Explore more of Eternyx").get_by_role("link", name=re.compile(name))).to_have_attribute("href", route)
     scene = page.get_by_role("img", name=re.compile("ETERNYX connected by design"))
     expect(scene).to_be_visible()
+    expect(page.locator(".eternyx-constellation button")).to_have_count(0)
+    expect(scene.locator(".eternyx-constellation__node")).to_have_count(6)
+    # Check actual artwork with normal motion enabled as well as the suite default.
+    page.emulate_media(reduced_motion="no-preference")
+    try:
+        assert scene.evaluate("""el => [el, ...el.querySelectorAll("*")].every(node =>
+          [null, "::before", "::after"].every(pseudo => getComputedStyle(node, pseudo).animationName === "none"))""")
+    finally:
+        page.emulate_media(reduced_motion="reduce")
     assert scene.evaluate("""el => {
       const bounds = el.getBoundingClientRect();
       return [...el.querySelectorAll('.eternyx-constellation__node')].every(node => {

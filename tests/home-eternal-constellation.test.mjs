@@ -7,7 +7,7 @@ const scene = read('src/components/home/EternalConstellation.tsx');
 const css = read('src/components/home/eternal-constellation.css');
 const home = read('src/components/home/SectionSelector.tsx');
 
-test('1: homepage replaces the old static orbit without removing its six-pillar links', () => {
+test('1: homepage retains the constellation and six-pillar links', () => {
   assert.match(home, /import EternalConstellation from "\.\/EternalConstellation"/);
   assert.match(home, /<EternalConstellation \/>/);
   assert.doesNotMatch(home, /Abstract illustration of the connected ETERNYX ecosystem/);
@@ -26,21 +26,15 @@ test('2: the original central identity and all six ecosystem labels remain', () 
   assert.match(scene, /aria-hidden="true"/);
 });
 
-test('3: rings resonate, tilted ellipses counter-sway, and dots orbit indefinitely', () => {
-  for (const motion of ['eternyx-resonance-tide','eternyx-resonance-tilt','eternyx-resonance-countertilt','eternyx-resonance-orbit','eternyx-resonance-glow','eternyx-resonance-drift']) {
-    assert.match(css, new RegExp('@keyframes ' + motion));
-  }
-  assert.match(css, /74s linear infinite/);
-  assert.match(css, /97s/);
-  assert.match(css, /39s ease-in-out infinite/);
-  assert.doesNotMatch(css, /animation:.*steps\(/);
+test('3: static rings, ellipses and particles do not continuously move', () => {
+  assert.match(css, /transform: rotate\(-21deg\)/);
+  assert.match(css, /transform: rotate\(19deg\)/);
+  assert.doesNotMatch(css, /@keyframes|\banimation(?:-[\w-]+)?:/);
 });
-
-test('4: the ETERNYX core stays fixed while orbit layers move', () => {
+test('4: the ETERNYX core and both tracks remain in the artwork', () => {
   const core = css.split('.eternyx-constellation__core {')[1]?.split('}')[0];
   assert.ok(core);
   assert.match(core, /transform: translate\(-50%, -50%\)/);
-  assert.doesNotMatch(core, /animation:/);
   assert.match(css, /\.eternyx-constellation__track--inner/);
 });
 
@@ -55,9 +49,9 @@ test('5: the orbital scene respects all five swatches via root tokens', () => {
   assert.doesNotMatch(css, /#[a-f0-9]{6}\b/i);
 });
 
-test('6: mobile and reduced-motion safeguards preserve a usable static illustration', () => {
+test('6: mobile layout and static artwork remain usable', () => {
   assert.match(css, /@media \(max-width: 639px\)/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(css, /\.eternyx-constellation__node \{ animation: none !important; \}/);
+  assert.doesNotMatch(css, /\banimation(?:-[\w-]+)?:/);
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /contain: layout paint/);
 });
