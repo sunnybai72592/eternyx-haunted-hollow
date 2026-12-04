@@ -21,9 +21,9 @@ FIELDS=e.FIELDS
 CATEGORIES=e.CATEGORIES
 v=local.v40
 
-def load_checkpoints(paths,folder):
+def load_checkpoints(paths,folder,minimum=2):
     """Freeze exact checkpoint bytes; validate every version and provenance."""
-    if not 2<=len(paths)<=5:raise ValueError("Require two to five distinct model versions")
+    if minimum not in (1,2) or not minimum<=len(paths)<=5:raise ValueError("Invalid model count")
     models={};known={k:set() for k in KEYS}
     for path in paths:
         raw=local.read_bytes(path,512*1024)
