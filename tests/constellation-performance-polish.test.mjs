@@ -43,7 +43,10 @@ test("4: orbital transforms and soft node hover polish remain graceful", () => {
   assert.doesNotMatch(core, /animation:/);
 });
 
-test("5: narrow handsets keep badges small while retaining original labels", () => {
+test("5: narrow handsets use an in-flow readable legend while retaining original labels", () => {
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /font-size: \.75rem/);
+  assert.match(css, /\.eternyx-constellation__nodes \.eternyx-constellation__node \{\s*position: static/);
   assert.match(css, /@media \(max-width: 390px\)/);
   assert.match(css, /eternyx-constellation__node-icon \{ width: 11px/);
   for (const label of ["SECURITY","DEVELOP","AI","WORKSPACE","CLOUD","AUTOMATE"]) {

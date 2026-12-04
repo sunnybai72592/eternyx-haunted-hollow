@@ -719,6 +719,22 @@ def universe_command_search(page):
 def home_task_finder(page):
     page.goto(ORIGIN + "/")
     expect(page.get_by_role("heading", name="Welcome to Eternyx")).to_be_visible()
+    expect(page.locator("main")).to_have_count(1)
+    expect(page.get_by_role("heading", name="Explore more of Eternyx")).to_be_visible()
+    for name, route in [("Education", "/education"), ("Labs", "/labs"), ("Services", "/services-hub")]:
+        expect(page.get_by_role("region", name="Explore more of Eternyx").get_by_role("link", name=re.compile(name))).to_have_attribute("href", route)
+    scene = page.get_by_role("img", name=re.compile("ETERNYX connected by design"))
+    expect(scene).to_be_visible()
+    assert scene.evaluate("""el => {
+      const bounds = el.getBoundingClientRect();
+      return [...el.querySelectorAll('.eternyx-constellation__node')].every(node => {
+        const r = node.getBoundingClientRect();
+        return r.left >= bounds.left - 1 && r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
+      });
+    }"""), "Constellation nodes must fit inside the illustration"
+    if page.viewport_size["width"] < 640:
+        assert scene.locator(".eternyx-constellation__nodes").evaluate("(el) => getComputedStyle(el).display") == "grid"
+        assert scene.locator(".eternyx-constellation__node").first.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") >= 12
     field = page.get_by_label("What would you like to do?")
     field.fill("Can you check my domain please?")
     field.press("Enter")

@@ -7,11 +7,13 @@
   isolation: isolate;
   color: hsl(var(--primary));
   contain: layout paint;
+  aspect-ratio: 1;
 }
 .eternyx-constellation__scene {
   position: absolute;
   inset: 0;
 }
+.eternyx-constellation__nodes { display: contents; }
 .eternyx-constellation__ambient {
   position: absolute;
   inset: 0;
@@ -212,16 +214,37 @@
   50% { transform: translateY(-9px); }
 }
 @media (max-width: 639px) {
-  .eternyx-constellation__node {
-    padding: .44rem .5rem;
-    gap: .32rem;
-    border-radius: 11px;
-    font-size: clamp(6px, 1.7vw, 9px);
-    letter-spacing: .09em;
+  /* Small screens use a readable in-flow legend, not clipped orbit badges. */
+  .eternyx-constellation { aspect-ratio: auto; }
+  .eternyx-constellation__scene { position: relative; inset: auto; }
+  .eternyx-constellation__orbit-layers { position: relative; aspect-ratio: 1; max-width: 19rem; margin-inline: auto; }
+  .eternyx-constellation__ambient { inset: 0 0 auto; aspect-ratio: 1; }
+  .eternyx-constellation__core { width: 43%; }
+  .eternyx-constellation__nodes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    margin-top: .75rem;
+  }
+  .eternyx-constellation__nodes .eternyx-constellation__node {
+    position: static;
+    justify-content: center;
+    min-width: 0;
+    min-height: 2.25rem;
+    padding: .4rem .25rem;
+    gap: .3rem;
+    border-radius: .65rem;
+    font-size: .75rem;
+    letter-spacing: .035em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    animation: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
   .eternyx-constellation__node-icon { width: 14px; height: 14px; }
-  .eternyx-constellation__wordmark { font-size: clamp(10px, 3vw, 16px); }
-  .eternyx-constellation__tagline { font-size: clamp(4px, 1.25vw, 7px); }
+  .eternyx-constellation__wordmark { font-size: clamp(.75rem, 3.5vw, 1rem); letter-spacing: .1em; }
+  .eternyx-constellation__tagline { font-size: .625rem; letter-spacing: .02em; white-space: normal; }
   .eternyx-constellation__particle { width: 5px; height: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -264,16 +287,9 @@
   animation-play-state: paused !important;
 }
 
-/* Keep small handset badges comfortably separated from the central mark. */
+/* Compact icons allow long labels to fit at the smallest viewport. */
 @media (max-width: 390px) {
-  .eternyx-constellation__node { padding: .32rem .37rem; gap: .22rem; font-size: 6px; }
   .eternyx-constellation__node-icon { width: 11px; height: 11px; }
-  .eternyx-constellation__node--security { left: 0; }
-  .eternyx-constellation__node--develop { right: 0; }
-  .eternyx-constellation__node--workspace { left: 0; }
-  .eternyx-constellation__node--ai { right: 1%; }
-  .eternyx-constellation__node--cloud { left: 36%; }
-  .eternyx-constellation__node--automate { right: 31%; }
 }
 
 /* Power-conscious users can keep the constellation visual without motion. */
@@ -318,7 +334,8 @@
   justify-content: center;
   align-items: center;
   gap: .35rem;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: .45rem .65rem;
   border: 1px solid hsl(var(--primary) / .3);
   border-radius: 999px;
@@ -341,11 +358,15 @@
 }
 @media (max-width: 639px) {
   .eternyx-constellation__motion-toggle {
-    min-width: 36px;
-    min-height: 36px;
-    padding: .4rem;
+    position: relative;
+    top: auto;
+    right: auto;
+    display: flex;
+    margin: .75rem 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: .4rem .65rem;
   }
-  .eternyx-constellation__motion-toggle span { display: none; }
 }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   /* The system already requests a static constellation; do not show a
@@ -359,3 +380,5 @@
     border-color: ButtonText;
   }
 }
+
+html.eternyx-reduced-motion .eternyx-constellation__motion-toggle { display: none; }

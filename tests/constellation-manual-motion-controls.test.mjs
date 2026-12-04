@@ -48,7 +48,18 @@ test("5: the button stays keyboard accessible instead of being hidden by role im
 
 test("6: mobile and system accessibility settings remain readable", () => {
   assert.match(css, /@media \(max-width: 639px\)/);
-  assert.match(css, /min-width: 36px/);
+  // Verify both the shared rule and the narrow-screen override instead of
+  // requiring a literal size anywhere in the stylesheet.
+  const rules = [...css.matchAll(/\.eternyx-constellation__motion-toggle\s*\{([^}]+)\}/g)]
+    .map(match => match[1]).filter(rule => /min-(?:width|height):/.test(rule));
+  assert.equal(rules.length, 2, "base and mobile sizing rules must both exist");
+  for (const rule of rules) {
+    for (const axis of ["width", "height"]) {
+      const size = rule.match(new RegExp("min-" + axis + ":\\s*(\\d+)px"));
+      assert.ok(size && Number(size[1]) >= 44, "Motion toggle minimum " + axis + " must be at least 44px");
+    }
+  }
+  assert.match(css, /html\.eternyx-reduced-motion \.eternyx-constellation__motion-toggle \{ display: none; \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\), \(prefers-reduced-data: reduce\)/);
   assert.match(css, /eternyx-constellation__motion-toggle \{ display: none; \}/);
   assert.match(css, /@media \(forced-colors: active\)/);

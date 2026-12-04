@@ -75,7 +75,7 @@ export function EternalConstellation() {
     <div
       ref={sceneRef}
       data-motion={inView && pageVisible && !userPaused ? "running" : "paused"}
-      className="eternyx-constellation relative mx-auto aspect-square w-full max-w-[500px] lg:ml-auto"
+      className="eternyx-constellation relative mx-auto w-full max-w-[500px] lg:ml-auto"
     >
       <div
         className="eternyx-constellation__scene"
@@ -99,6 +99,8 @@ export function EternalConstellation() {
           <span className="eternyx-constellation__tagline">Connected by design</span>
         </div>
 
+      </div>
+      <div className="eternyx-constellation__nodes" aria-hidden="true">
         {nodes.map(({ label, icon: Icon, position }) => (
           <div
             key={label}
