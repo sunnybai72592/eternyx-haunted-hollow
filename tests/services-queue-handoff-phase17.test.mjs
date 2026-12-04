@@ -125,7 +125,7 @@ test('administrator CSV requires refreshed verified role and exports loaded oper
   const src = await read('src/pages/AdminServiceRequests.tsx');
   assert.match(src, /const confirmAdminForLocalAction = async/);
   assert.match(src, /supabase\.auth\.getUser\(\)/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(src, /isAdmin === true/);
   const start = src.indexOf('  const exportLoadedAdminQueue = async () => {');
   const end = src.indexOf('\n  };', start);

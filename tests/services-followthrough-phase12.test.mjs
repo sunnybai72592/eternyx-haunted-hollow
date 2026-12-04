@@ -65,7 +65,7 @@ test('owner desk filters persisted activity including new and closed clarificati
   assert.match(owner, /visibleLinkedRequest\.has_updates_since_check_complete/);
   assert.match(owner, /clarification item\(s\) created or closed since your last check/);
   assert.match(owner, /Activity since my check/);
-  assert.match(owner, /supabase\.rpc\('mark_service_request_checked'/);
+  assert.match(owner, /(?:supabase|\(supabase as any\))\.rpc\('mark_service_request_checked'/);
   assert.match(owner, /clarification_changes_since_check: 0/);
   assert.match(owner, /if \(page > 0 && result\.rows\.length === 0\)/);
   assert.match(owner, /setPage\(\(previous\) => Math\.max\(0, previous - 1\)\)/);
@@ -86,7 +86,7 @@ test('admin desk filters real customer replies in the personal and attention que
   assert.match(admin, /item\.needs_my_check_complete/);
   assert.match(admin, /customer clarification answer\(s\) since your check/);
   assert.match(admin, /awaiting_admin_review_count > 0/);
-  assert.match(admin, /supabase\.rpc\('mark_service_request_checked'/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('mark_service_request_checked'/);
   assert.match(admin, /verified/);
 });
 
@@ -100,7 +100,7 @@ test('clarification forms explain actual duplicate/rate limits and clear account
   assert.match(ui, /viewerKeyRef\.current !== viewerKey/);
   assert.match(ui, /supabase\.auth\.getUser\(\)/);
   assert.match(ui, /verified\.id !== ownerId/);
-  assert.match(ui, /supabase\.rpc\('is_admin'\)/);
+  assert.match(ui, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
 });
 
 test('Phase 12 view types preserve all existing queue columns', async () => {
