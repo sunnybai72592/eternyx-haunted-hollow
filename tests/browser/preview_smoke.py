@@ -181,6 +181,7 @@ def storyboard(page):
 
     page.route("**/*", service)
     page.goto(ORIGIN + "/auth?redirect=/ai-arsenal/video")
+    expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     page.get_by_label("Email address", exact=True).fill(user["email"])
     page.get_by_label("Password", exact=True).fill("local-browser-fixture")
     page.get_by_role("button", name="Sign in to ETERNYX", exact=True).click()
@@ -271,6 +272,35 @@ def storyboard(page):
     planner.get_by_role("button", name="Save shot to Workspace").click()
     planner.get_by_role("link", name="Open saved shot in Workspace").click()
     expect(page.get_by_label("Note", exact=True)).to_have_value("Storyboard · Shot 2\n3 seconds · 16:9\nWorkshop")
+
+
+def settings_palette(page):
+    # Reuse the disposable, network-mocked account from the storyboard journey.
+    page.goto(ORIGIN + "/settings")
+    expect(page.get_by_role("heading", name="Themes", exact=True)).to_be_visible()
+    dock = page.get_by_role("group", name="ETERNYX color palette")
+    expect(dock).to_be_visible()
+    expect(dock.get_by_role("button")).to_have_count(5)
+    for name, palette in [("Electric cyan", "cyan"), ("Cosmic violet", "violet"), ("Blue-green", "emerald"), ("Warm bronze", "bronze"), ("Rose pink", "rose")]:
+        button = dock.get_by_role("button", name=name, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("html")).to_have_attribute("data-eternyx-palette", palette)
+        bounds = button.bounding_box()
+        assert bounds["width"] >= 44 and bounds["height"] >= 44
+    page.reload()
+    expect(dock.get_by_role("button", name="Rose pink", exact=True)).to_have_attribute("aria-pressed", "true")
+    page.goto(ORIGIN + "/developer-studio")
+    expect(dock).to_have_count(0)
+    expect(page.locator("html")).to_have_attribute("data-eternyx-palette", "rose")
+    page.evaluate("""() => {
+      localStorage.setItem('eternyx-auth-palette', 'bronze');
+      window.dispatchEvent(new StorageEvent('storage', {key: 'eternyx-auth-palette', newValue: 'bronze'}));
+    }""")
+    expect(page.locator("html")).to_have_attribute("data-eternyx-palette", "bronze")
+    page.goto(ORIGIN + "/settings")
+    expect(dock.get_by_role("button", name="Warm bronze", exact=True)).to_have_attribute("aria-pressed", "true")
+    dock.get_by_role("button", name="Electric cyan", exact=True).click()
 
 
 def document_search(page):
@@ -466,6 +496,30 @@ def developer_jwt(page):
 def explore_filters(page):
     page.goto(ORIGIN + "/explore")
     expect(page.get_by_role("heading", name="Master tool registry")).to_be_visible()
+    expect(page.get_by_role("heading", name="Explore ETERNYX")).to_be_visible()
+    root = page.locator("html")
+    catalogue = page.get_by_role("region", name="Explore ETERNYX")
+    assert catalogue.evaluate("(el) => getComputedStyle(el).backgroundColor") != "rgba(0, 0, 0, 0)"
+    expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
+    colors = set()
+    for palette in ["cyan", "violet", "emerald", "bronze", "rose"]:
+        page.evaluate("(palette) => document.documentElement.dataset.eternyxPalette = palette", palette)
+        # Allow inherited CSS color transitions to settle, then compare the
+        # actual heading color with an independently resolved primary token.
+        page.wait_for_function("""() => {
+          const heading = document.querySelector('#explore-title span');
+          const probe = document.createElement('span');
+          probe.style.cssText = 'position:absolute;visibility:hidden;color:hsl(var(--primary));transition:none!important';
+          document.body.append(probe);
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return heading && getComputedStyle(heading).color === expected;
+        }""")
+        colors.add(catalogue.evaluate("(el) => getComputedStyle(el.querySelector('h1 span')).color"))
+    assert len(colors) == 5, "Catalogue accents must respond to all five palettes"
+    page.evaluate("document.documentElement.dataset.eternyxPalette = 'cyan'")
+    for label in ["Filter tools by pillar", "Filter tools by readiness"]:
+        assert page.get_by_label(label).bounding_box()["height"] >= 44
     expect(page.get_by_text("0 production-verified", exact=False)).to_be_visible()
     pillar = page.get_by_label("Filter tools by pillar")
     readiness = page.get_by_label("Filter tools by readiness")
@@ -488,6 +542,23 @@ def explore_filters(page):
     readiness.select_option("local-foundation")
     page.get_by_role("button", name="Clear", exact=True).click()
     expect(page.get_by_text("JSON formatter", exact=False).first).to_be_visible()
+
+
+def subscription_presentation(page):
+    page.goto(ORIGIN + "/subscriptions")
+    expect(page.get_by_role("heading", name="Subscription hub")).to_be_visible()
+    expect(page.get_by_text("Live subscriptions are not for sale.", exact=False)).to_be_visible()
+    tabs = page.get_by_role("tablist", name="Subscription sections")
+    expect(tabs.get_by_role("tab")).to_have_count(4)
+    for label in ["Plans", "Current", "Usage", "Billing"]:
+        tab = tabs.get_by_role("tab", name=label, exact=True)
+        bounds = tab.bounding_box()
+        assert bounds["height"] >= 44
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
+    tabs.get_by_role("tab", name="Billing", exact=True).click()
+    expect(page.get_by_text("Billing history and saved payment-method details are not connected yet.", exact=False)).to_be_visible()
+    tabs.get_by_role("tab", name="Plans", exact=True).click()
+    expect(page.get_by_text("Live subscriptions are not for sale.", exact=False)).to_be_visible()
 
 
 # Every entry records a real local-preview Chrome journey, never a production
@@ -583,19 +654,14 @@ def design_foundation(page):
     page.goto(ORIGIN + "/")
     shell = page.locator(".eternyx-app-shell")
     expect(shell).to_be_visible()
-    dock = page.get_by_role("group", name="ETERNYX color palette")
-    expect(dock).to_be_visible()
+    expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     gradients = set()
-    for name in ["Electric cyan", "Cosmic violet", "Blue-green", "Warm bronze", "Rose pink"]:
-        button = dock.get_by_role("button", name=name, exact=True)
-        button.click()
-        expect(button).to_have_attribute("aria-pressed", "true")
-        bounds = button.bounding_box()
-        assert bounds["width"] >= 44 and bounds["height"] >= 44
+    for palette in ["cyan", "violet", "emerald", "bronze", "rose"]:
+        page.evaluate("(palette) => document.documentElement.dataset.eternyxPalette = palette", palette)
         gradients.add(shell.evaluate("(el) => getComputedStyle(el).backgroundImage"))
     assert len(gradients) == 5, "The application atmosphere must follow all five palettes"
     assert all("radial-gradient" in value for value in gradients)
-    dock.get_by_role("button", name="Electric cyan", exact=True).click()
+    page.evaluate("document.documentElement.dataset.eternyxPalette = 'cyan'")
     assert page.evaluate("getComputedStyle(document.body).animationName") == "none"
     for pseudo in ["::before", "::after"]:
         assert page.evaluate("(pseudo) => getComputedStyle(document.body, pseudo).content", pseudo) in ("none", "normal")
@@ -660,12 +726,12 @@ def design_foundation(page):
     page.goto(ORIGIN + "/developer-studio")
     toolbar = page.locator(".eternyx-page-toolbar")
     expect(toolbar.get_by_role("navigation", name="Page navigation")).to_be_visible()
-    expect(toolbar.get_by_role("group", name="ETERNYX color palette")).to_be_visible()
+    expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     assert toolbar.evaluate("(el) => getComputedStyle(el).position") != "fixed"
     back = toolbar.get_by_role("navigation", name="Page navigation").bounding_box()
-    colors = toolbar.get_by_role("group", name="ETERNYX color palette").bounding_box()
-    assert back["x"] + back["width"] <= colors["x"] + 1 or back["y"] + back["height"] <= colors["y"] + 1
-    assert colors["x"] >= 0 and colors["x"] + colors["width"] <= page.viewport_size["width"] + 1
+    search = toolbar.get_by_role("button", name="Search Eternyx").bounding_box()
+    assert back["x"] + back["width"] <= search["x"] + 1 or back["y"] + back["height"] <= search["y"] + 1
+    assert search["x"] >= 0 and search["x"] + search["width"] <= page.viewport_size["width"] + 1
 
 
 def universe_command_search(page):
@@ -815,16 +881,18 @@ try:
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
                     exercise("explore-github-mocked", lambda: explore_and_inspect(page), width, height)
                     exercise("explore-registry-filters", lambda: explore_filters(page), width, height)
+                    exercise("subscription-presentation", lambda: subscription_presentation(page), width, height)
                     exercise("json-format", lambda: developer_json(page), width, height)
                     exercise("utf8-base64", lambda: developer_base64(page), width, height)
                     exercise("uri-encoding", lambda: developer_url(page), width, height)
                     exercise("uuid-generation", lambda: developer_uuid(page), width, height)
                     exercise("jwt-inspection", lambda: developer_jwt(page), width, height)
                     exercise("video-storyboard", lambda: storyboard(page), width, height)
+                    exercise("settings-palette", lambda: settings_palette(page), width, height)
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 18 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 20 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

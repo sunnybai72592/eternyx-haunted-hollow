@@ -17,9 +17,8 @@ import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
 import Footer from "@/components/Footer";
 import { useAuthStore } from "@/store/authStore";
 import { applyAccountTheme } from "@/lib/accountTheme";
-import { EternyxPaletteDock } from "@/components/EternyxPaletteDock";
 import { UniverseCommandSearch } from "@/components/UniverseCommandSearch";
-import { applyEternyxPalette, readEternyxPalette } from "@/lib/eternyxPalette";
+import { useEternyxPalette } from "@/lib/eternyxPalette";
 import "@/styles/eternyx-palettes.css";
 import { BackButton } from "@/components/BackButton"; // <-- NEW IMPORT
 import RequireAuth from "@/components/auth/RequireAuth";
@@ -184,10 +183,8 @@ const AppContent = () => {
     applyAccountTheme(profile?.preferences?.theme);
   }, [profile?.preferences?.theme]);
 
-  useEffect(() => {
-    // The auth swatches are the same global palette everywhere, even for guests.
-    applyEternyxPalette(readEternyxPalette());
-  }, []);
+  // Keep cross-tab palette sync active even when no selector is mounted.
+  useEternyxPalette();
 
   // Determine if the back button should be shown
   const isAuthPage = ['/auth', '/login'].includes(location.pathname);
@@ -221,7 +218,6 @@ const AppContent = () => {
                 {!isAuthPage && (
                   <div className="eternyx-page-toolbar">
                     {showBackButton && <BackButton />}
-                    <EternyxPaletteDock site />
                     {location.pathname !== '/reset-password' && <UniverseCommandSearch />}
                   </div>
                 )}

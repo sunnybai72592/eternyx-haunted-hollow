@@ -92,46 +92,35 @@
   --background: 222 27% 5%; --card: 220 22% 9%; --muted: 219 14% 16%;
   --popover: var(--card); --secondary: var(--muted); --input: 219 14% 22%;
 }
-.auth-palette-dock {
-  display: flex; align-items: center; gap: 2px; padding: 4px 8px;
-  border: 1px solid hsl(var(--border)); border-radius: 30px;
-  background: hsl(var(--card) / .94); box-shadow: var(--eternyx-elevation-1);
-  backdrop-filter: blur(18px);
+.eternyx-settings-palette {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--eternyx-space-3);
 }
-.auth-palette-button {
-  display: grid; place-items: center; padding: 8px; width: 44px; height: 44px; flex: 0 0 44px;
-  border: 0; border-radius: 50%; background: transparent;
-  cursor: pointer; touch-action: manipulation;
+.eternyx-settings-swatch {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
+  min-width: 44px; min-height: 44px; padding: 1rem .5rem; border: 1px solid hsl(var(--border));
+  border-radius: .75rem; color: hsl(var(--foreground)); background: hsl(var(--background));
+  cursor: pointer; touch-action: manipulation; text-align: center;
 }
-.auth-palette-button[data-swatch='cyan'] { --swatch: var(--swatch-cyan); }
-.auth-palette-button[data-swatch='violet'] { --swatch: var(--swatch-violet); }
-.auth-palette-button[data-swatch='emerald'] { --swatch: var(--swatch-emerald); }
-.auth-palette-button[data-swatch='bronze'] { --swatch: var(--swatch-bronze); }
-.auth-palette-button[data-swatch='rose'] { --swatch: var(--swatch-rose); }
-.auth-liquid-swatch {
-  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+.eternyx-settings-swatch[data-swatch='cyan'] { --swatch: var(--swatch-cyan); }
+.eternyx-settings-swatch[data-swatch='violet'] { --swatch: var(--swatch-violet); }
+.eternyx-settings-swatch[data-swatch='emerald'] { --swatch: var(--swatch-emerald); }
+.eternyx-settings-swatch[data-swatch='bronze'] { --swatch: var(--swatch-bronze); }
+.eternyx-settings-swatch[data-swatch='rose'] { --swatch: var(--swatch-rose); }
+.eternyx-color-orb {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
   color: hsl(0 0% 6%); background: radial-gradient(ellipse at 30% 20%, hsl(0 0% 100% / .55), transparent 48%), hsl(var(--swatch));
   box-shadow: inset 0 -3px 4px hsl(0 0% 0% / .3), 0 3px 6px hsl(0 0% 0% / .3);
-  transition: transform var(--eternyx-motion-fast);
 }
-.auth-liquid-swatch svg { width: 13px; height: 13px; }
-.auth-palette-button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px hsl(var(--swatch) / .85); }
-.auth-palette-button:hover .auth-liquid-swatch { transform: translateY(-2px); }
-.auth-palette-button:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.eternyx-color-orb svg { width: 18px; height: 18px; }
+.eternyx-settings-swatch[aria-pressed='true'] { border-color: hsl(var(--swatch)); box-shadow: inset 0 0 0 1px hsl(var(--swatch)); }
+.eternyx-settings-swatch:hover { background: hsl(var(--muted)); }
+.eternyx-settings-swatch:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .eternyx-page-toolbar {
   display: flex; flex-wrap: wrap; align-items: center;
   justify-content: flex-end; gap: var(--eternyx-space-3);
   margin: 0 auto var(--eternyx-space-4); max-width: 80rem;
 }
 .eternyx-page-toolbar > nav { margin-inline-end: auto; }
-.eternyx-palette-site { flex: 0 0 auto; max-width: 100%; }
-@media (max-width: 700px) {
-  .auth-palette-dock { padding: 3px; gap: 0; }
-  .auth-liquid-swatch { width: 21px; height: 21px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-liquid-swatch { transition: none; }
-}
 
 /* The mounted site navigation still has some legacy cyan utility classes;
    bind its principal highlights to the user's active swatch too. */
@@ -150,7 +139,7 @@
   outline-color: hsl(var(--ring));
 }
 
-/* Core pillar surfaces use the same accent as the global swatch dock.
+/* Core pillar surfaces use the same accent as the account accent selection.
    Avoid static cyan/fuchsia gradients that ignore the selected palette. */
 .eternyx-arsenal-hero {
   background:

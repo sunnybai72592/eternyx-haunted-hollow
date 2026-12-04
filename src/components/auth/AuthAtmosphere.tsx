@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { AuthLamp } from './AuthLamp';
 import { useLampSound } from './useLampSound';
-import { EternyxPaletteDock } from '@/components/EternyxPaletteDock';
 import { useEternyxPalette } from '@/lib/eternyxPalette';
 
 export function AuthAtmosphere({ children }: { children: ReactNode }) {
@@ -23,7 +22,6 @@ export function AuthAtmosphere({ children }: { children: ReactNode }) {
     <div className="lamp-auth-page" data-palette={palette} data-light={on ? 'on' : 'off'}>
       <header className="lamp-auth-header">
         <Link to="/" className="lamp-auth-brand" aria-label="ETERNYX home"><ShieldCheck aria-hidden="true" /><span>ETERNYX</span></Link>
-        <EternyxPaletteDock />
       </header>
       <main className="lamp-auth-main">
         <aside className="lamp-auth-scene">

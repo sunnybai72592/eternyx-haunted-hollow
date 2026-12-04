@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const app = read("src/App.tsx");
 const atmosphere = read("src/components/auth/AuthAtmosphere.tsx");
+const settings = read("src/pages/Settings.tsx");
 const palette = read("src/lib/eternyxPalette.ts");
 const dock = read("src/components/EternyxPaletteDock.tsx");
 const styles = read("src/styles/eternyx-palettes.css");
@@ -30,16 +31,20 @@ test("the palette choice survives refresh and updates across tabs", () => {
   assert.match(palette, /catch \{/); // works when storage is blocked
 });
 
-test("one dock is used on auth and one global mount serves all other routes", () => {
-  assert.match(atmosphere, /<EternyxPaletteDock\s*\/>/);
-  assert.match(app, /!isAuthPage && \(\s*<div className="eternyx-page-toolbar">\s*\{showBackButton && <BackButton \/>\}\s*<EternyxPaletteDock site\s*\/>/);
-  assert.match(app, /applyEternyxPalette\(readEternyxPalette\(\)\)/);
+test("palette controls live only in protected account personalization, with global sync intact", () => {
+  assert.doesNotMatch(atmosphere, /EternyxPaletteDock/);
+  assert.doesNotMatch(app, /EternyxPaletteDock/);
+  assert.match(settings, /id="themes" aria-labelledby="settings-themes-heading"/);
+  assert.match(settings, /<EternyxPaletteDock\s*\/>/);
+  assert.match(app, /path="\/settings" element=\{<RequireAuth><Settings \/><\/RequireAuth>\}/);
+  assert.match(app, /useEternyxPalette\(\)/);
+  assert.match(atmosphere, /const \{ palette \} = useEternyxPalette\(\)/);
   const toolbar = styles.match(/\.eternyx-page-toolbar\s*\{([^}]*)\}/)?.[1];
   assert.ok(toolbar);
   assert.match(toolbar, /display: flex/);
   assert.match(toolbar, /flex-wrap: wrap/);
   assert.doesNotMatch(toolbar, /position:\s*fixed/);
-  assert.match(styles, /width: 44px; height: 44px/);
+  assert.match(styles, /min-width: 44px; min-height: 44px/);
   assert.match(app, /applyAccountTheme\(profile\?\.preferences\?\.theme\)/);
 });
 

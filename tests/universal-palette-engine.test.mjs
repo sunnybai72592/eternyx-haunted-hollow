@@ -20,7 +20,9 @@ test('all five original auth swatches drive the same root hue and semantic token
     assert.match(store, new RegExp("id: '" + name + "'"));
   }
   assert.match(store, /document\.documentElement\.dataset\.eternyxPalette/);
-  assert.match(app, /<EternyxPaletteDock site/);
+  assert.match(app, /useEternyxPalette\(\)/);
+  assert.doesNotMatch(app, /EternyxPaletteDock/);
+  assert.match(read('src/pages/Settings.tsx'), /<EternyxPaletteDock\s*\/>/);
 });
 
 test('Tailwind decorator scales apply across nine color families and all utility variants', () => {

@@ -46,7 +46,7 @@ export function chooseEternyxPalette(value: unknown): EternyxPalette {
   return palette;
 }
 
-/** Shared state for auth/header swatches and every route; same-tab sync included. */
+/** Shared palette state for settings, auth lighting and every route; same-tab sync included. */
 export function useEternyxPalette() {
   const [palette, setPalette] = useState<EternyxPalette>(readEternyxPalette);
   useEffect(() => {
