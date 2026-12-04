@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Orbit, Plus, Save, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/authStore";
@@ -12,7 +12,7 @@ import { CAMERA_BOOKMARK_ID, createBookmarkRepository } from "@/features/spatial
 import { mergeUniverseWorld, sameWorld } from "@/features/spatial-universe/merge";
 import { openCosmosSync } from "@/features/spatial-universe/localSync";
 
-import { appendImportedWorld, exportCosmosPackage, previewCosmosPackage, inspectArtifactReference, MAX_COSMOS_PACKAGE_BYTES, type CosmosPackagePreview, type ArtifactSummary } from "@/features/spatial-universe/exchange";
+import { appendImportedWorld, copyImportedWorld, exportCosmosPackage, previewCosmosPackage, inspectArtifactReference, MAX_COSMOS_PACKAGE_BYTES, type CosmosPackagePreview, type ArtifactSummary } from "@/features/spatial-universe/exchange";
 
 const WORLD_ID = "cosmos-world-v1";
 const initialCamera: CameraState = {x:24,y:24,zoom:1};
@@ -53,10 +53,11 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   const inFlight = useRef(false);
   const drag = useRef<Drag|null>(null);
   const viewport = useRef<HTMLDivElement>(null);
-  const chosen = world.nodes.find(n=>n.id===selected);
+  const nodeIndex=useMemo(()=>new Map(world.nodes.map(n=>[n.id,n])),[world]);
+  const chosen = nodeIndex.get(selected);
   const inspectorDirty=!!chosen&&(title!==chosen.title||content!==chosen.content);
   const level=detailLevel(camera.zoom);
-  const matches=findNodes(world.nodes,query);
+  const matches=useMemo(()=>findNodes(world.nodes,query),[world,query]);
   const currentScope = () => {
     const auth = useAuthStore.getState();
     return !auth.isLoading && (auth.user ? "cosmos-account-"+auth.user.id : "cosmos-guest")===scope;
@@ -80,9 +81,22 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     window.addEventListener("beforeunload",warn);
     return ()=>window.removeEventListener("beforeunload",warn);
   },[dirty,bookmarkDirty,inspectorDirty]);
-  function select(id:string) {
-    const n=world.nodes.find(v=>v.id===id);
+  function discardInspector(){
+    setTitle(chosen?.title??"");setContent(chosen?.content??"");
+    setStatus("Unapplied node edit discarded.");
+  }
+  function canLeaveInspector():boolean{
+    if(!inspectorDirty)return true;
+    setStatus("Apply or discard the node edit before changing selection.");
+    return false;
+  }
+  function select(id:string):boolean {
+    if(inFlight.current||!currentScope())return false;
+    if(id===selected)return true;
+    if(!canLeaveInspector())return false;
+    const n=nodeIndex.get(id);
     setReferenceSummary(null);setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
+    return true;
   }
   function commit(command:UniverseCommand) {
     if(!ready||inFlight.current||!currentScope())return;
@@ -119,7 +133,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
           if(action==="merge"){
             baseWorld.current=remote;digest.current=latest?.digest;
             setWorld(next);setDirty(!sameWorld(next,remote));
-            setSelected("");setTarget("");setTitle("");setContent("");
+            setReferenceSummary(null);setSelected("");setTarget("");setTitle("");setContent("");
             setSyncStatus(changed?"Saved changes merged into this canvas. Save to commit any remaining edits.":"Canvas is already based on the latest saved version.");
             setStatus("Saved changes checked.");
             return;
@@ -127,7 +141,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
           const result=await repo.save(cap,{id:WORLD_ID,createdAt:new Date().toISOString(),parentIds:[]},next,latest?.digest);
           if(alive.current&&currentScope()){
             digest.current=result.digest;baseWorld.current=next;setWorld(next);setDirty(false);
-            if(changed){setSelected("");setTarget("");setTitle("");setContent("");}
+            if(changed){setReferenceSummary(null);setSelected("");setTarget("");setTitle("");setContent("");}
             setStatus("Saved to this browser.");
             setSyncStatus(changed?"Concurrent changes merged and saved.":"Canvas saved; other open tabs notified when available.");
             if(result.changed)sync.current?.announce();
@@ -138,7 +152,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
             const loaded=result?.world??createUniverseWorld();
             setWorld(loaded);baseWorld.current=loaded;digest.current=result?.digest;setDirty(false);
             if(action==="reload")setSyncStatus("Latest saved canvas reopened.");
-            setSelected("");setTarget("");setTitle("");setContent("");setReady(true);
+            setReferenceSummary(null);setSelected("");setTarget("");setTitle("");setContent("");setReady(true);
             setStatus(result?"Saved canvas reopened.":"New local canvas. Save when ready.");
           }
         }
@@ -179,13 +193,13 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     }catch{if(alive.current&&currentScope())setExchangeStatus("Exchange failed: invalid package, missing permission or unavailable local storage. Canvas unchanged.");}
     finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
   }
-  function applyPackage(){
+  function applyPackage(copy=false){
     if(!packagePreview||inFlight.current||!currentScope())return;
     if(inspectorDirty){setExchangeStatus("Apply the node edit before importing.");return;}
     try{
-      const next=appendImportedWorld(world,packagePreview.world);
+      const next=copy?copyImportedWorld(world,packagePreview.world,()=>crypto.randomUUID()):appendImportedWorld(world,packagePreview.world);
       if(!sameWorld(next,world)){setWorld(next);setDirty(true);}
-      setPackagePreview(null);setExchangeStatus("Package added without replacing existing nodes. Save canvas to persist changes.");
+      setPackagePreview(null);setExchangeStatus(copy?"Independent recovery copies added. Save canvas to persist changes.":"Package added without replacing existing nodes. Save canvas to persist changes.");
     }catch{setExchangeStatus("Import conflict or capacity limit. Existing canvas and preview preserved.");}
   }
   async function bookmarkStorage(action:"load"|"save") {
@@ -219,20 +233,20 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     catch{setStatus("Unable to fit this view.");}
   }
   function addNode(){
-    if(!ready||inFlight.current||!currentScope())return;
+    if(!ready||inFlight.current||!currentScope()||!canLeaveInspector())return;
     if(kind!=="note"&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(reference)){setStatus("Enter an inert reference ID, not a URL.");return;}
     const id=crypto.randomUUID(), p=screenToWorld(camera,{x:24,y:24});
     const n={id,kind,title:kind==="note"?"New note":kind==="portal"?"New portal":"New artifact",content:"",ref:kind==="note"?null:reference,x:clamp(p.x+world.nodes.length*24),y:clamp(p.y+world.nodes.length*24),width:200,height:128};
-    try{const next=applyUniverseCommand(world,{type:"add-node",node:n});setWorld(next);setSelected(id);setTarget("");setTitle(n.title);setContent("");setDirty(true);setStatus("Unsaved changes.");}catch{setStatus("Canvas capacity reached.");}
+    try{const next=applyUniverseCommand(world,{type:"add-node",node:n});setWorld(next);setReferenceSummary(null);setSelected(id);setTarget("");setTitle(n.title);setContent("");setDirty(true);setStatus("Unsaved changes.");}catch{setStatus("Canvas capacity reached.");}
   }
   function moveCamera(dx:number,dy:number){setCamera(c=>({...c,x:clamp(c.x+dx),y:clamp(c.y+dy)}));}
   function zoom(factor:number){try{const el=viewport.current;setCamera(zoomAt(camera,{x:(el?.clientWidth??300)/2,y:(el?.clientHeight??400)/2},camera.zoom*factor));}catch{setStatus("Camera boundary reached.");}}
   function start(event:PointerEvent<HTMLElement>,id:string|null){
-    if(busy||event.button!==0||!event.isPrimary)return;
+    if(busy||inFlight.current||!currentScope()||event.button!==0||!event.isPrimary)return;
     event.stopPropagation();
-    const n=id?world.nodes.find(v=>v.id===id):null;
+    const n=id?nodeIndex.get(id):null;
     if(id&&!n)return;
-    if(id)select(id);
+    if(id&&!select(id))return;
     drag.current={pointer:event.pointerId,id,startX:event.clientX,startY:event.clientY,x:n?.x??camera.x,y:n?.y??camera.y,zoom:camera.zoom};
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -247,7 +261,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     drag.current=null;setPreview(null);
     if(d.id&&!cancel&&(Math.abs(event.clientX-d.startX)>2||Math.abs(event.clientY-d.startY)>2))commit({type:"move-node",id:d.id,x:clamp(d.x+(event.clientX-d.startX)/d.zoom),y:clamp(d.y+(event.clientY-d.startY)/d.zoom)});
   }
-  const position=(id:string)=>{const n=world.nodes.find(v=>v.id===id)!;return preview?.id===id?{...n,x:preview.x,y:preview.y}:n;};
+  const position=(id:string)=>{const n=nodeIndex.get(id)!;return preview?.id===id?{...n,x:preview.x,y:preview.y}:n;};
   return <div className="space-y-4">
     <p className="text-sm text-muted-foreground">{guest?"Guest canvas: shared by guests using this browser profile.":"Account-labelled canvas: stored only in this browser."} Local storage is not encrypted or an account security boundary. Do not store secrets. Save explicitly; unsaved edits can be lost when leaving.</p>
     <div className="flex flex-wrap gap-2 items-center">
@@ -282,7 +296,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
             </svg>
             {world.nodes.map(n=>{const p=position(n.id);return <button key={n.id} type="button" aria-label={"Select "+n.title} aria-pressed={selected===n.id} disabled={busy}
               className={"pointer-events-auto absolute overflow-hidden rounded-lg border bg-background p-3 text-left shadow-md select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary "+(selected===n.id?"border-primary ring-2 ring-primary/40":"border-border")}
-              style={{left:p.x,top:p.y,width:n.width,height:n.height}} onPointerDown={e=>start(e,n.id)} onPointerMove={e=>{e.stopPropagation();move(e);}} onPointerUp={e=>{e.stopPropagation();end(e);}} onPointerCancel={e=>end(e,true)} onClick={()=>select(n.id)}>
+              style={{left:p.x,top:p.y,width:n.width,height:n.height}} onPointerDown={e=>start(e,n.id)} onPointerMove={e=>{e.stopPropagation();move(e);}} onPointerUp={e=>{e.stopPropagation();end(e);}} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} onClick={()=>select(n.id)}>
               <span className="block text-xs uppercase tracking-wider text-primary">{n.kind}</span><span className="block truncate font-semibold">{n.title}</span>{level==="detail"&&<span className="block whitespace-pre-wrap break-words text-xs text-muted-foreground line-clamp-3">{n.content||n.ref||"Empty note"}</span>}{level==="summary"&&n.ref&&<span className="block truncate text-xs text-muted-foreground">{n.ref}</span>}
             </button>;})}
           </div>
@@ -299,11 +313,11 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
           {packagePreview&&<div className="space-y-2 rounded border p-2"><p className="text-xs break-all">Source: {packagePreview.sourceId} · {packagePreview.world.nodes.length} nodes · {packagePreview.world.edges.length} links</p>
             <p className="text-xs break-all">Digest: {packagePreview.digest}</p>
             <ul className="max-h-32 overflow-auto text-xs break-words">{packagePreview.world.nodes.map(n=><li key={n.id}>{n.title} ({n.kind})</li>)}</ul>
-            <Button size="sm" disabled={busy} onClick={applyPackage}>Add imported nodes</Button> <Button size="sm" variant="ghost" disabled={busy} onClick={()=>setPackagePreview(null)}>Discard preview</Button></div>}
+            <Button size="sm" disabled={busy} onClick={()=>applyPackage()}>Add imported nodes</Button> <Button size="sm" variant="outline" disabled={busy} onClick={()=>applyPackage(true)}>Add independent copies</Button> <Button size="sm" variant="ghost" disabled={busy} onClick={()=>setPackagePreview(null)}>Discard preview</Button></div>}
           <p role="status" className="text-xs break-words" data-testid="cosmos-exchange-status">{exchangeStatus}</p>
         </section>
         <section className="space-y-2" aria-label="Spatial navigation"><h2 className="font-semibold">Find a node</h2><label className="block text-sm">Search nodes<input className="block w-full rounded border bg-background p-2" value={query} maxLength={120} onChange={e=>setQuery(e.target.value)}/></label>
-          {query.trim()&&<div className="max-h-40 overflow-auto space-y-1"><p className="text-xs text-muted-foreground">{matches.length} matches</p>{matches.map(n=><Button key={n.id} variant="outline" className="w-full justify-start truncate" onClick={()=>{select(n.id);focusNodes([n]);}} disabled={busy}>Find {n.title}</Button>)}</div>}
+          {query.trim()&&<div className="max-h-40 overflow-auto space-y-1"><p className="text-xs text-muted-foreground">{matches.length} matches</p>{matches.map(n=><Button key={n.id} variant="outline" className="w-full justify-start truncate" onClick={()=>{if(select(n.id))focusNodes([n]);}} disabled={busy}>Find {n.title}</Button>)}</div>}
         </section>
         <section className="space-y-2 border-y py-3" aria-label="Camera bookmarks"><h2 className="font-semibold">Camera bookmarks</h2>
           <Button variant="outline" onClick={()=>void bookmarkStorage("load")} disabled={busy}>{bookmarkReady?"Reopen saved views":"Open saved views"}</Button>
@@ -327,14 +341,15 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
             <label className="block text-sm">Node title<input className="block w-full rounded border bg-background p-2" value={title} maxLength={120} onChange={e=>setTitle(e.target.value)} disabled={busy}/></label>
             <label className="block text-sm">Node content<textarea className="block w-full rounded border bg-background p-2" rows={3} value={content} maxLength={2048} onChange={e=>setContent(e.target.value)} disabled={busy}/></label>
             <Button variant="outline" onClick={()=>commit({type:"edit-node",id:chosen.id,title:title.trim(),content})} disabled={busy||!title.trim()}>Apply node edit</Button>
+            {inspectorDirty&&<Button variant="outline" size="sm" disabled={busy} onClick={discardInspector}>Discard node edit</Button>}
             <div className="grid grid-cols-2 gap-1">{[["Move left",-24,0],["Move right",24,0],["Move up",0,-24],["Move down",0,24]].map(([label,dx,dy])=><Button key={String(label)} variant="outline" size="sm" onClick={()=>commit({type:"move-node",id:chosen.id,x:clamp(chosen.x+Number(dx)),y:clamp(chosen.y+Number(dy))})} disabled={busy}>{label}</Button>)}</div>
             <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.min(4096,chosen.width+24),height:Math.min(4096,chosen.height+24)})}>Enlarge</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.max(48,chosen.width-24),height:Math.max(48,chosen.height-24)})}>Shrink</Button><Button size="sm" variant="outline" onClick={()=>focusNodes([chosen])}>Locate</Button></div>
             <label className="block text-sm">Connect to<select className="block w-full rounded border bg-background p-2" value={target} onChange={e=>setTarget(e.target.value)} disabled={busy}><option value="">Choose target</option>{world.nodes.filter(n=>n.id!==chosen.id).map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
             <Button variant="outline" disabled={busy||!target} onClick={()=>commit({type:"connect",edge:{id:crypto.randomUUID(),from:chosen.id,to:target}})}>Connect nodes</Button>
-            <Button variant="destructive" disabled={busy} onClick={()=>{if(window.confirm("Remove this node and its connections?")){commit({type:"remove-node",id:chosen.id});setSelected("");setTarget("");}}}>Remove node</Button>
+            <Button variant="destructive" disabled={busy} onClick={()=>{if(canLeaveInspector()&&window.confirm("Remove this node and its connections?")){commit({type:"remove-node",id:chosen.id});setReferenceSummary(null);setSelected("");setTarget("");}}}>Remove node</Button>
           </>}
         </div>
-        <div className="space-y-2"><h2 className="font-semibold">Connections</h2>{world.edges.map(e=><div key={e.id} className="flex flex-wrap items-center gap-2 text-xs break-all"><span>{world.nodes.find(n=>n.id===e.from)?.title} → {world.nodes.find(n=>n.id===e.to)?.title}</span><Button size="sm" variant="ghost" disabled={busy} onClick={()=>commit({type:"disconnect",id:e.id})}>Disconnect</Button></div>)}</div>
+        <div className="space-y-2"><h2 className="font-semibold">Connections</h2>{world.edges.map(e=><div key={e.id} className="flex flex-wrap items-center gap-2 text-xs break-all"><span>{nodeIndex.get(e.from)?.title} → {nodeIndex.get(e.to)?.title}</span><Button size="sm" variant="ghost" disabled={busy} onClick={()=>commit({type:"disconnect",id:e.id})}>Disconnect</Button></div>)}</div>
       </aside>
     </div>}
   </div>;
