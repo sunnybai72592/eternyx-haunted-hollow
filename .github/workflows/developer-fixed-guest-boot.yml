@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/developer-fixed-guest-boot.py'
+      - 'scripts/developer-minimal-initramfs.py'
+      - 'tests/developer-minimal-initramfs-test.py'
       - 'infrastructure/developer/guest-smoke/init.c'
       - 'tests/developer-fixed-guest-boot-test.py'
       - '.github/workflows/developer-fixed-guest-boot.yml'
@@ -26,7 +28,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - run: python3 -B tests/developer-fixed-guest-boot-test.py
+      - run: |
+          python3 -B tests/developer-fixed-guest-boot-test.py
+          python3 -B tests/developer-minimal-initramfs-test.py
   fixed-boot:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.approval == 'I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST' || inputs.approval == 'I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST_128MIB') }}
     needs: contract
@@ -40,15 +44,29 @@ jobs:
         with:
           node-version: 22
       - name: Prepare temporary runner emulator and dedicated initramfs
+        env:
+          ETERNYX_FIXED_NODE_BOOT_APPROVAL: ${{ inputs.approval }}
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y qemu-system-x86 initramfs-tools busybox-initramfs
+          if [ "$ETERNYX_FIXED_NODE_BOOT_APPROVAL" = I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST_128MIB ]; then
+            sudo apt-get install --no-install-recommends -y qemu-system-x86 busybox-static zstd xz-utils kmod binutils
+          else
+            sudo apt-get install --no-install-recommends -y qemu-system-x86 initramfs-tools busybox-initramfs
+          fi
           release="$(uname -r)"
           test -f "/boot/vmlinuz-$release"
           test -d "/lib/modules/$release"
           config="$(mktemp -d)"
           trap 'rm -rf "$config"' EXIT
+          sudo test ! -e /tmp/eternyx-developer-fixed-initrd.img
+          if [ "$ETERNYX_FIXED_NODE_BOOT_APPROVAL" = I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST_128MIB ]; then
+            chmod 700 "$config"
+            python3 -B scripts/developer-minimal-initramfs.py "$config/minimal-initrd.img"
+            sudo install -o root -g root -m 0444 "$config/minimal-initrd.img" /tmp/eternyx-developer-fixed-initrd.img
+            sudo chmod a+r "/boot/vmlinuz-$release"
+            exit 0
+          fi
           mkdir -p "$config/conf.d" "$config/hooks" "$config/scripts"
           printf '%s\n' 'MODULES=list' 'BUSYBOX=y' 'COMPRESS=gzip' 'RESUME=none' > "$config/initramfs.conf"
           printf '%s\n' virtio_pci virtio_blk ext4 > "$config/modules"
