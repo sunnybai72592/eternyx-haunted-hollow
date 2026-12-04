@@ -297,6 +297,19 @@ query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()-int
 assert.equal(await credentialA.check(sa,ta,authA),false);
 query("UPDATE public.ctf_range_worker_lease SET expires_at=clock_timestamp()+interval '180 seconds';","postgres");
 assert.equal(await credentialA.check(sa,ta,authA),true);
+// Remove the only inherited caller role; both learners must lose access.
+query("REVOKE eternyx_labs_ingress_call FROM "+INGRESS_LOGIN+";","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),false);
+assert.equal(await credentialB.check(sb,tb,authB),false);
+query("GRANT eternyx_labs_ingress_call TO "+INGRESS_LOGIN+" WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),true);
+assert.equal(await credentialB.check(sb,tb,authB),true);
+query("ALTER ROLE "+INGRESS_LOGIN+" NOLOGIN;","postgres");
+assert.equal(await credentialA.check(sa,ta,authA),false);
+assert.equal(await credentialB.check(sb,tb,authB),false);
+query("DROP ROLE "+INGRESS_LOGIN+";","postgres");
+assert.equal(query("SELECT count(*) FROM pg_roles WHERE rolname="+lit(INGRESS_LOGIN)+";","postgres"),"0");
+console.log("PASS two-account caller revocation, NOLOGIN denial and disposable login cleanup");
 console.log("PASS credentialed verifier, actual restricted disposable login, cross-account and excess-membership denial");
 
 await assert.rejects(admitFencedEvidence({...signed(A,sa),workerOwner:owner,workerFence:fence}));
