@@ -46,7 +46,7 @@ export function UniverseCommandSearch() {
       <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl gap-3 rounded-2xl p-4 sm:p-5">
         <DialogTitle className="pr-8">Search Eternyx</DialogTitle>
         <DialogDescription>Open an existing destination. Search never runs a tool or retrieves private records.</DialogDescription>
-        <Command shouldFilter={false} className="rounded-xl border border-border">
+        <Command label="Search destinations" shouldFilter={false} className="rounded-xl border border-border">
           <CommandInput aria-label="Search destinations" placeholder="Search tools, pillars, or pages…" value={query} onValueChange={setQuery} maxLength={120} />
           <CommandList className="max-h-[min(46dvh,360px)] p-1">
             <CommandEmpty>No matching destinations. Try another search.</CommandEmpty>
