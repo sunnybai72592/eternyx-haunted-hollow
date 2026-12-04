@@ -763,6 +763,47 @@ def design_foundation(page):
     assert search["x"] >= 0 and search["x"] + search["width"] <= page.viewport_size["width"] + 1
 
 
+def auth_presentation(page):
+    page.goto(ORIGIN + "/auth")
+    scene = page.locator(".lamp-auth-page")
+    form = page.get_by_role("region", name="Your account")
+    expect(page.get_by_role("heading", name="Welcome back", exact=True)).to_be_visible()
+    expect(page.locator("main")).to_have_count(1)
+    expect(scene).to_have_attribute("data-light", "off")
+    expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
+    email = page.get_by_label("Email address", exact=True)
+    email.focus()
+    expect(email).to_be_focused()
+    assert form.evaluate("el => getComputedStyle(el).opacity") == "1"
+    lamp = page.get_by_role("button", name="Turn lamp on", exact=True)
+    assert lamp.evaluate("el => el.offsetWidth") >= 44
+    lamp.focus()
+    lamp.press("Space")
+    expect(scene).to_have_attribute("data-light", "on")
+    page.get_by_role("button", name="Turn lamp off", exact=True).press("Space")
+    expect(scene).to_have_attribute("data-light", "off")
+    page.locator("html").evaluate("el => el.classList.add('high-contrast')")
+    assert form.evaluate("el => getComputedStyle(el).opacity") == "1"
+    assert form.evaluate("el => getComputedStyle(el).filter") == "none"
+    page.locator("html").evaluate("el => el.classList.remove('high-contrast')")
+    page.get_by_role("button", name="Create account", exact=True).click()
+    expect(page.get_by_label("Username", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Create your account", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    page.get_by_role("button", name="Forgot password?", exact=True).click()
+    expect(page.get_by_role("heading", name="Reset your password", exact=True)).to_be_visible()
+    expect(page.get_by_label("Password", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="Send reset link", exact=True)).to_be_enabled()
+    page.get_by_role("button", name="Back to sign in", exact=True).click()
+    expect(page.get_by_role("heading", name="Welcome back", exact=True)).to_be_visible()
+    for control in [email, page.get_by_role("button", name="Show password", exact=True),
+                    page.get_by_role("button", name="Mute lamp sound", exact=True)]:
+        box = control.bounding_box()
+        assert box["height"] >= 43.5 and box["width"] >= 43.5, box
+        assert box["x"] >= -1 and box["x"] + box["width"] <= page.viewport_size["width"] + 1, box
+    assert scene.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+
+
 def universe_command_search(page):
     page.goto(ORIGIN + "/")
     trigger = page.get_by_role("button", name="Search Eternyx", exact=True)
@@ -937,6 +978,7 @@ try:
                     exercise("homepage-presence-mocked", lambda: presence(page), width, height)
                     exercise("navigation-terminal", lambda: navigation_terminal(page), width, height)
                     exercise("design-foundation", lambda: design_foundation(page), width, height)
+                    exercise("auth-presentation", lambda: auth_presentation(page), width, height)
                     exercise("universe-command-search", lambda: universe_command_search(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
@@ -954,7 +996,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 20 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 21 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

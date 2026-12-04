@@ -15,7 +15,7 @@
   --swatch-bronze: 28 58% 65%; --swatch-rose: 336 74% 74%;
   min-height: 100dvh; position: relative; isolation: isolate; overflow: clip;
   background: hsl(var(--background)); color: hsl(var(--foreground));
-  font-family: 'Trebuchet MS', sans-serif; letter-spacing: 0;
+  font-family: var(--eternyx-font-ui); letter-spacing: 0;
   transition: background-color .7s, color .7s;
 }
 .lamp-auth-page[data-palette='violet'] { --primary: 270 73% 73%; --accent: 286 61% 62%; --background: 270 19% 7%; --card: 270 15% 10%; --muted: 270 12% 14%; --border: 270 14% 23%; --muted-foreground: 270 9% 67%; --primary-foreground: 270 32% 8%; }
@@ -28,13 +28,13 @@
 .lamp-auth-header { position: relative; z-index: 5; max-width: 1440px; margin: auto; padding: 30px 48px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .lamp-auth-brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: hsl(var(--foreground)); }
 .lamp-auth-brand svg { width: 24px; height: 24px; color: hsl(var(--primary)); }
-.lamp-auth-main { position: relative; max-width: 1100px; margin: 0 auto; padding: 24px 40px 40px; min-height: calc(100dvh - 180px); display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 70px; }
+.lamp-auth-main { position: relative; max-width: 1100px; margin: 0 auto; padding: 24px 40px 40px; min-height: calc(100dvh - 180px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 70px; }
 .lamp-auth-scene { position: relative; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 .lamp-auth-intro { position: relative; z-index: 2; }
-.lamp-auth-eyebrow { color: hsl(var(--primary)); font-size: 11px; font-weight: 600; }
-.lamp-auth-intro h1 { margin: 22px 0 18px; font: 400 56px/1.12 Georgia, serif; letter-spacing: 0; }
+.lamp-auth-eyebrow { color: hsl(var(--primary)); font-size: .875rem; font-weight: 600; }
+.lamp-auth-intro h1 { margin: 22px 0 18px; font: 400 var(--eternyx-type-display)/1.12 Georgia, serif; letter-spacing: 0; }
 .lamp-auth-intro h1 em { color: hsl(var(--primary)); font-weight: 400; }
-.lamp-auth-intro p { color: hsl(var(--muted-foreground)); font-size: 15px; line-height: 1.7; }
+.lamp-auth-intro p { color: hsl(var(--muted-foreground)); font-size: 1rem; line-height: 1.65; }
 .auth-lamp { width: 360px; max-width: 100%; aspect-ratio: 420 / 500; position: relative; margin: -18px 0 -12px; }
 .auth-lamp-object { width: 100%; height: 100%; overflow: visible; position: relative; z-index: 1; }
 .lamp-floor-shadow { fill: hsl(var(--scene-shadow)/.5); }
@@ -51,9 +51,9 @@
 [data-light='on'] .auth-cord-bead { background: hsl(var(--primary)); box-shadow: 0 0 18px hsl(var(--primary)/.35); }
 .auth-lamp-caption { display: block; position: absolute; bottom: -5px; width: 100%; text-align: center; font: italic 13px Georgia, serif; color: hsl(var(--muted-foreground)); }
 .lamp-auth-form { position: relative; z-index: 2; min-width: 0; padding: 28px 0; }
-.auth-form-shell { width: 100%; max-width: 440px; margin: auto; }
+.auth-form-shell { width: 100%; min-width: 0; max-width: 480px; margin: auto; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid hsl(var(--border)); border-radius: 1.5rem; background: hsl(var(--card) / .92); }
 .auth-form-heading { padding-bottom: 26px; }
-.auth-form-heading h2 { font-family: Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.auth-form-heading h2 { font-family: var(--eternyx-font-ui); font-size: var(--eternyx-type-h1); font-weight: 600; letter-spacing: -.025em; line-height: 1.2; }
 .auth-form-body { padding: 0; }
 .auth-form-shell input { background: hsl(var(--card)/.8); border-radius: 8px; transition: background .5s, border-color .5s; }
 .auth-form-shell input:focus-visible { background: hsl(var(--muted)); }
@@ -65,7 +65,7 @@
 .auth-primary-submit:hover { background: hsl(var(--primary)/.9); }
 [data-light='on'] .auth-primary-submit { box-shadow: 0 6px 30px hsl(var(--primary)/.22); }
 .lamp-auth-footer { max-width: 1344px; margin: auto; padding: 20px 48px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: hsl(var(--muted-foreground)); font-size: 12px; position: relative; }
-.lamp-auth-footer a { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
+.lamp-auth-footer a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .lamp-auth-footer svg { width: 14px; height: 14px; }
 .auth-light-status { display: flex; align-items: center; gap: 8px; }
 .auth-light-status i { width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--muted-foreground)); }
@@ -73,27 +73,27 @@
 @media (min-width: 1500px) { .lamp-auth-main { max-width: 1200px; gap: 120px; } }
 @media (max-width: 900px) {
   .lamp-auth-main { gap: 32px; padding-inline: 30px; }
-  .lamp-auth-intro h1 { font-size: 42px; }
+  .lamp-auth-intro h1 { font-size: var(--eternyx-type-h1); }
   .lamp-auth-header { padding: 24px 30px; }
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .lamp-auth-header { padding: 18px 16px; gap: 8px; }
   .lamp-auth-brand { font-size: 14px; gap: 6px; }
   .lamp-auth-brand svg { width: 20px; }
   .lamp-auth-main { display: flex; flex-direction: column; padding: 12px 24px 24px; gap: 0; min-height: auto; }
-  .lamp-auth-scene { align-self: auto; width: 100%; display: grid; grid-template-columns: 1fr 124px; align-items: center; }
+  .lamp-auth-scene { align-self: auto; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 124px); align-items: center; }
   .lamp-auth-intro h1 { font-size: 31px; margin: 12px 0; }
-  .lamp-auth-intro p { font-size: 12px; max-width: 170px; }
-  .lamp-auth-eyebrow { font-size: 9px; }
-  .auth-lamp { width: 150px; margin: -15px 0 0 -14px; max-width: none; }
+  .lamp-auth-intro p { font-size: .875rem; max-width: 28rem; }
+  .lamp-auth-eyebrow { font-size: .75rem; }
+  .auth-lamp { width: 100%; max-width: 150px; margin: 0; }
   .auth-lamp-caption { display: none; }
-  .auth-pull-cord { height: 58px; width: 36px; left: 50%; }
+  .auth-pull-cord { height: 58px; width: 44px; left: 50%; }
   .auth-cord-line { height: 24px; }
   .auth-cord-bead { width: 10px; height: 14px; }
   .auth-light-beam { width: 420px; height: 580px; transform: rotate(62deg); }
   .lamp-auth-form { width: 100%; padding: 25px 0 0; }
   .auth-form-heading { padding-bottom: 22px; }
-  .auth-form-shell h2 { font-size: 28px; }
+  .auth-form-shell h2 { font-size: var(--eternyx-type-h1); }
   .lamp-auth-footer { padding: 14px 24px 24px; flex-wrap: wrap; font-size: 11px; }
   .lamp-auth-footer > span:nth-child(2) { display: none; }
 }
@@ -145,8 +145,8 @@
 }
 /* Don't obscure a focused input or button, especially for keyboard users. */
 .lamp-auth-page[data-light='off'] .lamp-auth-form:focus-within {
-  opacity: .86;
-  filter: brightness(.92) saturate(.85);
+  opacity: 1;
+  filter: none;
 }
 /* The off-state is not disabled: provide visible feedback when users reach
    for the form, while preserving the lamp's dramatic off/on distinction. */
@@ -175,3 +175,42 @@
   .lamp-auth-page .lamp-auth-form,
   .lamp-auth-page::after { transition: none !important; }
 }
+
+/* Form controls remain comfortably sized; decorative lighting never locks them. */
+.lamp-auth-brand { min-height: 44px; }
+.auth-sound-toggle { min-width: 44px; min-height: 44px; }
+.auth-form-shell input { min-height: 48px; font-size: 1rem; min-width: 0; }
+.auth-form-shell button { min-height: 44px; white-space: normal; }
+.auth-form-shell button[aria-label='Show password'],
+.auth-form-shell button[aria-label='Hide password'] { width: 44px; right: 2px; }
+.auth-form-shell [role='group'] { min-width: 0; }
+.auth-form-shell [role='group'] button { min-width: 0; padding-inline: .5rem; }
+@media (max-width: 380px) {
+  .lamp-auth-main { padding-inline: 12px; }
+  .lamp-auth-scene { grid-template-columns: minmax(0, 1fr) 100px; gap: .5rem; }
+  .lamp-auth-intro h1 { font-size: 1.75rem; }
+}
+/* The form is never dimmed in explicit high contrast or forced colors.
+   The lamp remains an optional visual interaction. */
+html.high-contrast .lamp-auth-page,
+html.high-contrast .lamp-auth-page[data-light='off'],
+html.high-contrast .lamp-auth-page[data-light='on'] {
+  --background: 0 0% 0%; --card: 0 0% 4%; --foreground: 0 0% 100%;
+  --muted: 0 0% 12%; --muted-foreground: 0 0% 85%; --border: 0 0% 68%;
+  --input: 0 0% 40%;
+  background: hsl(var(--background));
+}
+html.high-contrast .lamp-auth-page .lamp-auth-form,
+html.high-contrast .lamp-auth-page .lamp-auth-scene { opacity: 1; filter: none; text-shadow: none; }
+html.high-contrast .lamp-auth-page::before,
+html.high-contrast .lamp-auth-page::after,
+html.high-contrast .lamp-auth-page .auth-light-beam { display: none; }
+@media (forced-colors: active) {
+  .lamp-auth-page[data-light] .lamp-auth-form,
+  .lamp-auth-page[data-light] .lamp-auth-scene { opacity: 1; filter: none; text-shadow: none; }
+  .lamp-auth-page .auth-form-shell { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .lamp-auth-page :is(button, input, a):focus-visible { outline: 2px solid Highlight; }
+}
+
+.lamp-auth-page[data-light='off'] .lamp-auth-form:focus-within { opacity: 1; filter: none; }
+html.high-contrast .lamp-auth-page[data-light] .lamp-auth-form { opacity: 1; filter: none; }
