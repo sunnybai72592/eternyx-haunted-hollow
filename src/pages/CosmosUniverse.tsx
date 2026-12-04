@@ -12,6 +12,8 @@ import { CAMERA_BOOKMARK_ID, createBookmarkRepository } from "@/features/spatial
 import { mergeUniverseWorld, sameWorld } from "@/features/spatial-universe/merge";
 import { openCosmosSync } from "@/features/spatial-universe/localSync";
 
+import { appendImportedWorld, exportCosmosPackage, previewCosmosPackage, inspectArtifactReference, MAX_COSMOS_PACKAGE_BYTES, type CosmosPackagePreview, type ArtifactSummary } from "@/features/spatial-universe/exchange";
+
 const WORLD_ID = "cosmos-world-v1";
 const initialCamera: CameraState = {x:24,y:24,zoom:1};
 const clamp = (n:number) => Math.max(-COSMOS_LIMITS.coordinate,Math.min(COSMOS_LIMITS.coordinate,n));
@@ -43,6 +45,9 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   const digest = useRef<string|undefined>();
   const baseWorld = useRef<UniverseWorld>(createUniverseWorld());
   const sync = useRef<ReturnType<typeof openCosmosSync>>(null);
+  const [packagePreview,setPackagePreview] = useState<CosmosPackagePreview|null>(null);
+  const [exchangeStatus,setExchangeStatus] = useState("Exchange validated local canvas packages; no files are uploaded.");
+  const [referenceSummary,setReferenceSummary] = useState<ArtifactSummary|null>(null);
   const [syncStatus,setSyncStatus] = useState("Local synchronization starts after opening the canvas.");
   const alive = useRef(false);
   const inFlight = useRef(false);
@@ -77,7 +82,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   },[dirty,bookmarkDirty,inspectorDirty]);
   function select(id:string) {
     const n=world.nodes.find(v=>v.id===id);
-    setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
+    setReferenceSummary(null);setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
   }
   function commit(command:UniverseCommand) {
     if(!ready||inFlight.current||!currentScope())return;
@@ -141,6 +146,47 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     }catch(error){
       if(alive.current&&currentScope())setStatus(String(error).includes("conflict")||String(error).includes("already exists")||String(error).includes("saved canvas removed")?"Another tab changed the saved canvas. Your unsaved work is intact; reopen only when ready to discard it.":"Local storage operation failed. Your visible canvas has not been replaced.");
     }finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
+  }
+  async function exchange(action:"export"|"preview"|"inspect",file?:File){
+    if(!ready||inFlight.current||!alive.current||!currentScope())return;
+    if(action==="export"&&inspectorDirty){setExchangeStatus("Apply the node edit before exporting.");return;}
+    if(action==="inspect"&&(!chosen||chosen.kind!=="artifact"||!chosen.ref||!gate.current))return;
+    inFlight.current=true;setBusy(true);
+    try{
+      if(action==="export"){
+        const raw=await exportCosmosPackage(world,WORLD_ID,new Date().toISOString());
+        if(!alive.current||!currentScope())return;
+        const url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+        try{const link=document.createElement("a");link.href=url;link.download="cosmos-world.octad.json";link.click();}
+        finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+        setExchangeStatus("Canvas package exported. Contains plaintext notes and references.");
+      }else if(action==="preview"){
+        setPackagePreview(null);
+        if(!file||file.size>MAX_COSMOS_PACKAGE_BYTES)throw new Error("Invalid package");
+        const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+        const result=await previewCosmosPackage(raw);
+        if(alive.current&&currentScope()){setPackagePreview(result);setExchangeStatus("Package integrity checked. Review before adding nodes.");}
+      }else{
+        setReferenceSummary(null);
+        const id=chosen!.ref!;
+        const g=gate.current!;
+        const cap=g.issue({subject:"cosmos-canvas",engine:"cosmos",artifactId:id,actions:["read"],ttlMs:60000});
+        try{
+          const result=await inspectArtifactReference(g.bind("cosmos-canvas","cosmos"),cap,id);
+          if(alive.current&&currentScope()){setReferenceSummary(result);setExchangeStatus(result?"Local artifact metadata verified.":"No matching artifact in this local realm.");}
+        }finally{g.revoke(cap);}
+      }
+    }catch{if(alive.current&&currentScope())setExchangeStatus("Exchange failed: invalid package, missing permission or unavailable local storage. Canvas unchanged.");}
+    finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
+  }
+  function applyPackage(){
+    if(!packagePreview||inFlight.current||!currentScope())return;
+    if(inspectorDirty){setExchangeStatus("Apply the node edit before importing.");return;}
+    try{
+      const next=appendImportedWorld(world,packagePreview.world);
+      if(!sameWorld(next,world)){setWorld(next);setDirty(true);}
+      setPackagePreview(null);setExchangeStatus("Package added without replacing existing nodes. Save canvas to persist changes.");
+    }catch{setExchangeStatus("Import conflict or capacity limit. Existing canvas and preview preserved.");}
   }
   async function bookmarkStorage(action:"load"|"save") {
     if(inFlight.current||!currentScope()||!alive.current||!gate.current)return;
@@ -245,6 +291,17 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
         <p className="text-xs text-muted-foreground">Drag the background to pan; drag a card to move it. Buttons and the inspector provide non-drag alternatives.</p>
       </section>
       <aside className="space-y-4 rounded-xl border bg-card p-4" aria-label="Canvas inspector">
+        <section className="space-y-2 border-b pb-3" aria-label="Artifact exchange">
+          <h2 className="font-semibold">Octad artifact exchange</h2>
+          <p className="text-xs text-muted-foreground">Packages contain plaintext canvas data. A matching digest checks consistency, not authorship. Imported references do not grant access.</p>
+          <Button variant="outline" disabled={busy} onClick={()=>void exchange("export")}>Export canvas package</Button>
+          <label className="block text-sm">Preview canvas package<input type="file" accept=".json,application/json" className="block w-full text-xs" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void exchange("preview",file);}}/></label>
+          {packagePreview&&<div className="space-y-2 rounded border p-2"><p className="text-xs break-all">Source: {packagePreview.sourceId} · {packagePreview.world.nodes.length} nodes · {packagePreview.world.edges.length} links</p>
+            <p className="text-xs break-all">Digest: {packagePreview.digest}</p>
+            <ul className="max-h-32 overflow-auto text-xs break-words">{packagePreview.world.nodes.map(n=><li key={n.id}>{n.title} ({n.kind})</li>)}</ul>
+            <Button size="sm" disabled={busy} onClick={applyPackage}>Add imported nodes</Button> <Button size="sm" variant="ghost" disabled={busy} onClick={()=>setPackagePreview(null)}>Discard preview</Button></div>}
+          <p role="status" className="text-xs break-words" data-testid="cosmos-exchange-status">{exchangeStatus}</p>
+        </section>
         <section className="space-y-2" aria-label="Spatial navigation"><h2 className="font-semibold">Find a node</h2><label className="block text-sm">Search nodes<input className="block w-full rounded border bg-background p-2" value={query} maxLength={120} onChange={e=>setQuery(e.target.value)}/></label>
           {query.trim()&&<div className="max-h-40 overflow-auto space-y-1"><p className="text-xs text-muted-foreground">{matches.length} matches</p>{matches.map(n=><Button key={n.id} variant="outline" className="w-full justify-start truncate" onClick={()=>{select(n.id);focusNodes([n]);}} disabled={busy}>Find {n.title}</Button>)}</div>}
         </section>
@@ -264,6 +321,9 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
         <div className="space-y-2"><h2 className="font-semibold">Nodes</h2>
           <label className="block text-sm">Select node<select className="block w-full rounded border bg-background p-2" value={selected} onChange={e=>select(e.target.value)} disabled={busy}><option value="">Choose a node</option>{world.nodes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
           {chosen&&<>
+            {chosen.kind==="artifact"&&chosen.ref&&<div className="space-y-2"><p className="text-xs break-all">Reference: {chosen.ref}</p>
+              <Button variant="outline" size="sm" disabled={busy} onClick={()=>void exchange("inspect")}>Inspect local artifact</Button>
+              {referenceSummary?.id===chosen.ref&&<dl className="text-xs break-all"><dt>Producer</dt><dd>{referenceSummary.engine}</dd><dt>Kind</dt><dd>{referenceSummary.kind}</dd><dt>Created</dt><dd>{referenceSummary.createdAt}</dd><dt>Parents</dt><dd>{referenceSummary.parentCount}</dd><dt>Digest</dt><dd>{referenceSummary.digest}</dd></dl>}</div>}
             <label className="block text-sm">Node title<input className="block w-full rounded border bg-background p-2" value={title} maxLength={120} onChange={e=>setTitle(e.target.value)} disabled={busy}/></label>
             <label className="block text-sm">Node content<textarea className="block w-full rounded border bg-background p-2" rows={3} value={content} maxLength={2048} onChange={e=>setContent(e.target.value)} disabled={busy}/></label>
             <Button variant="outline" onClick={()=>commit({type:"edit-node",id:chosen.id,title:title.trim(),content})} disabled={busy||!title.trim()}>Apply node edit</Button>

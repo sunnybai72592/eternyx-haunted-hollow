@@ -50,6 +50,17 @@ with sync_playwright() as pw:
                 page.get_by_label("Select node").select_option(label="First note")
                 expect(page.get_by_label("Node content")).to_have_value("Local fixture")
                 expect(page.get_by_role("button",name="Disconnect",exact=True)).to_have_count(1)
+                with page.expect_download() as download:
+                    page.get_by_role("button",name="Export canvas package").click()
+                package=download.value.path().read_bytes()
+                page.get_by_label("Preview canvas package").set_input_files({"name":"world.json","mimeType":"application/json","buffer":package})
+                expect(page.get_by_test_id("cosmos-exchange-status")).to_contain_text("Package integrity checked")
+                page.get_by_role("button",name="Add imported nodes").click()
+                expect(page.get_by_test_id("cosmos-exchange-status")).to_contain_text("Package added without replacing")
+                expect(page.get_by_label("Select node").locator("option")).to_have_count(3)
+                page.get_by_label("Preview canvas package").set_input_files({"name":"invalid.json","mimeType":"application/json","buffer":b'{}'})
+                expect(page.get_by_test_id("cosmos-exchange-status")).to_contain_text("Exchange failed")
+                expect(page.get_by_label("Select node").locator("option")).to_have_count(3)
                 if width == 1440:
                     peer=ctx.new_page()
                     peer.goto(ORIGIN+"/universe")

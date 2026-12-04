@@ -17,8 +17,8 @@ def main():
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-for (const name of ['artifacts','communication','vault','governance','gateway','index','kernel','repository']) {
-  const source = fs.readFileSync((['kernel','repository'].includes(name)?'src/features/spatial-universe/':'src/core/octad/')+name+'.ts','utf8');
+for (const name of ['artifacts','communication','vault','governance','gateway','index','kernel','repository','exchange']) {
+  const source = fs.readFileSync((['kernel','repository','exchange'].includes(name)?'src/features/spatial-universe/':'src/core/octad/')+name+'.ts','utf8');
   const out = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
   if(out.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error)) throw Error('TS syntax failure: '+name);
   fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replaceAll('../../core/octad','./index.js').replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index|kernel)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
@@ -216,9 +216,35 @@ for (const name of ['artifacts','communication','vault','governance','gateway','
                     return value?.digest===digest && value.world.nodes[0].x===90;
                   }finally{g.close();}
                 }""", cosmos_digest)
+                assert a.evaluate("""async () => {
+                  const sdk=await import('/index.js'), k=await import('/kernel.js'), x=await import('/exchange.js');
+                  const world=k.applyUniverseCommand(k.createUniverseWorld(),{type:'add-node',node:{id:'n',kind:'note',title:'Imported',content:'test',ref:null,x:0,y:0,width:200,height:100}});
+                  const pkg=await x.exportCosmosPackage(world,'fixture','2026-12-04T00:00:00.000Z');
+                  const preview=await x.previewCosmosPackage(pkg);
+                  if(preview.world.nodes[0].title!=='Imported'||x.appendImportedWorld(world,preview.world).nodes.length!==1)return false;
+                  const changed=JSON.parse(pkg);changed.raw=changed.raw.replace('Imported','Altered');
+                  const rejects=async f=>{try{await f();return false;}catch{return true;}};
+                  if(!await rejects(()=>x.previewCosmosPackage(JSON.stringify(changed))))return false;
+                  const conflict=k.applyUniverseCommand(world,{type:'edit-node',id:'n',title:'Different',content:'test'});
+                  if(!await rejects(()=>x.appendImportedWorld(conflict,preview.world)))return false;
+                  const g=await sdk.openOctadGateway('exchange-fixture','owner');
+                  try{
+                    const producer=g.bind('memory','mnemos'), consumer=g.bind('canvas','cosmos');
+                    const spec=(subject,engine,actions)=>({subject,engine,artifactId:'memory-1',actions,ttlMs:60000});
+                    const write=g.issue(spec('memory','mnemos',['write']));
+                    const raw=sdk.serializeArtifact({version:1,id:'memory-1',engine:'mnemos',kind:'fixture-memory',createdAt:'2026-12-04T00:00:00.000Z',parentIds:[],payload:{text:'private fixture'}});
+                    const saved=await producer.put(write,raw);
+                    if(!await rejects(()=>x.inspectArtifactReference(consumer,write,'memory-1')))return false;
+                    const read=g.issue(spec('canvas','cosmos',['read']));
+                    const meta=await x.inspectArtifactReference(consumer,read,'memory-1');
+                    if(meta?.engine!=='mnemos'||meta.digest!==saved.digest||'payload' in meta||'raw' in meta)return false;
+                    g.revoke(read);
+                    return await rejects(()=>x.inspectArtifactReference(consumer,read,'memory-1'));
+                  }finally{g.close();}
+                }""")
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True,"cosmos_exchange":True}))
         finally:
             server.shutdown()
             server.server_close()
