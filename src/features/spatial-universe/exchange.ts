@@ -43,3 +43,21 @@ export async function inspectArtifactReference(client:OctadEngineClient,cap:Octa
   const a=value.artifact;
   return Object.freeze({id:a.id,engine:a.engine,kind:a.kind,createdAt:a.createdAt,digest:value.digest,parentCount:a.parentIds.length});
 }
+
+// Explicit recovery copy: all imported entity IDs are freshly allocated; edge
+// endpoints are remapped, while inert external artifact references stay intact.
+// The entire candidate must pass the same world validation and capacity limits.
+export function copyImportedWorld(current:UniverseWorld,incoming:UniverseWorld,allocateId:()=>string):UniverseWorld{
+  const a=parseUniverseWorld(JSON.stringify(current)),b=parseUniverseWorld(JSON.stringify(incoming));
+  const reserved=new Set([...a.nodes,...a.edges,...b.nodes,...b.edges].map(v=>v.id));
+  const ids=new Map<string,string>();
+  const allocate=()=>{
+    const id=allocateId();
+    if(typeof id!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(id)||reserved.has(id))throw new Error('Recovery ID collision or invalid ID');
+    reserved.add(id);
+    return id;
+  };
+  const nodes=b.nodes.map(n=>{const id=allocate();ids.set(n.id,id);return {...n,id};});
+  const edges=b.edges.map(e=>({...e,id:allocate(),from:ids.get(e.from)!,to:ids.get(e.to)!}));
+  return parseUniverseWorld(JSON.stringify({version:1,nodes:[...a.nodes,...nodes],edges:[...a.edges,...edges]}));
+}

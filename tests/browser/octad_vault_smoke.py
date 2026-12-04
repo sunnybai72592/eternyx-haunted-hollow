@@ -242,9 +242,21 @@ for (const name of ['artifacts','communication','vault','governance','gateway','
                     return await rejects(()=>x.inspectArtifactReference(consumer,read,'memory-1'));
                   }finally{g.close();}
                 }""")
+                assert a.evaluate("""async () => {
+                  const k=await import('/kernel.js'), x=await import('/exchange.js');
+                  const node=(id,kind='note',ref=null)=>({id,kind,ref,title:id,content:'local',x:0,y:0,width:200,height:100});
+                  const w=k.parseUniverseWorld(JSON.stringify({version:1,nodes:[node('a'),node('b','artifact','external-id')],edges:[{id:'ab',from:'a',to:'b'}]}));
+                  let i=0;
+                  const copy=x.copyImportedWorld(w,w,()=> 'fresh-'+ ++i);
+                  if(copy.nodes.length!==4||copy.edges.length!==2||copy.edges[1].from!=='fresh-1'||copy.edges[1].to!=='fresh-2'||copy.nodes[3].ref!=='external-id'||w.nodes.length!==2)return false;
+                  try{x.copyImportedWorld(w,w,()=> 'a');return false;}catch{}
+                  const full=k.parseUniverseWorld(JSON.stringify({version:1,nodes:Array.from({length:128},(_,i)=>node('node-'+i)),edges:[]}));
+                  try{x.copyImportedWorld(full,w,()=> 'new-'+ ++i);return false;}catch{}
+                  return full.nodes.length===128;
+                }""")
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True,"cosmos_exchange":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True,"cosmos_exchange":True,"cosmos_recovery":True}))
         finally:
             server.shutdown()
             server.server_close()
