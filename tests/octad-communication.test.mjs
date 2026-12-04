@@ -30,3 +30,15 @@ test('digest canonicalizes key order and detects changed payload',async()=>{
  assert.equal(await verifyArtifactDigest(raw,hash),true);
  await assert.rejects(()=>artifactDigest('{}'));
 });
+
+test('invalid subscribers fail admission and async listener rejection is contained',async()=>{
+ const a=createOctadChannel('a');
+ assert.throws(()=>a.subscribe(null));
+ a.subscribe(async()=>{throw Error('listener rejected');});
+ let delivered=0;
+ a.subscribe(()=>{delivered++;});
+ a.publish('artifact.created','id');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(delivered,1);
+ a.close();
+});
