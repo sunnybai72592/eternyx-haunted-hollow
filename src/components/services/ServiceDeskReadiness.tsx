@@ -103,7 +103,7 @@ export default function ServiceDeskReadiness({
         return;
       }
       if (mode === 'admin') {
-        const { data: isAdmin, error: roleError } = await supabase.rpc('is_admin')
+        const { data: isAdmin, error: roleError } = await (supabase as any).rpc('is_admin')
           .abortSignal(controller.signal);
         if (!isCurrent()) return;
         if (roleError) {
@@ -121,43 +121,43 @@ export default function ServiceDeskReadiness({
       const checks: Probe[] = [
         {
           id: 'requests', title: 'Request intake', explanation: 'Private service request records',
-          check: () => supabase.from('service_requests').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_requests').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'conversation', title: 'Conversation history', explanation: 'Recorded customer/admin messages and statuses',
-          check: () => supabase.from('service_request_activity').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_request_activity').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'scope', title: 'Scope reviews', explanation: 'Published nonbinding scope reviews',
-          check: () => supabase.from('service_scope_reviews').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_scope_reviews').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'clarifications', title: 'Clarification questions', explanation: 'Saved questions and owner responses',
-          check: () => supabase.from('service_clarification_questions').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_clarification_questions').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'amendments', title: 'Brief amendments', explanation: 'Immutable customer-submitted brief changes (Phase 13)',
-          check: () => supabase.from('service_brief_amendments').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_brief_amendments').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'journal', title: 'Activity journal', explanation: 'Read-only unified request activity (Phase 14)',
-          check: () => supabase.from('service_request_journal').select('event_key', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_request_journal').select('event_key', { head: true }).limit(1).abortSignal(controller.signal),
         },
         mode === 'admin'
           ? {
               id: 'queue', title: 'Administrator request queue', explanation: 'Private admin follow-up and work queues',
-              check: () => supabase.from('service_admin_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+              check: () => (supabase as any).from('service_admin_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
             }
           : {
               id: 'queue', title: 'Customer request queue', explanation: 'Owner-scoped follow-up and personal action counts',
-              check: () => supabase.from('service_customer_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+              check: () => (supabase as any).from('service_customer_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
             },
       ];
 
       if (mode === 'admin') {
         checks.push({
           id: 'triage', title: 'Internal triage', explanation: 'Administrator-only scheduling and assignment records',
-          check: () => supabase.from('service_request_triage').select('request_id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_request_triage').select('request_id', { head: true }).limit(1).abortSignal(controller.signal),
         });
       }
 
