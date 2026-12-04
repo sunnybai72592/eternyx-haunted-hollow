@@ -32,10 +32,13 @@ TIMEOUT=90
 DIAGNOSTIC_MEMORY_MIB=512
 TARGET_MEMORY_MIB=128
 MAX_INITRD=64*1024*1024
+TARGET_MAX_INITRD=8*1024*1024
 INITRD=pathlib.Path("/tmp/eternyx-developer-fixed-initrd.img")
 POWER_DOWN=b"reboot: Power down"
 MILESTONES={
     "kernel_started":b"Linux version ",
+    "minimal_init_started":b"ETERNYX_FIXED_MINIMAL_INIT_STARTED",
+    "early_init_failed":b"ETERNYX_FIXED_EARLY_INIT_FAILED",
     "virtio_disk_seen":b"[vda]",
     "root_mounted":b"Mounted root",
     "pid1_started":b"ETERNYX_FIXED_INIT_STARTED",
@@ -66,10 +69,15 @@ def boot_argv(kernel,initrd,rootfs,memory_mib=DIAGNOSTIC_MEMORY_MIB):
     need(type(memory_mib) is int and memory_mib in (DIAGNOSTIC_MEMORY_MIB,TARGET_MEMORY_MIB),"unsupported fixed guest memory profile")
     for path in (kernel,initrd,rootfs):
         need(path.is_absolute() and re.fullmatch(r"[A-Za-z0-9_./-]+",str(path)) is not None,"unsafe fixed guest artifact path")
+    cmdline="root=/dev/vda rootfstype=ext4 ro rootdelay=10 init=/sbin/init console=ttyS0,115200 earlycon=uart8250,io,0x3f8,115200n8 panic=1 loglevel=6 noresume net.ifnames=0"
+    if memory_mib==TARGET_MEMORY_MIB:
+        # Bound guest DMA bounce-buffer reservation to 8 MiB (4096 2 KiB slots).
+        # Keep DMA support enabled; never use swiotlb=noforce.
+        cmdline+=" swiotlb=4096"
     return ["/usr/bin/qemu-system-x86_64","-no-user-config","-nodefaults","-machine","q35,accel=tcg",
             "-cpu","max","-smp","1","-m",str(memory_mib)+"M","-display","none","-monitor","none",
             "-serial","stdio","-nic","none","-no-reboot","-kernel",str(kernel),"-initrd",str(initrd),
-            "-append","root=/dev/vda rootfstype=ext4 ro rootdelay=10 init=/sbin/init console=ttyS0,115200 earlycon=uart8250,io,0x3f8,115200n8 panic=1 loglevel=6 noresume net.ifnames=0",
+            "-append",cmdline,
             "-drive",f"file={rootfs},format=raw,if=none,id=rootfs,readonly=on",
             "-device","virtio-blk-pci,drive=rootfs"]
 
@@ -84,7 +92,7 @@ def verify_console(raw,returncode):
          "fixed guest result or clean poweroff not established")
     need(lines.index(RESULT)<lines.index(PASS),"guest result ordering refused")
     need(raw.count(POWER_DOWN)==1 and raw.index(POWER_DOWN)>raw.index(PASS),"guest poweroff marker not established")
-    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory")),"guest kernel failure")
+    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory",b"ETERNYX_FIXED_EARLY_INIT_FAILED")),"guest kernel failure")
     return {"fixedNodeGuestBootVerified":True,"fixedEsmAndJsonVerified":True,"guestPoweroffObserved":True,
             "arbitraryCodeExecuted":False,"firecrackerBootVerified":False,"hardwareAcceptanceVerified":False,
             "hostIsolationVerified":False,"executionAllowed":False,"budgetMicros":0,"productionCertified":False}
@@ -142,7 +150,8 @@ def run():
     initrd=INITRD
     need(kernel.is_file() and os.access(kernel,os.R_OK),"readable matching runner kernel unavailable")
     info=initrd.lstat()
-    need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==0 and (info.st_mode&0o222)==0 and 0<info.st_size<=MAX_INITRD and os.access(initrd,os.R_OK),"trusted bounded dedicated initrd required")
+    initrd_limit=TARGET_MAX_INITRD if memory_mib==TARGET_MEMORY_MIB else MAX_INITRD
+    need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==0 and (info.st_mode&0o222)==0 and 0<info.st_size<=initrd_limit and os.access(initrd,os.R_OK),"trusted bounded dedicated initrd required")
     with tempfile.TemporaryDirectory(prefix="developer-fixed-boot-") as tmp:
         work=pathlib.Path(tmp)
         bundle=work/"runtime.tar";trusted_runner_bundle(bundle)

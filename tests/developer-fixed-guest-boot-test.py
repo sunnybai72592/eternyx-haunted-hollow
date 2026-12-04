@@ -26,7 +26,9 @@ class FixedBootTest(unittest.TestCase):
         baseline=b.boot_argv(*paths,512)
         target=b.boot_argv(*paths,128)
         baseline[baseline.index("-m")+1]="128M"
+        baseline[baseline.index("-append")+1]+=" swiotlb=4096"
         self.assertEqual(target,baseline)
+        self.assertNotIn("swiotlb=noforce",target[target.index("-append")+1])
         for memory in (0,127,129,256,1024,128.0,"128",True):
             with self.assertRaises(RuntimeError): b.boot_argv(*paths,memory)
     def test_receipt_only_accepts_actual_profile(self):
@@ -44,7 +46,7 @@ class FixedBootTest(unittest.TestCase):
         result=b.verify_console(raw,0)
         self.assertTrue(result["fixedNodeGuestBootVerified"])
         for key in ("firecrackerBootVerified","hardwareAcceptanceVerified","hostIsolationVerified","executionAllowed","productionCertified"): self.assertFalse(result[key])
-        for output,code in [(raw,1),(b.PASS,0),(raw+b.PASS+b"\n",0),(raw+b.FAIL+b"\n",0),(b.PASS+b"\n"+b.RESULT,0),(raw+b"Kernel panic",0),(b.RESULT+b"\n"+b.PASS+b"\n",0),(raw+b"reboot: Restarting system",0),(b"x"*(b.MAX_CONSOLE+1),0)]:
+        for output,code in [(raw,1),(b.PASS,0),(raw+b.PASS+b"\n",0),(raw+b.FAIL+b"\n",0),(b.PASS+b"\n"+b.RESULT,0),(raw+b"Kernel panic",0),(raw+b"ETERNYX_FIXED_EARLY_INIT_FAILED",0),(b.RESULT+b"\n"+b.PASS+b"\n",0),(raw+b"reboot: Restarting system",0),(b"x"*(b.MAX_CONSOLE+1),0)]:
             with self.assertRaises(RuntimeError): b.verify_console(output,code)
     def test_diagnostics_are_fixed_vocabulary_only(self):
         result=b.console_diagnostics(b"private raw line\nLinux version 6\nETERNYX_FIXED_INIT_STARTED\n")
