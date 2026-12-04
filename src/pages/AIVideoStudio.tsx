@@ -212,12 +212,14 @@ const AIVideoStudio = () => {
               <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Local CPU project export available</Badge>
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Async job architecture prepared</Badge>
               <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Multi-provider ready</Badge>
-              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Text & image to video live</Badge>
+              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Hosted generation pilot</Badge>
             </div>
           </div>
         </section>
 
-        <HostedVideoGenerator />
+        {import.meta.env.VITE_ENABLE_HOSTED_VIDEO === "true" ? <HostedVideoGenerator /> : (
+          <p>Generation is intentionally unavailable in hosted mode. Local CPU export does not submit prompts or make paid provider calls.</p>
+        )}
 
         <CpuDurationPlan />
         <LocalVideoEditor />

@@ -3,7 +3,7 @@ export const MAX_BYTES=20*1024*1024;
 const BUCKET='pentest-evidence';
 const MIME=new Set(['application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/json']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-evidence-action,x-evidence-id,x-evidence-name,x-evidence-description,x-evidence-request-id','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const headers={'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-evidence-action,x-evidence-id,x-evidence-name,x-evidence-description,x-evidence-request-id','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(status,code)=>new Response(JSON.stringify({code}),{status,headers:{...headers,'Content-Type':'application/json'}});
 const safePath=(path,owner,engagement)=>typeof path==='string'&&path.startsWith(owner+'/'+engagement+'/')&&/^[A-Za-z0-9._-]{1,240}$/.test(path.split('/')[2]??'')&&path.split('/').length===3&&!['.','..'].includes(path.split('/')[2]);
 async function boundedBytes(req,limit){

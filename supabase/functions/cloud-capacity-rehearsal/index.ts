@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import { handleCapacityRequest } from "../_shared/cloud-capacity-service.mjs";
@@ -5,7 +6,7 @@ type Client = NonNullable<Awaited<ReturnType<typeof authenticateUser>>["supabase
 
 // The staging-only host guard executes before Auth or any database access.
 // No credential, owner, target URL, RPC name or execution flag comes from JSON.
-serve((req:Request)=>handleCapacityRequest(req,{
+serve(withBrowserOrigins((req:Request)=>handleCapacityRequest(req,{
  url:Deno.env.get("SUPABASE_URL")??"",
  gate:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_GATE")??"",
  owners:Deno.env.get("CLOUD_CAPACITY_REHEARSAL_OWNERS")??"",
@@ -31,4 +32,4 @@ serve((req:Request)=>handleCapacityRequest(req,{
   if(error)throw Error("Database unavailable");
   return data;
  }
-}));
+})));

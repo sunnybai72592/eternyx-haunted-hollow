@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 import { getSupabaseSecretKey } from "../_shared/supabase.ts";
@@ -5,7 +6,6 @@ import { isTrustedServiceRequest } from "../_shared/service-auth.ts";
 import { buildTrustedGradingPlan } from "../_shared/cbt-grading.mjs";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -14,7 +14,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   // Only scheduled trusted workers can invoke the grading service.
@@ -153,4 +153,4 @@ serve(async (req) => {
     console.error("Exam grading failed:", error);
     return reply({ error: "Exam grading failed" }, 500);
   }
-});
+}));

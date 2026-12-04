@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
-// @ts-ignore -- untyped local module
 import { assertEducationReleaseConfig } from "./src/lib/educationReleaseInterlock.mjs";
 import { createReleaseStamp } from "./scripts/releaseProvenance.mjs";
 import react from "@vitejs/plugin-react-swc";
@@ -39,6 +38,17 @@ export default defineConfig(({ mode, command }) => {
   return ({
   define: {
     __ETERNYX_BUILD_ID__: JSON.stringify(stamp.build_id),
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/[/]node_modules[/](?:react-dom|react|scheduler)[/]/.test(id) && !id.includes("?")) return "react-runtime";
+          if (/[/]node_modules[/](?:framer-motion|motion-dom|motion-utils)[/]/.test(id)) return "motion";
+          if (id.includes("/node_modules/@supabase/")) return "supabase-client";
+        },
+      },
+    },
   },
   server: {
     host: "0.0.0.0",

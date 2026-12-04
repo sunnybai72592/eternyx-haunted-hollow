@@ -1,14 +1,19 @@
 import ProjectHostedJobPanel from "@/components/developer/ProjectHostedJobPanel";
 import ProjectPrivateSnapshotPanel from "@/components/developer/ProjectPrivateSnapshotPanel";
 import ProjectPeerRevisionPanel from "@/components/developer/ProjectPeerRevisionPanel";
-import { applyLocalCompletion } from "@/lib/developerIntelligence.mjs";
-import { bundledPreviewReact } from "@/lib/developerPreviewReactBrowser.mjs";
-import { exportProjectTypeReport } from "@/lib/developerTypecheck.mjs";
+import { applyLocalCompletion } from "@/lib/developerCompletion.mjs";
+import { exportProjectTypeReport } from "@/lib/developerTypeReport.mjs";
 import { appendRuntimeHistory, summarizeRuntimeHistory } from "@/lib/developerRuntimeHistory.mjs";
 import { RUNTIME_PLAN_STORAGE, saveRuntimePlan, loadRuntimePlan, deleteRuntimePlan, runtimeStepNeedsValue } from "@/lib/developerRuntimePlanStorage.mjs";
 import { executeRuntimeSuite, validateRuntimeSuite, exportRuntimeSuiteReport } from "@/lib/developerRuntimeSuite.mjs";
 import { runtimeAssertionRequest, acceptRuntimeAssertion, RUNTIME_ASSERTION_LIMIT } from "@/lib/developerRuntimeAssertions.mjs";
-import { compileLocalPreviewModules, compileLocalPreviewBundle } from "@/lib/developerLocalPreviewModules.mjs";
+async function loadPreviewCompiler() {
+  const [compiler, { bundledPreviewReact }] = await Promise.all([
+    import("@/lib/developerLocalPreviewModules.mjs"),
+    import("@/lib/developerPreviewReactBrowser.mjs"),
+  ]);
+  return { ...compiler, bundledPreviewReact };
+}
 import { previewModuleLocation, previewScriptBaseLine } from "@/lib/developerPreviewLocations.mjs";
 import { acceptPreviewConsoleEvent, PREVIEW_LOG_LIMIT } from "@/lib/developerPreviewConsole.mjs";
 import WorkspaceArtifactSave from "@/components/workspace/WorkspaceArtifactSave";
@@ -118,7 +123,8 @@ export default function DeveloperProjectLab() {
     window.addEventListener("message",receive);
     return ()=>{window.removeEventListener("message",receive);suiteGeneration.current++;const pending=pendingAssertion.current;if(pending){window.clearTimeout(pending.timer);pendingAssertion.current=null;pending.resolve?.("cancelled");}};
   },[]);
-  const clearPreviewSession=()=>{cancelSuite();setSuiteResults([]);assertionCount.current=0;setAssertBusy(false);setAssertResult("");consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
+  const previewRequest = useRef(0);
+  const clearPreviewSession=()=>{previewRequest.current++;cancelSuite();setSuiteResults([]);assertionCount.current=0;setAssertBusy(false);setAssertResult("");consoleSession.current="";consoleCount.current=0;runtimeLocations.current=null;setPreviewLogs([]);};
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [importReplacing, setImportReplacing] = useState(false);
   const [importingFiles, setImportingFiles] = useState(false);
@@ -180,6 +186,7 @@ export default function DeveloperProjectLab() {
   const jsEntries=project.files.filter(item=>/\.(?:js|ts|jsx|tsx)$/i.test(item.name)&&!/\.d\.ts$/i.test(item.name));
   const selectedModule=jsEntries.find(item=>item.name===moduleEntry)?.name || jsEntries[0]?.name || "";
   const previewSignature = JSON.stringify([project.id,selectedEntry,currentSource,moduleMode,moduleMode?selectedModule:""]);
+  useLayoutEffect(() => () => { previewRequest.current++; }, [previewSignature]);
   const previewStale = previewHtml !== null && previewSource !== previewSignature;
   // Compare only the same working plan, values, policy and selected entry.
   // Source edits deliberately do not reset history: regression testing compares revisions.
@@ -382,10 +389,13 @@ export default function DeveloperProjectLab() {
       alert("Imported an editable project. Preview was not run automatically.");
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Import failed.", true); }
   };
-  const runPreview = () => {
+  const runPreview = async () => {
     try {
       const session=crypto.randomUUID();
-      const bundle=moduleMode?compileLocalPreviewBundle(project,selectedModule,bundledPreviewReact):null;
+      const request = ++previewRequest.current;
+      const compiler = moduleMode ? await loadPreviewCompiler() : null;
+      if (request !== previewRequest.current) return;
+      const bundle = compiler ? compiler.compileLocalPreviewBundle(project, selectedModule, compiler.bundledPreviewReact) : null;
       const html = previewDeveloperProject(project, selectedEntry, session,bundle?.script);
       const mapping=bundle?{base:previewScriptBaseLine(previewDeveloperProject(project,selectedEntry,session,"")),lines:bundle.locations}:null;
       clearPreviewSession();consoleSession.current=session;runtimeLocations.current=mapping;
@@ -453,11 +463,12 @@ export default function DeveloperProjectLab() {
     } catch (cause) { alert(cause instanceof Error ? cause.message : "Local text import failed.", true); }
     finally { setImportingFiles(false); }
   };
-  const exportStandalonePreview = () => {
+  const exportStandalonePreview = async () => {
     if (!window.confirm("Export a standalone HTML file containing your project JavaScript? Opening it outside ETERNYX may execute that code. Only open trusted code.")) return;
     try {
-      const html = moduleMode
-        ? previewDeveloperProject(project, selectedEntry, undefined, compileLocalPreviewModules(project, selectedModule,bundledPreviewReact))
+      const compiler = moduleMode ? await loadPreviewCompiler() : null;
+      const html = compiler
+        ? previewDeveloperProject(project, selectedEntry, undefined, compiler.compileLocalPreviewModules(project, selectedModule,compiler.bundledPreviewReact))
         : previewDeveloperProject(project, selectedEntry);
       download("eternyx-standalone-preview.html", html, "text/html;charset=utf-8");
       alert("Exported an offline HTML preview. It is not a deployment, hosted URL, or security certification.");

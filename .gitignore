@@ -6,10 +6,7 @@ dist/
 dist-ssr/
 coverage/
 
-# Lovable requires the root .env file to be committed for VITE_* build-time values.
-# Only put public VITE_* values in .env; never put private credentials here.
 .env
-!.env
 .env.*
 !.env.example
 *.local
@@ -43,3 +40,6 @@ lerna-debug.log*
 # Education local account recovery journal
 /education-staging-account-recovery.private.json
 /education-staging-account-recovery.private.json.tmp
+
+__pycache__/
+*.py[cod]

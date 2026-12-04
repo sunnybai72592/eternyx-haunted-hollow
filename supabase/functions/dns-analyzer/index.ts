@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { admitScanner } from "../_shared/scanner-admission.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -7,7 +8,6 @@ const DOH_RESPONSE_LIMIT_BYTES = 128 * 1024
 const REQUEST_BODY_LIMIT_BYTES = 4 * 1024
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
@@ -48,7 +48,7 @@ interface DNSAnalysisResult {
   coverage_limitations: string[];
 }
 
-serve(async (req) => {
+serve(withBrowserOrigins(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -239,7 +239,7 @@ serve(async (req) => {
       }
     )
   }
-})
+}))
 
 
 async function readLimitedRequestText(req: Request, limit: number): Promise<string> {
@@ -493,7 +493,7 @@ async function analyzeDNSConfiguration(domain: string, dnsRecords: DNSRecord[], 
 
 function calculateDNSRiskScore(vulnerabilities: DNSVulnerability[], securityFeatures: any): number {
   let score = 0
-  
+
   // Add points for vulnerabilities
   vulnerabilities.forEach(vuln => {
     switch (vuln.severity) {
@@ -503,50 +503,50 @@ function calculateDNSRiskScore(vulnerabilities: DNSVulnerability[], securityFeat
       case 'low': score += 3; break
     }
   })
-  
+
   // Deduct points for security features
   if (securityFeatures.ds_record_present) score -= 5
   if (securityFeatures.spf_configured) score -= 3
   if (securityFeatures.dmarc_configured) score -= 3
   if (securityFeatures.default_dkim_selector_found) score -= 2
   if (securityFeatures.caa_configured) score -= 2
-  
+
   return Math.max(0, Math.min(100, score))
 }
 
 function generateDNSRecommendations(vulnerabilities: DNSVulnerability[], securityFeatures: any): string[] {
   const recommendations: string[] = []
-  
+
   if (!securityFeatures.ds_record_present) {
     recommendations.push('No DS record was observed. Verify DNSSEC signing and DS delegation with your DNS provider and registrar.')
   }
-  
+
   if (!securityFeatures.spf_configured) {
     recommendations.push('Configure SPF records to prevent email spoofing')
   }
-  
+
   if (!securityFeatures.dmarc_configured) {
     recommendations.push('Implement DMARC policy for email authentication enforcement')
   }
-  
+
   if (!securityFeatures.default_dkim_selector_found) {
     recommendations.push('No TXT record was found at default._domainkey. Check the DKIM selector configured by your email provider; this analyzer checks only the default selector.')
   }
-  
+
   if (!securityFeatures.caa_configured) {
     recommendations.push('Configure CAA records to control certificate issuance')
   }
-  
+
   const vulnTypes = new Set(vulnerabilities.map(v => v.type))
-  
+
   if (vulnTypes.has('Multiple SPF Records')) {
     recommendations.push('Consolidate multiple SPF records into a single record')
   }
-  
+
   if (recommendations.length === 0) {
     recommendations.push('No issues were detected by the checks completed. Review the coverage limitations before treating this as a full DNS security assessment.')
   }
-  
+
   return recommendations
 }
 

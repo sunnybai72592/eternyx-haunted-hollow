@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { rangeActivationPermitted, readBoundedRangeJson, BoundedRangeBodyError } from "../_shared/ctf-range-dormant-rollout.mjs";
 import { authenticateUser } from "../_shared/user-auth.ts";
@@ -6,7 +7,6 @@ import {
 } from "../_shared/ctf-range-access-contract.mjs";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -17,7 +17,7 @@ const headers = {
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers });
 
-serve(async (req: Request) => {
+serve(withBrowserOrigins(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
@@ -86,4 +86,4 @@ serve(async (req: Request) => {
     console.error("Range access token generation failed");
     return reply({ error: "Session access is temporarily unavailable" }, 503);
   }
-});
+}));

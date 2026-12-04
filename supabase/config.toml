@@ -117,8 +117,8 @@ file_size_limit = "50MiB"
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "https://your-app-domain.com"
-additional_redirect_urls = ["https://your-app-domain.com"]
+site_url = "env(AUTH_SITE_URL)"
+additional_redirect_urls = ["env(AUTH_PASSWORD_RESET_URL)"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # Path to JWT signing key. DO NOT commit your signing keys file to git.
@@ -135,7 +135,7 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
@@ -169,11 +169,11 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
-secure_password_change = false
+secure_password_change = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-max_frequency = "1s"
+max_frequency = "1m"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
@@ -432,4 +432,76 @@ verify_jwt = true
 
 # Staging-only, dormant mutations by default; handler verifies Auth independently.
 [functions.cloud-capacity-rehearsal]
+verify_jwt = true
+
+[functions.ai-generation-input-upload-url]
+verify_jwt = true
+
+[functions.ai-generation-input-verify]
+verify_jwt = true
+
+[functions.ai-generation-job-cancel]
+verify_jwt = true
+
+[functions.ai-generation-job-enqueue]
+verify_jwt = true
+
+[functions.ai-generation-job-status]
+verify_jwt = true
+
+[functions.check-subscription]
+verify_jwt = true
+
+[functions.create-checkout]
+verify_jwt = true
+
+[functions.credit-snapshot]
+verify_jwt = true
+
+[functions.customer-portal]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.disable-rls]
+verify_jwt = true
+
+[functions.dns-analyzer]
+verify_jwt = true
+
+[functions.eternyx-ai-chat]
+verify_jwt = true
+
+[functions.polar-checkout]
+verify_jwt = true
+
+[functions.polar-customer-portal]
+verify_jwt = true
+
+[functions.polar-webhook]
+verify_jwt = false
+
+[functions.port-scanner]
+verify_jwt = true
+
+[functions.process-document]
+verify_jwt = true
+
+[functions.security-assistant]
+verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.subdomain-discovery]
+verify_jwt = true
+
+[functions.video-generate]
+verify_jwt = true
+
+[functions.vulnerability-scanner]
+verify_jwt = true
+
+[functions.web-scanner]
 verify_jwt = true

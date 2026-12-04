@@ -1,3 +1,4 @@
+import { withBrowserOrigins } from "../_shared/browser-origin.mjs";
 import { authenticateUser } from "../_shared/user-auth.ts";
 import {
   consumeToolCredits,
@@ -6,7 +7,6 @@ import {
 } from "../_shared/entitlements.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -90,7 +90,7 @@ async function requestAssistant(messages: Array<{ role: "user" | "assistant"; co
   return reply.trim();
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withBrowserOrigins(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -174,4 +174,4 @@ Deno.serve(async (req) => {
     console.error("Security assistant request failed");
     return json({ error: "Security Assistant could not complete the request." }, 500);
   }
-});
+}));
