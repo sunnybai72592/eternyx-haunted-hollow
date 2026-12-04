@@ -668,6 +668,33 @@ def design_foundation(page):
     assert colors["x"] >= 0 and colors["x"] + colors["width"] <= page.viewport_size["width"] + 1
 
 
+def universe_command_search(page):
+    page.goto(ORIGIN + "/")
+    trigger = page.get_by_role("button", name="Search Eternyx", exact=True)
+    expect(trigger).to_be_visible()
+    trigger.click()
+    dialog = page.get_by_role("dialog", name="Search Eternyx")
+    expect(dialog).to_be_visible()
+    search = dialog.get_by_role("combobox", name="Search destinations")
+    search.fill("zzzznotfound")
+    expect(dialog.get_by_text("No matching destinations. Try another search.")).to_be_visible()
+    search.fill("Account center")
+    expect(dialog.get_by_role("option")).to_have_count(0)
+    search.fill("JSON formatter")
+    expect(dialog.get_by_role("option", name=re.compile("JSON formatter"))).to_be_visible()
+    search.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(trigger).to_be_focused()
+    page.keyboard.press("Control+k")
+    expect(dialog).to_be_visible()
+    search.fill("JSON formatter")
+    search.press("Enter")
+    expect(page).to_have_url(ORIGIN + "/developer-studio")
+    expect(dialog).to_have_count(0)
+    page.goto(ORIGIN + "/auth")
+    expect(trigger).to_have_count(0)
+
+
 def home_task_finder(page):
     page.goto(ORIGIN + "/")
     expect(page.get_by_role("heading", name="Welcome to Eternyx")).to_be_visible()
@@ -745,6 +772,7 @@ try:
                     exercise("homepage-presence-mocked", lambda: presence(page), width, height)
                     exercise("navigation-terminal", lambda: navigation_terminal(page), width, height)
                     exercise("design-foundation", lambda: design_foundation(page), width, height)
+                    exercise("universe-command-search", lambda: universe_command_search(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
@@ -759,7 +787,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 17 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 18 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:
