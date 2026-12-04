@@ -45,7 +45,7 @@ test("5: Continue Work resumes real local scratchpad data with keyboard focus", 
 });
 
 test("6: homepage ambient light and major CTAs follow the chosen palette", () => {
-  for (const token of ['bg-primary/[0.13]', 'bg-accent/[0.13]', 'bg-primary px-6 font-bold text-primary-foreground', 'hover:bg-primary/90', 'bg-gradient-to-r from-primary/[0.08] via-accent/[0.04]']) assert.ok(home.includes(token), token);
+  for (const token of ['radial-gradient(ellipse at 80% 22%, hsl(var(--primary)/.13)', 'radial-gradient(ellipse at 12% 78%, hsl(var(--accent)/.08)', 'bg-primary px-6 font-bold text-primary-foreground', 'hover:bg-primary/90', 'bg-gradient-to-r from-primary/[0.08] via-accent/[0.04]']) assert.ok(home.includes(token), token);
   assert.doesNotMatch(home, /bg-cyan-200 px-6 font-bold/);
   assert.match(home, /motion-safe:hover:-translate-y-0\.5/);
 });
@@ -77,4 +77,14 @@ test("9: TypeScript parser detects syntax errors in the homepage task finder", (
     [],
     "Task finder must be syntactically valid before the production Vite build"
   );
+});
+
+test("10: the refined homepage preserves one main landmark, shared type tokens and public gateways", () => {
+  assert.doesNotMatch(home, /<main\b/);
+  assert.match(home, /--eternyx-type-display/);
+  assert.match(home, /--eternyx-type-h3/);
+  assert.match(home, /settings\.reducedMotion/);
+  for (const route of ["/education", "/labs", "/services-hub"]) assert.ok(home.includes('route: "' + route + '"'));
+  assert.doesNotMatch(home, /Foundation live/);
+  assert.doesNotMatch(home, /blur-\[130px\]/);
 });
