@@ -5,10 +5,6 @@ import {
   VIDEO_DRAFT_LIMITS,createLocalVideoDraft,
   readLocalVideoDraft,verifyLocalVideoDraftMedia,
 } from "@/lib/ai/localVideoDraft.mjs";
-import rendererPython from "../../gpu-worker/render_video_timeline.py?raw";
-import storyboardPython from "../../gpu-worker/assemble_video_storyboard.py?raw";
-import auditPython from "../../gpu-worker/audit_video_render.py?raw";
-import localLauncherPython from "../../gpu-worker/launch_portable_video.py?raw";
 import LocalVideoImportPrep from "@/components/LocalVideoImportPrep";
 import LocalVideoTimeline from "@/components/LocalVideoTimeline";
 import LocalVideoSequenceReview from "@/components/LocalVideoSequenceReview";
@@ -385,6 +381,12 @@ export default function LocalVideoEditor() {
     setNotice("");
     setBundleProgress("Verifying actual source media...");
     try {
+      const [{ default: rendererPython }, { default: storyboardPython }, { default: auditPython }, { default: localLauncherPython }] = await Promise.all([
+        import("../../gpu-worker/render_video_timeline.py?raw"),
+        import("../../gpu-worker/assemble_video_storyboard.py?raw"),
+        import("../../gpu-worker/audit_video_render.py?raw"),
+        import("../../gpu-worker/launch_portable_video.py?raw"),
+      ]);
       const output = await buildPortableVideoBundle({
         sources, shots, soundtrack, narration, effects, profile, quality, delivery, grade, framing, transition, camera, titles,
         rendererSources: {

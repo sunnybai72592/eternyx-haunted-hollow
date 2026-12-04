@@ -374,7 +374,7 @@ const AppContent = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <PresenceProvider><AppContent /></PresenceProvider>
     </BrowserRouter>
   </QueryClientProvider>

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ interface NavCategory {
   id: string;
   name: string;
   path: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   color: string;
   hoverColor: string;
   level?: number;
@@ -54,7 +55,7 @@ interface NavCategory {
     path: string;
     description: string;
     level?: number;
-    icon?: React.ComponentType<any>;
+    icon?: LucideIcon;
   }[];
 }
 

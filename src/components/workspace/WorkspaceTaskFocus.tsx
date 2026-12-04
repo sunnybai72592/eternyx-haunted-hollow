@@ -5,8 +5,8 @@ import { buildWorkspaceFocus } from "@/lib/workspaceTaskFocus.mjs";
 import { localCalendarDate } from "@/lib/workspaceRestore.mjs";
 import type { Database } from "@/integrations/supabase/types";
 
-type Project = any;
-type Task = any;
+type Project = Database["public"]["Tables"]["workspace_projects"]["Row"];
+type Task = Database["public"]["Tables"]["workspace_tasks"]["Row"];
 const groups = [
   { key: "all", label: "All outstanding" },
   { key: "overdue", label: "Overdue" },

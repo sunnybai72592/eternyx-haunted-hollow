@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState } from 'react';
 import { 
   Zap, ExternalLink, Download, Copy, CheckCircle, Settings, 
@@ -24,7 +25,7 @@ interface UtilityTool {
   features: string[];
   installation: string;
   link: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   color: string;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   reliability: 'Standard' | 'High' | 'Enterprise' | 'Mission-Critical';

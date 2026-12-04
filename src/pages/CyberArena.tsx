@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ interface Tool {
   id: string;
   name: string;
   description: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   category: 'scan' | 'exploit' | 'analyze' | 'monitor' | 'secure';
   difficulty: 'basic' | 'advanced' | 'expert' | 'elite';
   requiresAuth: boolean;

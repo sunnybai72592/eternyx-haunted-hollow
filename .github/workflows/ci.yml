@@ -159,6 +159,8 @@ jobs:
           node --check tests/github-actions-utils.test.mjs
           node --check src/lib/githubReleaseUtils.mjs
           node --check tests/github-release-utils.test.mjs
+      - name: Type-check application, build configuration and strict modules
+        run: npm run typecheck
       - name: Build application
         run: npm run build
       - name: Validate release provenance across generated HTML, JS and JSON

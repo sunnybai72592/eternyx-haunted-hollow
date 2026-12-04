@@ -1,26 +1,33 @@
-// Only bundled compiler declarations, never project-controlled URLs.
-import {loadTypecheckLibraries,loadReactTypeLibraries,checkProjectTypes} from "./developerTypecheck.mjs";
-const assets=import.meta.glob("/node_modules/typescript/lib/lib.{es5,es2015*,es2016*,es2017*,es2018*,es2019*,es2020*,es2021*,es2022*,dom,dom.iterable,decorators,decorators.legacy}.d.ts",{query:"?raw",import:"default"});
-let cached;
-async function compilerLibraries(){
- if(!cached)cached=loadTypecheckLibraries(name=>{
-  const load=assets["/node_modules/typescript/lib/"+name];
-  if(!load)throw new Error("Bundled compiler library unavailable.");
-  return load();
- }).catch(error=>{cached=undefined;throw error;});
- if(!cachedReact)cachedReact=loadReactTypeLibraries(path=>reactSources.get(path)).catch(error=>{cachedReact=undefined;throw error;});
- return [await cached,await cachedReact];
+// Vite resolves these fixed paths at build time. Project files cannot select URLs.
+import { loadTypecheckLibraries, loadReactTypeLibraries, checkProjectTypes } from "./developerTypecheck.mjs";
+const declarations = import.meta.glob([
+  "/node_modules/typescript/lib/lib.{es5,es2015*,es2016*,es2017*,es2018*,es2019*,es2020*,es2021*,es2022*,dom,dom.iterable,decorators,decorators.legacy}.d.ts",
+  "/node_modules/@types/{react/index,react/global,react-dom/index,react-dom/client,prop-types/index}.d.ts",
+  "/node_modules/csstype/index.d.ts",
+], { query: "?url&no-inline", import: "default", eager: true });
+
+async function readDeclaration(path) {
+  const url = declarations["/node_modules/" + path];
+  if (!url) throw new Error("Bundled compiler declaration unavailable.");
+  const response = await fetch(url, { mode: "same-origin", credentials: "same-origin", redirect: "error" });
+  if (!response.ok) throw new Error("Could not load compiler declaration.");
+  return response.text();
 }
 
-export async function checkBrowserProjectTypes(project){return checkProjectTypes(project,...await compilerLibraries());}
-export async function inspectBrowserSymbol(project,file,position){const {inspectLocalSymbol}=await import("./developerIntelligence.mjs");const [libs,react]=await compilerLibraries();return inspectLocalSymbol(project,libs,react,file,position);}
+let libraries;
+function compilerLibraries() {
+  libraries ??= Promise.all([
+    loadTypecheckLibraries(name => readDeclaration("typescript/lib/" + name)),
+    loadReactTypeLibraries(readDeclaration),
+  ]).catch(error => { libraries = undefined; throw error; });
+  return libraries;
+}
 
-// Loaded only by an explicit compiler action, from the existing lockfile.
-import reactIndex from "../../node_modules/@types/react/index.d.ts?raw";
-import reactGlobal from "../../node_modules/@types/react/global.d.ts?raw";
-import domIndex from "../../node_modules/@types/react-dom/index.d.ts?raw";
-import domClient from "../../node_modules/@types/react-dom/client.d.ts?raw";
-import propTypes from "../../node_modules/@types/prop-types/index.d.ts?raw";
-import cssTypes from "../../node_modules/csstype/index.d.ts?raw";
-const reactSources=new Map([["@types/react/index.d.ts",reactIndex],["@types/react/global.d.ts",reactGlobal],["@types/react-dom/index.d.ts",domIndex],["@types/react-dom/client.d.ts",domClient],["@types/prop-types/index.d.ts",propTypes],["csstype/index.d.ts",cssTypes]]);
-let cachedReact;
+export async function checkBrowserProjectTypes(project) {
+  return checkProjectTypes(project, ...await compilerLibraries());
+}
+export async function inspectBrowserSymbol(project, file, position) {
+  const { inspectLocalSymbol } = await import("./developerIntelligence.mjs");
+  const [libs, react] = await compilerLibraries();
+  return inspectLocalSymbol(project, libs, react, file, position);
+}

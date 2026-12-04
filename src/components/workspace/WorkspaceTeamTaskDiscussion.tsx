@@ -13,8 +13,8 @@ import {
 } from "@/lib/workspaceTeamDiscussion.mjs";
 import { teamMemberLabel } from "@/lib/workspaceTeamUtils.mjs";
 
-type Comment=any;
-type Step=any;
+type Comment=Database["public"]["Tables"]["workspace_team_task_comments"]["Row"];
+type Step=Database["public"]["Tables"]["workspace_team_task_steps"]["Row"];
 
 export default function WorkspaceTeamTaskDiscussion({
   owner, spaceId, taskId, role, active, disabled, onChanged, refreshKey,
@@ -68,12 +68,12 @@ export default function WorkspaceTeamTaskDiscussion({
     await checkIdentity(expected);
     if(!current())return;
     const [c,s]=await Promise.all([
-      (supabase as any).from("workspace_team_task_comments")
+      supabase.from("workspace_team_task_comments")
         .select("*",{count:"exact"})
         .eq("space_id",expected.spaceId).eq("task_id",expected.taskId)
         .order("created_at",{ascending:false}).order("id",{ascending:false})
         .limit(200),
-      (supabase as any).from("workspace_team_task_steps")
+      supabase.from("workspace_team_task_steps")
         .select("*",{count:"exact"})
         .eq("space_id",expected.spaceId).eq("task_id",expected.taskId)
         .order("created_at",{ascending:true}).order("id",{ascending:true})
@@ -151,7 +151,7 @@ export default function WorkspaceTeamTaskDiscussion({
     event.preventDefault();
     void run(async()=>{
       const body=validateTeamCommentBody(commentBody);
-      const {data,error:rpcError}=await (supabase as any).rpc("workspace_team_post_comment",{
+      const {data,error:rpcError}=await supabase.rpc("workspace_team_post_comment",{
         p_space_id:spaceId,p_task_id:taskId,p_body:body,
       });
       if(rpcError||!data)throw new Error(rpcError?.message??"Comment was not saved");
@@ -161,7 +161,7 @@ export default function WorkspaceTeamTaskDiscussion({
     event.preventDefault();
     void run(async()=>{
       const title=validateTeamStepTitle(stepTitle);
-      const {data,error:rpcError}=await (supabase as any).rpc("workspace_team_add_step",{
+      const {data,error:rpcError}=await supabase.rpc("workspace_team_add_step",{
         p_space_id:spaceId,p_task_id:taskId,p_title:title,
       });
       if(rpcError||!data)throw new Error(rpcError?.message??"Step was not added");
@@ -169,7 +169,7 @@ export default function WorkspaceTeamTaskDiscussion({
   };
   const check=(step:Step)=>{
     void run(async()=>{
-      const {data,error:rpcError}=await (supabase as any).rpc("workspace_team_check_step",{
+      const {data,error:rpcError}=await supabase.rpc("workspace_team_check_step",{
         p_space_id:spaceId,p_step_id:step.id,p_done:!step.done,
         p_expected_updated_at:step.updated_at,
       });
@@ -180,7 +180,7 @@ export default function WorkspaceTeamTaskDiscussion({
   const removeStep=(step:Step)=>{
     if(!window.confirm("Remove this shared checklist step? A team activity event will remain."))return;
     void run(async()=>{
-      const {data,error:rpcError}=await (supabase as any).rpc("workspace_team_remove_step",{
+      const {data,error:rpcError}=await supabase.rpc("workspace_team_remove_step",{
         p_space_id:spaceId,p_step_id:step.id,
       });
       if(rpcError||data!==true)throw new Error(rpcError?.message??"Step was not removed");
@@ -189,7 +189,7 @@ export default function WorkspaceTeamTaskDiscussion({
   const redact=(comment:Comment)=>{
     if(!window.confirm("Redact this shared comment permanently? Its original text cannot be restored."))return;
     void run(async()=>{
-      const {data,error:rpcError}=await (supabase as any).rpc("workspace_team_redact_comment",{
+      const {data,error:rpcError}=await supabase.rpc("workspace_team_redact_comment",{
         p_space_id:spaceId,p_comment_id:comment.id,
       });
       if(rpcError||data!==true)throw new Error(rpcError?.message??"Comment was not redacted");

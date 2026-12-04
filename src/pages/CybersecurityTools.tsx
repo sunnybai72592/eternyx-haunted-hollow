@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState } from 'react';
 import { 
   Shield, ExternalLink, Download, Copy, CheckCircle, AlertTriangle, 
@@ -26,7 +27,7 @@ interface SecurityTool {
   features: string[];
   installation: string;
   link: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   color: string;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
   riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';

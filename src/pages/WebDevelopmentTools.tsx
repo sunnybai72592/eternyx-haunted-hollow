@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState } from 'react';
 import { 
   Code, ExternalLink, Download, Copy, CheckCircle, Wrench, Zap, Globe, 
@@ -26,7 +27,7 @@ interface Tool {
   features: string[];
   installation: string;
   link: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   color: string;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   popularity: number;

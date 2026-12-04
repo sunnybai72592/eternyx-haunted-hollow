@@ -5,7 +5,7 @@ import {supabase} from "@/integrations/supabase/client";
 import type {Database} from "@/integrations/supabase/types";
 import {workspacePortfolioDirectory,workspacePortfolioTeam,workspacePortfolioTotals,workspacePortfolioScope,workspacePortfolioReportRows,buildWorkspacePortfolioCsv} from "@/lib/workspaceTeamPortfolio.mjs";
 
-type Space=any;
+type Space=Database["public"]["Tables"]["workspace_team_spaces"]["Row"];
 type Summary={id:string;name:string;status:string;role:string;memberCount:number;total:number;done:number;open:number;overdue:number;urgent:number;mine:number;unassigned:number;state:"verified"};
 type Result=Summary|{id:string;state:"unavailable"};
 export default function WorkspaceTeamPortfolio({owner,spaces,today,onOpenTeam}:{owner:string;spaces:Space[];today:string;onOpenTeam:(id:string)=>void}){
@@ -54,8 +54,8 @@ export default function WorkspaceTeamPortfolio({owner,spaces,today,onOpenTeam}:{
       if(!current())throw Error("Portfolio scope changed");
       if(row.state!=="verified"){checked.push(row);continue;}
       const [space,self]=await Promise.all([
-        (supabase as any).from("workspace_team_spaces").select("id,name,status").eq("id",row.id).single(),
-        (supabase as any).from("workspace_team_members").select("user_id,space_id,role").eq("space_id",row.id).eq("user_id",owner).single(),
+        supabase.from("workspace_team_spaces").select("id,name,status").eq("id",row.id).single(),
+        supabase.from("workspace_team_members").select("user_id,space_id,role").eq("space_id",row.id).eq("user_id",owner).single(),
       ]);
       if(!current())throw Error("Portfolio scope changed");
       if(space.error||self.error||space.data?.id!==row.id||space.data.name!==row.name||
@@ -79,14 +79,14 @@ export default function WorkspaceTeamPortfolio({owner,spaces,today,onOpenTeam}:{
         if(!current())return;
         try{
           const [m,t]=await Promise.all([
-            (supabase as any).from("workspace_team_members").select("user_id,space_id,role",{count:"exact"}).eq("space_id",id).limit(20),
-            (supabase as any).from("workspace_team_tasks").select("id,space_id,status,priority,due_on,assignee_id",{count:"exact"}).eq("space_id",id).limit(500),
+            supabase.from("workspace_team_members").select("user_id,space_id,role",{count:"exact"}).eq("space_id",id).limit(20),
+            supabase.from("workspace_team_tasks").select("id,space_id,status,priority,due_on,assignee_id",{count:"exact"}).eq("space_id",id).limit(500),
           ]);
           if(m.error||t.error)throw Error("Team snapshot unavailable");
           // Recheck membership and metadata after the task read, not just the cached directory.
           const [fresh,self]=await Promise.all([
-            (supabase as any).from("workspace_team_spaces").select("id,owner_id,name,status").eq("id",id).single(),
-            (supabase as any).from("workspace_team_members").select("user_id,space_id,role").eq("space_id",id).eq("user_id",owner).single(),
+            supabase.from("workspace_team_spaces").select("id,owner_id,name,status").eq("id",id).single(),
+            supabase.from("workspace_team_members").select("user_id,space_id,role").eq("space_id",id).eq("user_id",owner).single(),
           ]);
           await checkOwner();
           if(!current())return;

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ interface AuditResult {
 interface AuditCategory {
   id: string;
   name: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   description: string;
   tests: number;
   passed: number;

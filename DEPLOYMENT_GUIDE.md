@@ -25,11 +25,11 @@ cp .env.example .env
 # Edit .env with your configuration
 ```
 
-3. **Database Setup**
-```bash
-# Apply Supabase schema
-psql -h your-supabase-host -U postgres -d postgres -f supabase-schema.sql
-```
+3. **Database setup**
+
+Use the reviewed migration sequence under `supabase/migrations/` for the target environment. The SQL snapshots under `docs/archive/schema/` are historical references.
+
+Configure `AUTH_SITE_URL` and `AUTH_PASSWORD_RESET_URL` for that environment before applying its Auth configuration. Set the Edge Function secret `BROWSER_ALLOWED_ORIGINS` to its comma-separated exact browser origins. Test email confirmation, recovery, and browser preflight in staging before release.
 
 4. **Start Development Server**
 ```bash

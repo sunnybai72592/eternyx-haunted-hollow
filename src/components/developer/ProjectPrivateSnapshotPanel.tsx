@@ -41,13 +41,13 @@ export default function ProjectPrivateSnapshotPanel({project,onRestore}:{project
  };
  const readProjects=()=>void run(async(id,token)=>{
   setProjects([]);setCatalog([]);setTarget("");setSelected("");setVerifiedOwner("");
-  const {data,count,error}=await (supabase as any).from("workspace_projects").select("id,owner_id,name,status",{count:"exact"}).eq("owner_id",id).eq("status","active").order("name").limit(100);
+  const {data,count,error}=await supabase.from("workspace_projects").select("id,owner_id,name,status",{count:"exact"}).eq("owner_id",id).eq("status","active").order("name").limit(100);
   if(error)throw Error("Private Workspace projects unavailable.");
   const rows=verifyArtifactProjects(data,count,id);await identity(id,token);
   setProjects(rows);setVerifiedOwner(id);setMessage("Active private projects verified.");
  });
  const verifyTarget=async(scope:Scope,token:number)=>{
-  const result=await (supabase as any).from("workspace_projects").select("id,owner_id,status").eq("id",scope.projectId).eq("owner_id",scope.owner).eq("status","active").maybeSingle();
+  const result=await supabase.from("workspace_projects").select("id,owner_id,status").eq("id",scope.projectId).eq("owner_id",scope.owner).eq("status","active").maybeSingle();
   await identity(scope.owner,token);
   if(result.error||!result.data||result.data.id!==scope.projectId||result.data.owner_id!==scope.owner||result.data.status!=="active"||latest.current.target!==scope.projectId)throw Error("Selected private project unavailable.");
  };
@@ -59,7 +59,7 @@ export default function ProjectPrivateSnapshotPanel({project,onRestore}:{project
   if(!window.confirm("Save the complete project source to your private staging Workspace? Remove credentials and secrets first. A new note will be created."))return;
   if(!current(id,token)||latest.current.signature!==signature)return;
   const title=("Developer source — "+project.name).slice(0,160);
-  const result=await (supabase as any).from("workspace_items").insert({owner_id:id,project_id:target,kind:"note",title,note_text:body}).select("id,owner_id,project_id,kind,note_text").single();
+  const result=await supabase.from("workspace_items").insert({owner_id:id,project_id:target,kind:"note",title,note_text:body}).select("id,owner_id,project_id,kind,note_text").single();
   await identity(id,token);
   if(result.error||!result.data?.id||result.data.owner_id!==id||result.data.project_id!==target||result.data.kind!=="note"||result.data.note_text!==body)throw Error("Save outcome unconfirmed. Check Workspace before retrying.");
   setCatalog([]);setSelected("");setMessage("Verified private source snapshot saved. Refresh snapshot list to reopen.");
@@ -68,7 +68,7 @@ export default function ProjectPrivateSnapshotPanel({project,onRestore}:{project
   setCatalog([]);setSelected("");
   if(verifiedOwner!==id||!target)return;
   await verifyTarget({owner:id,projectId:target},token);
-  const {data,count,error}=await (supabase as any).from("workspace_items").select("id,owner_id,project_id,kind,title,revision",{count:"exact"}).eq("owner_id",id).eq("project_id",target).eq("kind","note").like("note_text",PRIVATE_SNAPSHOT_PREFIX+"%").order("created_at",{ascending:false}).limit(100);
+  const {data,count,error}=await supabase.from("workspace_items").select("id,owner_id,project_id,kind,title,revision",{count:"exact"}).eq("owner_id",id).eq("project_id",target).eq("kind","note").like("note_text",PRIVATE_SNAPSHOT_PREFIX+"%").order("created_at",{ascending:false}).limit(100);
   if(error)throw Error("Private snapshot list unavailable.");
   const rows=verifySnapshotCatalog(data,count,id,target);
   await verifyTarget({owner:id,projectId:target},token);setCatalog(rows);setMessage("Verified "+rows.length+" source snapshot(s).");
@@ -76,7 +76,7 @@ export default function ProjectPrivateSnapshotPanel({project,onRestore}:{project
  const restore=()=>void run(async(id,token)=>{
   const row=catalog.find(x=>x.id===selected);if(verifiedOwner!==id||!row)return;
   await verifyTarget({owner:id,projectId:target},token);
-  const result=await (supabase as any).from("workspace_items").select("id,owner_id,project_id,kind,revision,note_text").eq("id",row.id).eq("owner_id",id).eq("project_id",target).eq("revision",row.revision).eq("kind","note").maybeSingle();
+  const result=await supabase.from("workspace_items").select("id,owner_id,project_id,kind,revision,note_text").eq("id",row.id).eq("owner_id",id).eq("project_id",target).eq("revision",row.revision).eq("kind","note").maybeSingle();
   if(result.error||!result.data)throw Error("Snapshot changed. Refresh the list.");
   const next=await restorePrivateDeveloperSnapshot(result.data,{owner:id,projectId:target,id:row.id,revision:row.revision,newId:crypto.randomUUID()});
   await verifyTarget({owner:id,projectId:target},token);
