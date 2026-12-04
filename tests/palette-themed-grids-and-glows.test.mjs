@@ -40,5 +40,6 @@ test("all five palettes remain available, with warning/error colors and auth dar
     assert.ok(css.includes(":root[data-eternyx-palette='" + p + "']"));
   }
   assert.match(read("src/styles/lamp-auth.css"), /background: #020304;/);
-  assert.match(read("src/App.tsx"), /<div className="eternyx-page-toolbar">\s*\{showBackButton && <BackButton \/>\}\s*<EternyxPaletteDock site\s*\/>/);
+  assert.doesNotMatch(read("src/App.tsx"), /EternyxPaletteDock/);
+  assert.match(read("src/pages/Settings.tsx"), /<EternyxPaletteDock\s*\/>/);
 });
