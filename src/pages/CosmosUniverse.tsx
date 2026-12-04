@@ -9,6 +9,9 @@ import { applyUniverseCommand, createUniverseWorld, screenToWorld, zoomAt, COSMO
 import { addBookmark, detailLevel, findNodes, fitNodes, BOOKMARK_LIMIT, type CameraBookmark } from "@/features/spatial-universe/navigation";
 import { CAMERA_BOOKMARK_ID, createBookmarkRepository } from "@/features/spatial-universe/bookmarkRepository";
 
+import { mergeUniverseWorld, sameWorld } from "@/features/spatial-universe/merge";
+import { openCosmosSync } from "@/features/spatial-universe/localSync";
+
 const WORLD_ID = "cosmos-world-v1";
 const initialCamera: CameraState = {x:24,y:24,zoom:1};
 const clamp = (n:number) => Math.max(-COSMOS_LIMITS.coordinate,Math.min(COSMOS_LIMITS.coordinate,n));
@@ -38,11 +41,15 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   const [preview,setPreview] = useState<{id:string;x:number;y:number}|null>(null);
   const gate = useRef<OctadGateway|null>(null);
   const digest = useRef<string|undefined>();
+  const baseWorld = useRef<UniverseWorld>(createUniverseWorld());
+  const sync = useRef<ReturnType<typeof openCosmosSync>>(null);
+  const [syncStatus,setSyncStatus] = useState("Local synchronization starts after opening the canvas.");
   const alive = useRef(false);
   const inFlight = useRef(false);
   const drag = useRef<Drag|null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const chosen = world.nodes.find(n=>n.id===selected);
+  const inspectorDirty=!!chosen&&(title!==chosen.title||content!==chosen.content);
   const level=detailLevel(camera.zoom);
   const matches=findNodes(world.nodes,query);
   const currentScope = () => {
@@ -54,11 +61,20 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     return ()=>{alive.current=false;gate.current?.close();gate.current=null;};
   },[]);
   useEffect(()=>{
-    if(!dirty&&!bookmarkDirty)return;
+    if(!ready)return;
+    const s=openCosmosSync(scope,()=>{
+      if(alive.current&&currentScope())setSyncStatus("Another tab saved this canvas. Merge saved changes or reopen to review.");
+    });
+    sync.current=s;
+    setSyncStatus(s?"Local tab notifications enabled.":"Tab notifications unavailable; saves still check for concurrent changes.");
+    return ()=>{s?.close();if(sync.current===s)sync.current=null;};
+  },[ready,scope]);
+  useEffect(()=>{
+    if(!dirty&&!bookmarkDirty&&!inspectorDirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
     window.addEventListener("beforeunload",warn);
     return ()=>window.removeEventListener("beforeunload",warn);
-  },[dirty,bookmarkDirty]);
+  },[dirty,bookmarkDirty,inspectorDirty]);
   function select(id:string) {
     const n=world.nodes.find(v=>v.id===id);
     setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
@@ -68,30 +84,62 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     try {setWorld(applyUniverseCommand(world,command));setDirty(true);setStatus("Unsaved changes.");}
     catch {setStatus("Change rejected: invalid input or canvas capacity reached.");}
   }
-  async function storage(action:"open"|"save"|"reload") {
+  async function storage(action:"open"|"save"|"reload"|"merge") {
     if(inFlight.current||!currentScope()||!alive.current)return;
-    if(action==="reload"&&dirty&&!window.confirm("Discard unsaved canvas changes and reopen the last saved world?"))return;
+    if((action==="save"||action==="merge")&&inspectorDirty){setStatus("Apply the node edit before saving or merging.");return;}
+    if(action==="reload"&&(dirty||inspectorDirty)&&!window.confirm("Discard unsaved canvas changes and reopen the last saved world?"))return;
     inFlight.current=true;setBusy(true);
     try{
       let g=gate.current;
       if(!g){g=await openOctadGateway(scope,owner);if(!alive.current||!currentScope()){g.close();return;}gate.current=g;}
       const repo=createCosmosRepository(g.bind("cosmos-canvas","cosmos"));
-      const cap=g.issue({subject:"cosmos-canvas",engine:"cosmos",artifactId:WORLD_ID,actions:action==="save"?["write"]:["read"],ttlMs:60000});
+      const cap=g.issue({subject:"cosmos-canvas",engine:"cosmos",artifactId:WORLD_ID,actions:action==="save"?["read","write"]:["read"],ttlMs:60000});
       try {
-        if(action==="save"){
-          const result=await repo.save(cap,{id:WORLD_ID,createdAt:new Date().toISOString(),parentIds:[]},world,digest.current);
-          if(alive.current&&currentScope()){digest.current=result.digest;setDirty(false);setStatus("Saved to this browser.");}
+        if(action==="save"||action==="merge"){
+          const latest=await repo.load(cap,WORLD_ID);
+          if(!alive.current||!currentScope())return;
+          if(!latest&&digest.current!==undefined)throw new Error("saved canvas removed");
+          const remote=latest?.world??createUniverseWorld();
+          const changed=latest?.digest!==digest.current;
+          let next=world;
+          if(changed){
+            const result=mergeUniverseWorld(baseWorld.current,world,remote);
+            if(!result.ok){
+              setSyncStatus("Merge conflict: "+result.conflicts.length+" incompatible change(s). Neither version was overwritten.");
+              setStatus("Your unsaved work is intact. Review the conflict before reopening.");
+              return;
+            }
+            next=result.world;
+          }
+          if(action==="merge"){
+            baseWorld.current=remote;digest.current=latest?.digest;
+            setWorld(next);setDirty(!sameWorld(next,remote));
+            setSelected("");setTarget("");setTitle("");setContent("");
+            setSyncStatus(changed?"Saved changes merged into this canvas. Save to commit any remaining edits.":"Canvas is already based on the latest saved version.");
+            setStatus("Saved changes checked.");
+            return;
+          }
+          const result=await repo.save(cap,{id:WORLD_ID,createdAt:new Date().toISOString(),parentIds:[]},next,latest?.digest);
+          if(alive.current&&currentScope()){
+            digest.current=result.digest;baseWorld.current=next;setWorld(next);setDirty(false);
+            if(changed){setSelected("");setTarget("");setTitle("");setContent("");}
+            setStatus("Saved to this browser.");
+            setSyncStatus(changed?"Concurrent changes merged and saved.":"Canvas saved; other open tabs notified when available.");
+            if(result.changed)sync.current?.announce();
+          }
         }else{
           const result=await repo.load(cap,WORLD_ID);
           if(alive.current&&currentScope()){
-            setWorld(result?.world??createUniverseWorld());digest.current=result?.digest;setDirty(false);
+            const loaded=result?.world??createUniverseWorld();
+            setWorld(loaded);baseWorld.current=loaded;digest.current=result?.digest;setDirty(false);
+            if(action==="reload")setSyncStatus("Latest saved canvas reopened.");
             setSelected("");setTarget("");setTitle("");setContent("");setReady(true);
             setStatus(result?"Saved canvas reopened.":"New local canvas. Save when ready.");
           }
         }
       }finally{g.revoke(cap);}
     }catch(error){
-      if(alive.current&&currentScope())setStatus(String(error).includes("conflict")||String(error).includes("already exists")?"Another tab changed the saved canvas. Your unsaved work is intact; reopen only when ready to discard it.":"Local storage operation failed. Your visible canvas has not been replaced.");
+      if(alive.current&&currentScope())setStatus(String(error).includes("conflict")||String(error).includes("already exists")||String(error).includes("saved canvas removed")?"Another tab changed the saved canvas. Your unsaved work is intact; reopen only when ready to discard it.":"Local storage operation failed. Your visible canvas has not been replaced.");
     }finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
   }
   async function bookmarkStorage(action:"load"|"save") {
@@ -160,10 +208,12 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
       {!ready?<Button onClick={()=>void storage("open")} disabled={busy}>Open local canvas</Button>:<>
         <Button onClick={()=>void storage("save")} disabled={busy||!dirty}><Save/>Save canvas</Button>
         <Button variant="outline" onClick={()=>void storage("reload")} disabled={busy}>Reopen saved canvas</Button>
+        <Button variant="outline" onClick={()=>void storage("merge")} disabled={busy}>Merge saved changes</Button>
         <span className="text-sm text-muted-foreground">{world.nodes.length}/128 nodes · {world.edges.length}/256 links</span>
       </>}
     </div>
     <p role="status" className="text-sm min-h-6 text-foreground">{status}</p>
+    {ready&&<p role="status" data-testid="cosmos-sync-status" className="text-xs text-muted-foreground break-words">{syncStatus}</p>}
     {ready&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
       <section className="min-w-0 space-y-2" aria-label="Spatial canvas">
         <div className="flex flex-wrap items-center gap-2">
