@@ -17,11 +17,11 @@ def main():
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-for (const name of ['artifacts','communication','vault','governance','gateway','index','kernel','repository','exchange']) {
-  const source = fs.readFileSync((['kernel','repository','exchange'].includes(name)?'src/features/spatial-universe/':'src/core/octad/')+name+'.ts','utf8');
+for (const name of ['artifacts','communication','vault','governance','gateway','index','kernel','repository','exchange','memoryKernel','memoryRepository']) {
+  const source = fs.readFileSync((['memoryKernel','memoryRepository'].includes(name)?'src/features/semantic-memory/':['kernel','repository','exchange'].includes(name)?'src/features/spatial-universe/':'src/core/octad/')+name+'.ts','utf8');
   const out = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
   if(out.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error)) throw Error('TS syntax failure: '+name);
-  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replaceAll('../../core/octad','./index.js').replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index|kernel)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
+  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replaceAll('../../core/octad','./index.js').replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index|kernel|memoryKernel)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
 }
 """.replace("\\\\", "\\"), str(root)], cwd=ROOT, check=True)
         (root / "index.html").write_text("<!doctype html><title>Disposable Octad Vault acceptance</title>", encoding="utf-8")
@@ -254,9 +254,49 @@ for (const name of ['artifacts','communication','vault','governance','gateway','
                   try{x.copyImportedWorld(full,w,()=> 'new-'+ ++i);return false;}catch{}
                   return full.nodes.length===128;
                 }""")
+                assert a.evaluate("""async () => {
+                  const sdk=await import('/index.js'), m=await import('/memoryKernel.js');
+                  const {createMemoryRepository,MNEMOS_LIBRARY_ID}=await import('/memoryRepository.js');
+                  const g=await sdk.openOctadGateway('mnemos-fixture','owner');
+                  try{
+                    const client=g.bind('memory','mnemos'), repo=createMemoryRepository(client);
+                    const spec={subject:'memory',engine:'mnemos',artifactId:MNEMOS_LIBRARY_ID,actions:['read','write'],ttlMs:60000};
+                    const cap=g.issue(spec);
+                    const library=m.applyMemoryCommand(m.createMemoryLibrary(),{type:'add',document:{id:'steel',title:'Corrosion',text:'Steel corrosion protection',sourceId:null,sourceDigest:null}});
+                    const result=await repo.save(cap,library);
+                    const loaded=await repo.load(cap);
+                    if(loaded?.digest!==result.digest)return false;
+                    const index=m.createMemoryIndex(loaded.library);
+                    if(index.search('steel')[0]?.id!=='steel')return false;
+                    index.close();
+                    const x=await import('/exchange.js');
+                    const read=g.issue({subject:'canvas',engine:'cosmos',artifactId:MNEMOS_LIBRARY_ID,actions:['read'],ttlMs:60000});
+                    const meta=await x.inspectArtifactReference(g.bind('canvas','cosmos'),read,MNEMOS_LIBRARY_ID);
+                    if(meta?.engine!=='mnemos'||meta.digest!==result.digest||'payload' in meta)return false;
+                    const changed=m.applyMemoryCommand(library,{type:'add',document:{id:'z',title:'Other',text:'A local note',sourceId:null,sourceDigest:null}});
+                    const updated=await repo.save(cap,changed,result.digest);
+                    try{await repo.save(cap,library,result.digest);return false;}catch(e){if(!String(e).includes('conflict'))return false;}
+                    g.revoke(cap);
+                    try{await repo.load(cap);return false;}catch(e){if(!String(e).includes('denied'))return false;}
+                    window.mnemosDigest=updated.digest;return true;
+                  }finally{g.close();}
+                }""")
+                mnemos_digest=a.evaluate("mnemosDigest")
+                a.reload()
+                assert a.evaluate("""async digest=>{
+                  const sdk=await import('/index.js');
+                  const {createMemoryRepository,MNEMOS_LIBRARY_ID}=await import('/memoryRepository.js');
+                  const g=await sdk.openOctadGateway('mnemos-fixture','owner');
+                  try{
+                    const repo=createMemoryRepository(g.bind('memory','mnemos'));
+                    const cap=g.issue({subject:'memory',engine:'mnemos',artifactId:MNEMOS_LIBRARY_ID,actions:['read'],ttlMs:60000});
+                    const v=await repo.load(cap);
+                    return v?.digest===digest&&v.library.documents.length===2;
+                  }finally{g.close();}
+                }""",mnemos_digest)
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True,"cosmos_exchange":True,"cosmos_recovery":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True,"cosmos_exchange":True,"cosmos_recovery":True,"mnemos_repository":True}))
         finally:
             server.shutdown()
             server.server_close()

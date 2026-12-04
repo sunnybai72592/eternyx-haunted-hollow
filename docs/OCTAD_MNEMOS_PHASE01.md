@@ -1,0 +1,9 @@
+# Mnemos Phase 01 — Universal Memory Kernel
+
+A bounded, immutable local memory library accepts explicitly supplied text documents, titles and optional paired artifact ID/digest provenance hints. No automatic indexing, remote fetch, model or provider. Source hints do not prove authorship or confer permissions. Initial limit: 64 documents, 4096 UTF-16 code units per text, 120 per title, 128 KiB total UTF-8 JSON.
+
+The ephemeral index normalizes Unicode (NFKC), matches literal Unicode word tokens, ranks title hits plus logarithmic body term frequency, and returns exact source excerpts with UTF-16 offsets. Similarity edges use bag-of-words cosine similarity with deterministic ordering and bounded result counts. This is lexical retrieval, not learned semantic embeddings, generated answers or synonym reasoning. Rebuild/close the old index after deletion; persisted data changes require explicit governed save. Not a secure erasure guarantee.
+
+The memory repository uses the public Octad SDK, exact read/write capabilities, and digest-based CAS. Future UI composition must reuse Cosmos's existing account-labelled or guest scope for intentional interoperability; local scope is not authentication or encryption. Tests use a separate disposable scope. Actual Mnemos artifacts are inspectable through the existing Cosmos metadata adapter without exposing payload to that inspector. No user-facing route yet.
+
+Four utility regression groups and extended disposable Chrome acceptance cover validation, deterministic search, source excerpts, relationships, deletion, repository persistence, CAS and revoked access, plus real Mnemos-to-Cosmos metadata exchange. CI strict type-check includes the new feature. No new dependencies, hosted resources, database migration, production deployment or paid infrastructure.
