@@ -30,8 +30,9 @@ def digest(value):
 
 def read_bytes(path,limit):
     """Read a bounded regular local file once; snapshot for execution."""
-    if path.is_symlink():raise ValueError("Symlink inputs are not allowed")
-    with path.open("rb") as stream:
+    if path.is_symlink() or not path.is_file():raise ValueError("Require a regular non-symlink input")
+    flags=os.O_RDONLY|getattr(os,"O_BINARY",0)|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0)
+    with os.fdopen(os.open(path,flags),"rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):raise ValueError("Require a regular file")
         data=stream.read(limit+1)
     if not 0<len(data)<=limit:raise ValueError("Input exceeds size budget")
