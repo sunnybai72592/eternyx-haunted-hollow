@@ -1,0 +1,7 @@
+# Cosmos Phase 02 — Interactive spatial canvas
+
+Adds a lazy-loaded /universe page with palette-aware cards, pan/zoom, pointer drag, keyboard-accessible inspector alternatives, node creation/editing/resizing/removal, directed connections, and explicit save/reopen via the governed repository. References are inert, not navigable or executable. Existing authentication state is used only to select a logical local namespace; guests remain supported and share a browser-local guest canvas. No backend operations are added by Cosmos. The route remounts on scope changes and closes the previous gateway. Local namespaces are not a security boundary. No secrets should be stored.
+
+Save is explicit; compare-and-swap conflicts preserve the visible unsaved world. Reloading a dirty world requires confirmation. Browser navigation or a scope switch may lose unsaved edits; browser reload has a beforeunload warning where supported. No automatic storage fallback or cloud synchronization. The current spatial bounds and quotas remain in force. This is an initial interactive canvas, not unbounded geometry, semantic zoom, CRDT or cross-device collaboration.
+
+Browser acceptance uses the built local preview with external requests blocked, in disposable desktop/mobile browser contexts. It exercises create/edit, connect, move, zoom, save/reload and persistence without a real account. No new dependencies, production deployment, external provider activation or database migration.
