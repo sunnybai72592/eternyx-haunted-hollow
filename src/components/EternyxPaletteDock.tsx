@@ -2,12 +2,12 @@ import { Check } from 'lucide-react';
 import { ETERNYX_PALETTES, useEternyxPalette } from '@/lib/eternyxPalette';
 import '@/styles/eternyx-palettes.css';
 
-/** Reusable swatch controls for /auth and the shared in-flow page toolbar. */
-export function EternyxPaletteDock({ site = false }: { site?: boolean }) {
+/** Accent selection is mounted only in authenticated account settings. */
+export function EternyxPaletteDock() {
   const { palette, choosePalette } = useEternyxPalette();
   return (
     <div
-      className={site ? 'eternyx-palette-site auth-palette-dock' : 'auth-palette-dock'}
+      className="eternyx-settings-palette"
       role="group"
       aria-label="ETERNYX color palette"
     >
@@ -15,16 +15,18 @@ export function EternyxPaletteDock({ site = false }: { site?: boolean }) {
         <button
           key={item.id}
           type="button"
-          className="auth-palette-button"
+          className="eternyx-settings-swatch"
           data-swatch={item.id}
           title={item.name}
           aria-label={item.name}
           aria-pressed={palette === item.id}
           onClick={() => choosePalette(item.id)}
         >
-          <span className="auth-liquid-swatch" aria-hidden="true">
+          <span className="eternyx-color-orb" aria-hidden="true">
             {palette === item.id && <Check />}
           </span>
+          <span className="text-sm font-medium">{item.name}</span>
+          <span className="text-xs text-muted-foreground">{palette === item.id ? "Selected" : "Select color"}</span>
         </button>
       ))}
     </div>

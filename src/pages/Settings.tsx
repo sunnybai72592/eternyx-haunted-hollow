@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { applyAccountTheme, normalizeAccountTheme, type AccountTheme } from '@/lib/accountTheme';
 import { Button } from '@/components/ui/button';
+import { EternyxPaletteDock } from '@/components/EternyxPaletteDock';
 import {
   ArrowRight, Bell, Check, ChevronRight, CircleHelp, Loader2,
   LockKeyhole, MonitorCog, Palette, ShieldCheck, Sparkles, UserRound
@@ -103,7 +104,7 @@ const Settings = () => {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/15 bg-emerald-200/[0.05] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-200">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-          Synced to your account
+          Surface theme synced to your account
         </span>
       </div>
 
@@ -120,7 +121,7 @@ const Settings = () => {
               Your environment. <span className="eternyx-theme-gradient bg-clip-text text-transparent">Your rules.</span>
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-              Choose the visual atmosphere that helps you feel at home in ETERNYX. Your selection is saved to your account and follows you across pages and future sessions.
+              Choose the visual atmosphere that helps you feel at home in ETERNYX. Your surface theme is saved to your account; your accent color is saved in this browser.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 backdrop-blur-xl">
@@ -135,10 +136,11 @@ const Settings = () => {
         </div>
       </section>
 
-      <section className="mt-9">
+      <section id="themes" aria-labelledby="settings-themes-heading" className="mt-9 scroll-mt-28">
         <div className="mb-5">
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary/65">Personalization</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight text-white sm:text-2xl">Choose your theme</h2>
+          <h2 id="settings-themes-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold tracking-tight text-foreground">Themes</h2>
+          <h3 className="mt-4 text-base font-semibold text-foreground">Surface theme</h3>
           <p className="mt-2 text-sm leading-6 text-slate-400">Your choice is applied immediately. We only confirm it after the account save succeeds.</p>
         </div>
 
@@ -190,6 +192,11 @@ const Settings = () => {
               </button>
             );
           })}
+        </div>
+        <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
+          <h3 className="text-[length:var(--eternyx-type-h3)] font-semibold text-foreground">Accent color</h3>
+          <p className="mt-2 mb-5 text-sm leading-relaxed text-muted-foreground">Choose one of five colors for the entire Eternyx experience, including the sign-in lamp. The selection applies immediately and is saved in this browser when storage is available. Your account surface theme is unchanged.</p>
+          <EternyxPaletteDock />
         </div>
       </section>
 
