@@ -595,6 +595,7 @@ def module_runtime_console(context):
     fixture.on("pageerror",runtime_error)
     fixture.on("response",on_asset_response)
     try:
+        fixture.bring_to_front()
         fixture.goto(ORIGIN + "/developer-studio/project-lab")
         expect(fixture.get_by_role("heading",name="Local Project Lab")).to_be_visible()
         project={"schema":"eternyx-developer-project-v1","name":"Runtime acceptance fixture","files":[
@@ -657,7 +658,7 @@ def module_runtime_console(context):
         expect(messages.get_by_text("No runtime messages.")).to_be_visible()
         react_project={"schema":"eternyx-developer-project-v1","name":"React runtime fixture","files":[
             {"name":"index.html","content":"<main id='root'></main>"},
-            {"name":"app.tsx","content":'import React, {useState} from "react"; import {createRoot} from "react-dom/client"; function App(){const [count,setCount]=useState<number>(41);return <button type="button" id="counter" onClick={()=>setCount(count+1)}>{count}</button>;} createRoot(document.getElementById("root")!).render(<App/>);'}
+            {"name":"app.tsx","content":'import React, {useEffect,useState} from "react"; import {createRoot} from "react-dom/client"; function App(){const [count,setCount]=useState<number>(41);const [ready,setReady]=useState(false);useEffect(()=>{setReady(true)},[]);return <button type="button" id="counter" disabled={!ready} onClick={()=>setCount(value=>value+1)}>{count}</button>;} createRoot(document.getElementById("root")!).render(<App/>);'}
         ]}
         fixture.locator("#project-import").fill(json.dumps(react_project))
         fixture.get_by_role("button",name="Import project",exact=True).click()
@@ -668,9 +669,16 @@ def module_runtime_console(context):
         fixture.locator("#project-module-entry").select_option("app.tsx")
         expect(frame).to_have_count(0)
         fixture.get_by_role("button",name="Run preview").click()
-        expect(preview.locator("#counter")).to_have_text("41",timeout=15000)
-        preview.locator("#counter").click()
-        expect(preview.locator("#counter")).to_have_text("42")
+        # React render visibility alone is not an interaction-readiness signal.
+        # Wait for the fixture effect and foreground page before a real pointer click.
+        counter=preview.locator("#counter")
+        expect(counter).to_have_text("41",timeout=15000)
+        expect(counter).to_be_enabled(timeout=15000)
+        fixture.bring_to_front()
+        counter.scroll_into_view_if_needed()
+        counter.click(trial=True)
+        counter.click()
+        expect(counter).to_have_text("42")
         assert frame.get_attribute("sandbox")=="allow-scripts"
         assert "connect-src 'none'" in frame.get_attribute("srcdoc")
         fixture.get_by_role("button",name="Stop preview").click()
