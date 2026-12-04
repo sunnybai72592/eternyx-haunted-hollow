@@ -801,7 +801,9 @@ def auth_presentation(page):
         box = control.bounding_box()
         assert box["height"] >= 43.5 and box["width"] >= 43.5, box
         assert box["x"] >= -1 and box["x"] + box["width"] <= page.viewport_size["width"] + 1, box
-    assert scene.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    for element in [form, scene.locator(".auth-form-shell"), scene.locator(".lamp-auth-scene"), scene.locator(".auth-lamp")]:
+        box = element.bounding_box()
+        assert box["x"] >= -1 and box["x"] + box["width"] <= page.viewport_size["width"] + 1, box
 
 
 def universe_command_search(page):

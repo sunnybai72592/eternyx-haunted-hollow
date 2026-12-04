@@ -207,6 +207,8 @@ html.high-contrast .lamp-auth-page::after,
 html.high-contrast .lamp-auth-page .auth-light-beam { display: none; }
 @media (forced-colors: active) {
   .lamp-auth-page[data-light] .lamp-auth-form,
+  .lamp-auth-page[data-light] .lamp-auth-form:hover,
+  .lamp-auth-page[data-light] .lamp-auth-form:focus-within,
   .lamp-auth-page[data-light] .lamp-auth-scene { opacity: 1; filter: none; text-shadow: none; }
   .lamp-auth-page .auth-form-shell { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
   .lamp-auth-page :is(button, input, a):focus-visible { outline: 2px solid Highlight; }
