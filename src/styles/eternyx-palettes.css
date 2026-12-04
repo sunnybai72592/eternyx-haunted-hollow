@@ -153,9 +153,7 @@
 /* Core pillar surfaces use the same accent as the account accent selection.
    Avoid static cyan/fuchsia gradients that ignore the selected palette. */
 .eternyx-arsenal-hero {
-  background:
-    radial-gradient(circle at 93% 9%, hsl(var(--primary) / .045), transparent 42%),
-    linear-gradient(135deg, hsl(var(--primary) / .025), hsl(var(--background)) 65%, hsl(var(--accent) / .018));
+  background: hsl(var(--card));
 }
 .eternyx-settings-hero-glow {
   background:

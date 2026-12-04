@@ -1069,6 +1069,31 @@ def home_task_finder(page):
     expect(page).to_have_url(ORIGIN + "/education")
 
 
+def ai_arsenal_presentation(page):
+    page.goto(ORIGIN + "/ai-arsenal")
+    expect(page.get_by_role("heading", name="AI Arsenal", exact=True)).to_be_visible()
+    directory = page.get_by_role("region", name="Eight AI studios")
+    routes = {
+        "AI Video Studio": "video", "AI Image Studio": "image",
+        "AI Writing Studio": "writing", "AI Audio Studio": "audio",
+        "AI Coding Studio": "coding", "AI Document Intelligence": "documents",
+        "AI Research Studio": "research", "AI Agents Studio": "agents",
+    }
+    for title, path in routes.items():
+        expect(directory.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        link = directory.get_by_role("link", name="Review " + title, exact=True)
+        expect(link).to_have_attribute("href", "/ai-arsenal/" + path)
+        assert link.evaluate("el => el.offsetHeight >= 44")
+        assert link.evaluate("""el => {
+            const r = el.getBoundingClientRect();
+            return r.left >= -1 && r.right <= innerWidth + 1;
+        }""")
+    expect(directory.get_by_text("No video is generated yet.", exact=False)).to_be_visible()
+    expect(directory.get_by_text("Planned · not available", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Open ETERNYX AI")).to_have_attribute("href", "/eternyx-ai")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def domain_check(page):
     def dns(route):
         assert route.request.post_data_json == {"domain": "example.com"}
@@ -1124,6 +1149,7 @@ try:
                     exercise("universe-command-search", lambda: universe_command_search(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
                     exercise("cybersecurity-presentation", lambda: cybersecurity_presentation(page), width, height)
+                    exercise("ai-arsenal-presentation", lambda: ai_arsenal_presentation(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
                     exercise("explore-github-mocked", lambda: explore_and_inspect(page), width, height)
@@ -1139,7 +1165,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 23 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 24 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

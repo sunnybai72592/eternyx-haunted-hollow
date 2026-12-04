@@ -123,12 +123,12 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
           let next=world;
           if(changed){
             const result=mergeUniverseWorld(baseWorld.current,world,remote);
-            if(!result.ok){
+            if("conflicts" in result){
               setSyncStatus("Merge conflict: "+result.conflicts.length+" incompatible change(s). Neither version was overwritten.");
               setStatus("Your unsaved work is intact. Review the conflict before reopening.");
               return;
             }
-            next=result.world;
+            next=(result as {world:typeof world}).world;
           }
           if(action==="merge"){
             baseWorld.current=remote;digest.current=latest?.digest;

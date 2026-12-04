@@ -674,10 +674,13 @@ def module_runtime_console(context):
         counter=preview.locator("#counter")
         expect(counter).to_have_text("41",timeout=15000)
         expect(counter).to_be_enabled(timeout=15000)
-        fixture.bring_to_front()
-        counter.scroll_into_view_if_needed()
-        counter.click(trial=True)
-        counter.click()
+        # Center the outer iframe first, then the in-frame control. Explicit DOM
+        # scrolling avoids waiting on the cross-origin frame's stability animation
+        # while it is still outside the outer viewport. The actual click is real.
+        frame.evaluate("el => el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'})")
+        counter.evaluate("el => el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'})")
+        expect(counter).to_be_visible()
+        counter.click(timeout=15000)
         expect(counter).to_have_text("42")
         assert frame.get_attribute("sandbox")=="allow-scripts"
         assert "connect-src 'none'" in frame.get_attribute("srcdoc")

@@ -60,24 +60,23 @@ const plannedStudios = [
 
 const AIArsenal = () => {
   return (
-    <div className="min-h-screen bg-[#070b14] text-white">
-      <div className="mx-auto max-w-7xl space-y-10 px-4 pb-16 pt-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-7xl space-y-8 px-1 pb-16 pt-4 sm:px-6 lg:px-8">
         <WorkspaceCaptureLink title="AI Arsenal" />
-        <section className="relative overflow-hidden rounded-3xl border border-primary/20 eternyx-arsenal-hero p-7 sm:p-10 lg:p-14">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-          <div className="relative max-w-3xl">
+        <section className="min-w-0 rounded-3xl border border-primary/20 eternyx-arsenal-hero p-5 sm:p-10">
+          <div className="max-w-3xl">
             <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
               AI ARSENAL · CAPABILITY HUB
             </Badge>
-            <h1 className="mt-5 flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-5xl">
+            <h1 className="mt-5 flex items-center gap-3 text-[length:var(--eternyx-type-display)] font-semibold tracking-tight">
               <BrainCircuit className="h-9 w-9 shrink-0 text-primary sm:h-12 sm:w-12" />
               AI Arsenal
             </h1>
-            <p className="mt-5 text-base leading-7 text-slate-300 sm:text-lg">
+            <p className="mt-5 text-base leading-relaxed text-foreground sm:text-lg">
               A single home for ETERNYX AI experiences: conversation, document intelligence,
               creative media, and responsible AI-powered workflows.
             </p>
-            <p className="mt-4 text-sm leading-6 text-slate-400">
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               Explore the eight planned studios below. We show implementation and activation status honestly;
               a roadmap card does not mean its provider, backend, or paid capability is enabled.
             </p>
@@ -86,90 +85,90 @@ const AIArsenal = () => {
 
         <section>
           <div className="mb-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Current foundation</p>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Existing AI workspace</h2>
-            <p className="mt-2 text-sm text-slate-400">The current conversation and document workspace remains available while the dedicated studios are built.</p>
+            <p className="text-sm font-semibold tracking-wide text-primary">Current foundation</p>
+            <h2 className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold">Existing AI workspace</h2>
+            <p className="mt-2 text-base leading-relaxed text-muted-foreground">The current conversation and document workspace remains available while the dedicated studios are built.</p>
           </div>
 
-          <Card className="border-primary/20 bg-slate-900/70 text-slate-100">
+          <Card className="min-w-0 border-border bg-card text-foreground">
             <CardHeader>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
                   <MessageSquareText className="h-6 w-6" />
                 </div>
-                <Badge variant="outline" className="border-amber-400/30 text-amber-200">Backend activation pending</Badge>
+                <Badge variant="outline" className="max-w-full whitespace-normal border-amber-400/30 text-amber-200">Backend activation pending</Badge>
               </div>
-              <CardTitle className="pt-3 text-xl text-white">ETERNYX AI & Document Workspace</CardTitle>
-              <CardDescription className="leading-6 text-slate-400">
+              <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">ETERNYX AI & Document Workspace</CardTitle>
+              <CardDescription className="text-base leading-relaxed text-muted-foreground">
                 The existing AI workspace includes conversational chat, saved sessions, and PDF/image document upload flows.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3 text-sm text-slate-300">
+              <div className="flex items-start gap-3 text-base text-foreground">
                 <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <span>Document-assisted workflows are represented in the existing interface and processing functions.</span>
               </div>
-              <div className="flex items-start gap-3 text-sm text-slate-300">
+              <div className="flex items-start gap-3 text-base text-foreground">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <span>AI chat checks the central credit system. Its database and function activation are intentionally still pending.</span>
               </div>
-              <Button asChild className="w-full justify-between bg-primary text-primary-foreground hover:bg-primary/90">
-                <Link to="/eternyx-ai">Open ETERNYX AI <ArrowRight className="h-4 w-4" /></Link>
+              <Button asChild className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left bg-primary text-primary-foreground hover:bg-primary/90">
+                <Link to="/eternyx-ai">Open ETERNYX AI <ArrowRight className="h-4 w-4 shrink-0" /></Link>
               </Button>
             </CardContent>
           </Card>
         </section>
 
-        <section>
+        <section aria-labelledby="ai-studio-directory-heading">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">The studio roadmap</p>
-              <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Eight AI studios</h2>
-              <p className="mt-2 text-sm text-slate-400">One shared foundation, eight focused experiences. Planned studios are visible for orientation, not presented as live tools.</p>
+              <p className="text-sm font-semibold tracking-wide text-primary">The studio roadmap</p>
+              <h2 id="ai-studio-directory-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold">Eight AI studios</h2>
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">One shared foundation, eight focused experiences. Planned studios are visible for orientation, not presented as live tools.</p>
             </div>
-            <Badge variant="outline" className="border-primary/30 text-primary">8 studios · multi-provider architecture</Badge>
+            <Badge variant="outline" className="max-w-full whitespace-normal border-primary/30 text-primary">8 studios · multi-provider architecture</Badge>
           </div>
 
           <div className="mb-5 grid gap-5 lg:grid-cols-2">
-            <Card className="border-primary/30 bg-slate-900/70 text-slate-100">
+            <Card className="min-w-0 flex flex-col border-border bg-card text-foreground">
               <CardHeader>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
                     <Film className="h-6 w-6" />
                   </div>
-                  <Badge variant="outline" className="border-amber-400/30 text-amber-200">Planned · provider not configured</Badge>
+                  <Badge variant="outline" className="max-w-full whitespace-normal border-amber-400/30 text-amber-200">Planned · provider not configured</Badge>
                 </div>
-                <CardTitle className="pt-3 text-xl text-white">AI Video Studio</CardTitle>
-                <CardDescription className="leading-6 text-slate-400">
+                <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">AI Video Studio</CardTitle>
+                <CardDescription className="text-base leading-relaxed text-muted-foreground">
                   The flagship text-to-video and image-to-video workspace, designed for generation history, durable job status, and controlled outputs.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="rounded-lg border border-slate-700 bg-slate-950/70 p-3 text-sm leading-6 text-slate-400">
+              <CardContent className="mt-auto space-y-4">
+                <p className="rounded-lg border border-border bg-background p-3 text-sm leading-relaxed text-muted-foreground">
                   No video is generated yet. A generation provider has not been selected or configured, and no paid provider calls are made.
                 </p>
-                <Button asChild variant="outline" className="w-full justify-between border-primary/30 bg-transparent text-primary hover:bg-primary/10">
-                  <Link to="/ai-arsenal/video">Review AI Video Studio <ArrowRight className="h-4 w-4" /></Link>
+                <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
+                  <Link to="/ai-arsenal/video">Review AI Video Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                 </Button>
               </CardContent>
             </Card>
             {plannedStudios.slice(0, 1).map((studio) => {
               const Icon = studio.icon;
               return (
-                <Card key={studio.name} className="border-slate-800 bg-slate-900/60 text-slate-100">
+                <Card key={studio.name} className="min-w-0 flex flex-col border-border bg-card text-foreground">
                   <CardHeader>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
                         <Icon className="h-6 w-6" />
                       </div>
-                      <Badge variant="outline" className="border-slate-600 text-slate-300">Planned · not available</Badge>
+                      <Badge variant="outline" className="max-w-full whitespace-normal border-border text-muted-foreground">Planned · not available</Badge>
                     </div>
-                    <CardTitle className="pt-3 text-xl text-white">{studio.name}</CardTitle>
-                    <CardDescription className="leading-6 text-slate-400">{studio.description}</CardDescription>
+                    <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">{studio.name}</CardTitle>
+                    <CardDescription className="text-base leading-relaxed text-muted-foreground">{studio.description}</CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <Button asChild variant="outline" className="w-full justify-between border-primary/30 bg-transparent text-primary hover:bg-primary/10">
-                      <Link to="/ai-arsenal/image">Review AI Image Studio <ArrowRight className="h-4 w-4" /></Link>
+                  <CardContent className="mt-auto">
+                    <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
+                      <Link to="/ai-arsenal/image">Review AI Image Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                     </Button>
                   </CardContent>
                 </Card>
@@ -177,36 +176,36 @@ const AIArsenal = () => {
             })}
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2">
             {plannedStudios.slice(1).map((studio) => {
               const Icon = studio.icon;
               return (
-                <Card key={studio.name} className="border-slate-800 bg-slate-900/60 text-slate-100">
+                <Card key={studio.name} className="min-w-0 flex flex-col border-border bg-card text-foreground">
                   <CardHeader>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
                         <Icon className="h-6 w-6" />
                       </div>
-                      <Badge variant="outline" className="border-slate-600 text-slate-300">{["AI Writing Studio", "AI Coding Studio", "AI Document Intelligence", "AI Research Studio", "AI Audio Studio", "AI Agents Studio"].includes(studio.name) ? "Local tools + opt-in AI Chat" : ["AI Audio Studio", "AI Document Intelligence", "AI Research Studio", "AI Agents Studio"].includes(studio.name) ? "Local workspace ready · AI disabled" : "Planned · not available"}</Badge>
+                      <Badge variant="outline" className="max-w-full whitespace-normal border-border text-muted-foreground">{["AI Writing Studio", "AI Coding Studio", "AI Document Intelligence", "AI Research Studio", "AI Audio Studio", "AI Agents Studio"].includes(studio.name) ? "Local tools + opt-in AI Chat" : ["AI Audio Studio", "AI Document Intelligence", "AI Research Studio", "AI Agents Studio"].includes(studio.name) ? "Local workspace ready · AI disabled" : "Planned · not available"}</Badge>
                     </div>
-                    <CardTitle className="pt-3 text-xl text-white">{studio.name}</CardTitle>
-                    <CardDescription className="leading-6 text-slate-400">{studio.description}</CardDescription>
+                    <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">{studio.name}</CardTitle>
+                    <CardDescription className="text-base leading-relaxed text-muted-foreground">{studio.description}</CardDescription>
                   </CardHeader>
                   {["AI Writing Studio", "AI Audio Studio", "AI Coding Studio", "AI Document Intelligence", "AI Research Studio", "AI Agents Studio"].includes(studio.name) && (
-                    <CardContent>
-                      <Button asChild variant="outline" className="w-full justify-between border-primary/30 bg-transparent text-primary hover:bg-primary/10">
+                    <CardContent className="mt-auto">
+                      <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
                         {studio.name === "AI Agents Studio" ? (
-                          <Link to="/ai-arsenal/agents">Review AI Agents Studio <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/agents">Review AI Agents Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         ) : studio.name === "AI Research Studio" ? (
-                          <Link to="/ai-arsenal/research">Review AI Research Studio <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/research">Review AI Research Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         ) : studio.name === "AI Document Intelligence" ? (
-                          <Link to="/ai-arsenal/documents">Review AI Document Intelligence <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/documents">Review AI Document Intelligence <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         ) : studio.name === "AI Coding Studio" ? (
-                          <Link to="/ai-arsenal/coding">Review AI Coding Studio <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/coding">Review AI Coding Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         ) : studio.name === "AI Audio Studio" ? (
-                          <Link to="/ai-arsenal/audio">Review AI Audio Studio <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/audio">Review AI Audio Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         ) : (
-                          <Link to="/ai-arsenal/writing">Review AI Writing Studio <ArrowRight className="h-4 w-4" /></Link>
+                          <Link to="/ai-arsenal/writing">Review AI Writing Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                         )}
                       </Button>
                     </CardContent>
@@ -217,17 +216,17 @@ const AIArsenal = () => {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 sm:p-6">
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <Workflow className="h-5 w-5 text-emerald-300" />
-            <h2 className="font-semibold text-white">Connected to the wider ecosystem</h2>
+            <h2 className="font-semibold text-foreground">Connected to the wider ecosystem</h2>
           </div>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             All AI studios will share the same identity, permissions, and entitlement foundation as the rest of ETERNYX.
             AI Agents will define plans and boundaries; Automation will handle external execution with explicit user approval and execution history—not simulated actions.
           </p>
-          <Button asChild variant="outline" className="mt-4 border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800">
-            <Link to="/explore">Explore all six pillars <ArrowRight className="ml-2 h-4 w-4" /></Link>
+          <Button asChild variant="outline" className="mt-4 min-h-11 h-auto whitespace-normal py-2 border-border bg-background text-foreground hover:bg-accent">
+            <Link to="/explore">Explore all six pillars <ArrowRight className="ml-2 h-4 w-4 shrink-0" /></Link>
           </Button>
         </section>
       </div>
