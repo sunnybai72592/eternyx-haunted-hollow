@@ -23,6 +23,10 @@ on:
       - 'scripts/sql/labs-observation-challenge-candidate.sql'
       - 'scripts/sql/labs-runtime-fenced-access-candidate.sql'
       - 'scripts/sql/labs-restricted-login-rollback-rehearsal.sql'
+      - 'scripts/sql/labs-ingress-privilege-readonly.sql'
+      - 'scripts/labs-ingress-privilege-audit.mjs'
+      - 'tests/labs-ingress-privilege-audit.test.mjs'
+      - 'tests/labs-ingress-privilege-audit-fixture.mjs'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
       - 'supabase/migrations/*ctf*'
 permissions:
@@ -65,5 +69,6 @@ jobs:
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
           { printf '%s\n' "SET eternyx.labs_disposable_rehearsal = 'phase93-local-only';"; cat scripts/sql/labs-restricted-login-rollback-rehearsal.sql; } | docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1
-          node --test tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs tests/labs-staging-credentialed-verifier.test.mjs
+          node tests/labs-ingress-privilege-audit-fixture.mjs "$name"
+          node --test tests/labs-ingress-privilege-audit.test.mjs tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs tests/labs-staging-credentialed-verifier.test.mjs
           node tests/labs-composed-learner-lifecycle.mjs "$name"
