@@ -31,3 +31,17 @@ test("AI Arsenal route opens a dedicated hub and preserves the six-pillar map", 
   assert.match(page, /Planned · not available/);
   assert.doesNotMatch(page, /mock generation|sample video|fake progress/i);
 });
+
+test("AI Arsenal uses shared semantic surfaces and accessible studio navigation", async () => {
+  const page = await read("src/pages/AIArsenal.tsx");
+  const css = await read("src/styles/eternyx-palettes.css");
+  assert.doesNotMatch(page, /bg-\[#|blur-3xl|(?:bg|border|text)-slate-\d/);
+  assert.match(page, /--eternyx-type-display/);
+  assert.match(page, /--eternyx-type-h1/);
+  assert.match(page, /aria-labelledby="ai-studio-directory-heading"/);
+  assert.match(css, /\.eternyx-arsenal-hero\s*\{\s*background: hsl\(var\(--card\)\);\s*\}/);
+  assert.match(page, /min-h-11 h-auto w-full/);
+  for (const path of ["video", "image", "writing", "audio", "coding", "documents", "research", "agents"]) {
+    assert.ok(page.includes('/ai-arsenal/' + path), 'Missing studio link: ' + path);
+  }
+});
