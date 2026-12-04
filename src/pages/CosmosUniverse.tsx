@@ -6,6 +6,9 @@ import { openOctadGateway, type OctadGateway } from "@/core/octad";
 import { createCosmosRepository } from "@/features/spatial-universe/repository";
 import { applyUniverseCommand, createUniverseWorld, screenToWorld, zoomAt, COSMOS_LIMITS, type UniverseWorld, type UniverseCommand, type CameraState, type NodeKind } from "@/features/spatial-universe/kernel";
 
+import { addBookmark, detailLevel, findNodes, fitNodes, BOOKMARK_LIMIT, type CameraBookmark } from "@/features/spatial-universe/navigation";
+import { CAMERA_BOOKMARK_ID, createBookmarkRepository } from "@/features/spatial-universe/bookmarkRepository";
+
 const WORLD_ID = "cosmos-world-v1";
 const initialCamera: CameraState = {x:24,y:24,zoom:1};
 const clamp = (n:number) => Math.max(-COSMOS_LIMITS.coordinate,Math.min(COSMOS_LIMITS.coordinate,n));
@@ -17,6 +20,13 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   const [camera,setCamera] = useState(initialCamera);
   const [selected,setSelected] = useState("");
   const [target,setTarget] = useState("");
+  const [query,setQuery] = useState("");
+  const [bookmarks,setBookmarks] = useState<readonly CameraBookmark[]>([]);
+  const [bookmarkName,setBookmarkName] = useState("");
+  const [bookmarkReady,setBookmarkReady] = useState(false);
+  const [bookmarkDirty,setBookmarkDirty] = useState(false);
+  const [bookmarkStatus,setBookmarkStatus] = useState("Open saved views to manage camera bookmarks.");
+  const bookmarkDigest = useRef<string|undefined>();
   const [kind,setKind] = useState<NodeKind>("note");
   const [reference,setReference] = useState("");
   const [title,setTitle] = useState("");
@@ -33,6 +43,8 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
   const drag = useRef<Drag|null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const chosen = world.nodes.find(n=>n.id===selected);
+  const level=detailLevel(camera.zoom);
+  const matches=findNodes(world.nodes,query);
   const currentScope = () => {
     const auth = useAuthStore.getState();
     return !auth.isLoading && (auth.user ? "cosmos-account-"+auth.user.id : "cosmos-guest")===scope;
@@ -42,11 +54,11 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
     return ()=>{alive.current=false;gate.current?.close();gate.current=null;};
   },[]);
   useEffect(()=>{
-    if(!dirty)return;
+    if(!dirty&&!bookmarkDirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
     window.addEventListener("beforeunload",warn);
     return ()=>window.removeEventListener("beforeunload",warn);
-  },[dirty]);
+  },[dirty,bookmarkDirty]);
   function select(id:string) {
     const n=world.nodes.find(v=>v.id===id);
     setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
@@ -82,14 +94,45 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
       if(alive.current&&currentScope())setStatus(String(error).includes("conflict")||String(error).includes("already exists")?"Another tab changed the saved canvas. Your unsaved work is intact; reopen only when ready to discard it.":"Local storage operation failed. Your visible canvas has not been replaced.");
     }finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
   }
+  async function bookmarkStorage(action:"load"|"save") {
+    if(inFlight.current||!currentScope()||!alive.current||!gate.current)return;
+    if(action==="load"&&bookmarkDirty&&!window.confirm("Discard unsaved camera bookmarks?"))return;
+    inFlight.current=true;setBusy(true);
+    const g=gate.current;
+    try{
+      const repo=createBookmarkRepository(g.bind("cosmos-canvas","cosmos"));
+      const cap=g.issue({subject:"cosmos-canvas",engine:"cosmos",artifactId:CAMERA_BOOKMARK_ID,actions:action==="save"?["write"]:["read"],ttlMs:60000});
+      try{
+        if(action==="load"){
+          const v=await repo.load(cap);
+          if(alive.current&&currentScope()){setBookmarks(v?.bookmarks??[]);bookmarkDigest.current=v?.digest;setBookmarkReady(true);setBookmarkDirty(false);setBookmarkStatus("Saved views opened.");}
+        }else{
+          const v=await repo.save(cap,bookmarks,bookmarkDigest.current);
+          if(alive.current&&currentScope()){bookmarkDigest.current=v.digest;setBookmarkDirty(false);setBookmarkStatus("Camera bookmarks saved.");}
+        }
+      }finally{g.revoke(cap);}
+    }catch{if(alive.current&&currentScope())setBookmarkStatus("Bookmark storage failed or changed in another tab. Unsaved views remain intact.");}
+    finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
+  }
+  function rememberView(){
+    if(!bookmarkReady||inFlight.current||!currentScope())return;
+    try{setBookmarks(addBookmark(bookmarks,bookmarkName,camera));setBookmarkName("");setBookmarkDirty(true);setBookmarkStatus("Unsaved camera bookmarks.");}
+    catch{setBookmarkStatus("Choose a unique name of 1–64 characters. Maximum 12 bookmarks.");}
+  }
+  function focusNodes(nodes:readonly typeof world.nodes[number][]){
+    const el=viewport.current;if(!el)return;
+    try{const result=fitNodes(nodes,el.clientWidth,el.clientHeight);setCamera(result.camera);setStatus(result.fits?"View centered.":"View centered at zoom limit; some nodes may remain outside the viewport.");}
+    catch{setStatus("Unable to fit this view.");}
+  }
   function addNode(){
+    if(!ready||inFlight.current||!currentScope())return;
     if(kind!=="note"&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(reference)){setStatus("Enter an inert reference ID, not a URL.");return;}
     const id=crypto.randomUUID(), p=screenToWorld(camera,{x:24,y:24});
     const n={id,kind,title:kind==="note"?"New note":kind==="portal"?"New portal":"New artifact",content:"",ref:kind==="note"?null:reference,x:clamp(p.x+world.nodes.length*24),y:clamp(p.y+world.nodes.length*24),width:200,height:128};
     try{const next=applyUniverseCommand(world,{type:"add-node",node:n});setWorld(next);setSelected(id);setTarget("");setTitle(n.title);setContent("");setDirty(true);setStatus("Unsaved changes.");}catch{setStatus("Canvas capacity reached.");}
   }
   function moveCamera(dx:number,dy:number){setCamera(c=>({...c,x:clamp(c.x+dx),y:clamp(c.y+dy)}));}
-  function zoom(factor:number){try{const el=viewport.current;setCamera(c=>zoomAt(c,{x:(el?.clientWidth??300)/2,y:(el?.clientHeight??400)/2},c.zoom*factor));}catch{setStatus("Camera boundary reached.");}}
+  function zoom(factor:number){try{const el=viewport.current;setCamera(zoomAt(camera,{x:(el?.clientWidth??300)/2,y:(el?.clientHeight??400)/2},camera.zoom*factor));}catch{setStatus("Camera boundary reached.");}}
   function start(event:PointerEvent<HTMLElement>,id:string|null){
     if(busy||event.button!==0||!event.isPrimary)return;
     event.stopPropagation();
@@ -128,6 +171,8 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
           <Button size="icon" variant="outline" aria-label="Zoom out" onClick={()=>zoom(.8)} disabled={busy}><ZoomOut/></Button>
           <Button variant="outline" onClick={()=>setCamera(initialCamera)} disabled={busy}><RotateCcw/>Reset view</Button>
           <span aria-live="polite" className="text-sm">{Math.round(camera.zoom*100)}%</span>
+          <span className="text-xs text-muted-foreground" data-testid="cosmos-detail-level">{level==="overview"?"Overview":level==="summary"?"Summary":"Detail"} view</span>
+          <Button variant="outline" onClick={()=>focusNodes(world.nodes)} disabled={busy||!world.nodes.length}>Fit all nodes</Button>
           <div className="flex gap-1" aria-label="Pan controls">{[[ArrowLeft,-80,0,"Pan left"],[ArrowRight,80,0,"Pan right"],[ArrowUp,0,-80,"Pan up"],[ArrowDown,0,80,"Pan down"]].map(([Icon,dx,dy,label])=>{
             const Glyph=Icon as typeof ArrowLeft;
             return <Button key={String(label)} variant="outline" size="icon" aria-label={String(label)} onClick={()=>moveCamera(Number(dx),Number(dy))} disabled={busy}><Glyph/></Button>;
@@ -142,7 +187,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
             {world.nodes.map(n=>{const p=position(n.id);return <button key={n.id} type="button" aria-label={"Select "+n.title} aria-pressed={selected===n.id} disabled={busy}
               className={"pointer-events-auto absolute overflow-hidden rounded-lg border bg-background p-3 text-left shadow-md select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary "+(selected===n.id?"border-primary ring-2 ring-primary/40":"border-border")}
               style={{left:p.x,top:p.y,width:n.width,height:n.height}} onPointerDown={e=>start(e,n.id)} onPointerMove={e=>{e.stopPropagation();move(e);}} onPointerUp={e=>{e.stopPropagation();end(e);}} onPointerCancel={e=>end(e,true)} onClick={()=>select(n.id)}>
-              <span className="block text-xs uppercase tracking-wider text-primary">{n.kind}</span><span className="block truncate font-semibold">{n.title}</span><span className="block whitespace-pre-wrap break-words text-xs text-muted-foreground line-clamp-3">{n.content||n.ref||"Empty note"}</span>
+              <span className="block text-xs uppercase tracking-wider text-primary">{n.kind}</span><span className="block truncate font-semibold">{n.title}</span>{level==="detail"&&<span className="block whitespace-pre-wrap break-words text-xs text-muted-foreground line-clamp-3">{n.content||n.ref||"Empty note"}</span>}{level==="summary"&&n.ref&&<span className="block truncate text-xs text-muted-foreground">{n.ref}</span>}
             </button>;})}
           </div>
           {!world.nodes.length&&<p className="pointer-events-none absolute inset-x-4 top-8 text-center text-muted-foreground">Add a node to start your universe.</p>}
@@ -150,6 +195,17 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
         <p className="text-xs text-muted-foreground">Drag the background to pan; drag a card to move it. Buttons and the inspector provide non-drag alternatives.</p>
       </section>
       <aside className="space-y-4 rounded-xl border bg-card p-4" aria-label="Canvas inspector">
+        <section className="space-y-2" aria-label="Spatial navigation"><h2 className="font-semibold">Find a node</h2><label className="block text-sm">Search nodes<input className="block w-full rounded border bg-background p-2" value={query} maxLength={120} onChange={e=>setQuery(e.target.value)}/></label>
+          {query.trim()&&<div className="max-h-40 overflow-auto space-y-1"><p className="text-xs text-muted-foreground">{matches.length} matches</p>{matches.map(n=><Button key={n.id} variant="outline" className="w-full justify-start truncate" onClick={()=>{select(n.id);focusNodes([n]);}} disabled={busy}>Find {n.title}</Button>)}</div>}
+        </section>
+        <section className="space-y-2 border-y py-3" aria-label="Camera bookmarks"><h2 className="font-semibold">Camera bookmarks</h2>
+          <Button variant="outline" onClick={()=>void bookmarkStorage("load")} disabled={busy}>{bookmarkReady?"Reopen saved views":"Open saved views"}</Button>
+          {bookmarkReady&&<><label className="block text-sm">Bookmark name<input className="block w-full rounded border bg-background p-2" maxLength={64} value={bookmarkName} onChange={e=>setBookmarkName(e.target.value)} disabled={busy}/></label>
+            <Button variant="outline" onClick={rememberView} disabled={busy||!bookmarkName.trim()||bookmarks.length>=BOOKMARK_LIMIT}>Add camera bookmark</Button>
+            {bookmarks.map(b=><div key={b.name} className="flex flex-wrap gap-1 items-center"><Button variant="outline" size="sm" disabled={busy} onClick={()=>setCamera(b.camera)}>Go to {b.name}</Button><Button variant="ghost" size="sm" aria-label={"Remove bookmark "+b.name} disabled={busy} onClick={()=>{setBookmarks(bookmarks.filter(v=>v.name!==b.name));setBookmarkDirty(true);setBookmarkStatus("Unsaved camera bookmarks.");}}>Remove</Button></div>)}
+            <Button onClick={()=>void bookmarkStorage("save")} disabled={busy||!bookmarkDirty}>Save camera bookmarks</Button></>}
+          <p role="status" className="text-xs text-muted-foreground">{bookmarkStatus}</p>
+        </section>
         <div className="space-y-2"><h2 className="font-semibold">Add node</h2>
           <label className="block text-sm">Node kind<select className="block w-full rounded border bg-background p-2" value={kind} onChange={e=>setKind(e.target.value as NodeKind)} disabled={busy}><option value="note">Note</option><option value="portal">Portal</option><option value="artifact">Artifact</option></select></label>
           {kind!=="note"&&<label className="block text-sm">Reference ID<input className="block w-full rounded border bg-background p-2" value={reference} maxLength={128} onChange={e=>setReference(e.target.value)} disabled={busy}/></label>}
@@ -162,7 +218,7 @@ function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:bool
             <label className="block text-sm">Node content<textarea className="block w-full rounded border bg-background p-2" rows={3} value={content} maxLength={2048} onChange={e=>setContent(e.target.value)} disabled={busy}/></label>
             <Button variant="outline" onClick={()=>commit({type:"edit-node",id:chosen.id,title:title.trim(),content})} disabled={busy||!title.trim()}>Apply node edit</Button>
             <div className="grid grid-cols-2 gap-1">{[["Move left",-24,0],["Move right",24,0],["Move up",0,-24],["Move down",0,24]].map(([label,dx,dy])=><Button key={String(label)} variant="outline" size="sm" onClick={()=>commit({type:"move-node",id:chosen.id,x:clamp(chosen.x+Number(dx)),y:clamp(chosen.y+Number(dy))})} disabled={busy}>{label}</Button>)}</div>
-            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.min(4096,chosen.width+24),height:Math.min(4096,chosen.height+24)})}>Enlarge</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.max(48,chosen.width-24),height:Math.max(48,chosen.height-24)})}>Shrink</Button><Button size="sm" variant="outline" onClick={()=>setCamera(c=>({...c,x:clamp(24-chosen.x*c.zoom),y:clamp(24-chosen.y*c.zoom)}))}>Locate</Button></div>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.min(4096,chosen.width+24),height:Math.min(4096,chosen.height+24)})}>Enlarge</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.max(48,chosen.width-24),height:Math.max(48,chosen.height-24)})}>Shrink</Button><Button size="sm" variant="outline" onClick={()=>focusNodes([chosen])}>Locate</Button></div>
             <label className="block text-sm">Connect to<select className="block w-full rounded border bg-background p-2" value={target} onChange={e=>setTarget(e.target.value)} disabled={busy}><option value="">Choose target</option>{world.nodes.filter(n=>n.id!==chosen.id).map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
             <Button variant="outline" disabled={busy||!target} onClick={()=>commit({type:"connect",edge:{id:crypto.randomUUID(),from:chosen.id,to:target}})}>Connect nodes</Button>
             <Button variant="destructive" disabled={busy} onClick={()=>{if(window.confirm("Remove this node and its connections?")){commit({type:"remove-node",id:chosen.id});setSelected("");setTarget("");}}}>Remove node</Button>
