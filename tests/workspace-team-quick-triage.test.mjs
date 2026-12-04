@@ -119,7 +119,7 @@ test("quick actions and view controls are shared by board and list, gated by edi
   for(const anchor of [
     "const quickUpdateTask=(task:Task,change:{priority:string}|{assignee_id:string|null})=>",
     "workspaceTeamTaskQuickPatch(task,change,selected.id,memberIds)",
-    '(supabase as any).rpc("workspace_team_save_task",params)',
+    'supabase.rpc("workspace_team_save_task",params)',
     "if(!selected||!editor||disabled||busy||loading||!spaceListVerified||",
     "verifiedSpaceId!==selected.id",
     'aria-label={"Change priority for "+task.title}',

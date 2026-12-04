@@ -191,7 +191,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     setDiscussionTaskId(null);setDraft(freshDraft());setLiveRevision(0);
   };
   const loadSpaces=async(expectedOwner:string,token:number,prefer?:string|null)=>{
-    const {data,count,error:queryError}=await (supabase as any).from("workspace_team_spaces")
+    const {data,count,error:queryError}=await supabase.from("workspace_team_spaces")
       .select("*",{count:"exact"}).order("created_at",{ascending:false}).limit(150);
     if(queryError)throw new Error(queryError.message);
     // Data API results cannot be reused after a mid-request Auth change.
@@ -222,13 +222,13 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     assertWorkspaceTeamState(target);
     const isOwner=target.owner_id===expectedOwner;
     const [m,t,e,i]=await Promise.all([
-      (supabase as any).from("workspace_team_members").select("*",{count:"exact"})
+      supabase.from("workspace_team_members").select("*",{count:"exact"})
         .eq("space_id",id).order("joined_at",{ascending:true}).limit(20),
-      (supabase as any).from("workspace_team_tasks").select("*",{count:"exact"})
+      supabase.from("workspace_team_tasks").select("*",{count:"exact"})
         .eq("space_id",id).order("updated_at",{ascending:false}).limit(500),
-      (supabase as any).from("workspace_team_events").select("*")
+      supabase.from("workspace_team_events").select("*")
         .eq("space_id",id).order("created_at",{ascending:false}).limit(30),
-      isOwner ? (supabase as any).from("workspace_team_invites")
+      isOwner ? supabase.from("workspace_team_invites")
         .select("id,space_id,created_by,role,expires_at,created_at,revoked_at,consumed_by,consumed_at")
         .eq("space_id",id).order("created_at",{ascending:false}).limit(30) : Promise.resolve({data:[],error:null}),
     ]);
@@ -513,7 +513,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     event.preventDefault();
     if(!teamName.trim())return;
     void run(async()=>{
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_create",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_create",{
         p_name:teamName.trim(),p_description:teamDescription,
       });
       if(queryError||!data)throw new Error(queryError?.message??"Team creation was not confirmed");
@@ -525,7 +525,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     event.preventDefault();
     void run(async()=>{
       const code=validateTeamInviteToken(joinToken);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_accept_invite",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_accept_invite",{
         p_token:code,
       });
       if(queryError||!data)throw new Error(queryError?.message??"Invitation was not accepted");
@@ -539,7 +539,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     const inviteEpoch=detailsEpoch.current;
     void run(async()=>{
       if(inviteEpoch!==detailsEpoch.current)throw Error("Team verification changed before invitation creation");
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_invite",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_invite",{
         p_space_id:selected.id,p_role:inviteRole,
       });
       if(queryError||!data)throw new Error(queryError?.message??"Invitation could not be created");
@@ -557,7 +557,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     if(!selected||!editor)return;
     void run(async()=>{
       const validated=normalizeTeamTaskDraft(draft,memberIds);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_save_task",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_save_task",{
         p_space_id:selected.id,p_task_id:draft.id,
         ...validated,p_expected_updated_at:draft.updatedAt,
       });
@@ -573,7 +573,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
   const removeTask=(task:Task)=>{
     if(!selected||!editor||!window.confirm("Delete this shared task? The audit event will remain."))return;
     void run(async()=>{
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_delete_task",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_delete_task",{
         p_space_id:selected.id,p_task_id:task.id,
       });
       if(queryError||data!==true)throw new Error(queryError?.message??"Task deletion not confirmed");
@@ -589,7 +589,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
         " assigned tasks ("+impact.open+" outstanding, "+impact.completed+" completed) will become unassigned. Tasks remain in the team.":
         "Change this member's role to "+role+"? Existing assignments remain."))return;
     void run(async()=>{
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_member_change",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_member_change",{
         p_space_id:selected.id,p_user_id:member.user_id,p_role:role,
       });
       if(queryError||data!==true)throw new Error(queryError?.message??"Membership update failed");
@@ -600,7 +600,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     const next=selected.status==="active"?"archived":"active";
     if(!window.confirm(next==="archived"?"Archive this team? Tasks become read-only until reopened.":"Reopen this team for editing?"))return;
     void run(async()=>{
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_set_status",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_set_status",{
         p_space_id:selected.id,p_status:next,
       });
       if(queryError||data!==true)throw new Error(queryError?.message??"Team status not confirmed");
@@ -613,7 +613,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     if(!window.confirm("Leave this team? Your "+impact.total+
       " assigned tasks will become unassigned. Shared tasks remain in the team."))return;
     void run(async()=>{
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_leave",{
+      const {data,error:queryError}=await supabase.rpc("workspace_team_leave",{
         p_space_id:selected.id,
       });
       if(queryError||data!==true)throw new Error(queryError?.message??"Leave was not confirmed");
@@ -626,7 +626,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     const next=workspaceTeamNextTaskStatus(task);
     void run(async()=>{
       const params=workspaceTeamTaskStatusPayload(task,next,selected.id,memberIds);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_save_task",params);
+      const {data,error:queryError}=await supabase.rpc("workspace_team_save_task",params);
       if(queryError||!data)throw new Error(
         queryError?.message??"Task status change was not confirmed");
     },"Task moved to "+(next==="done"?"done":next==="todo"?"to do":"in progress")+".",true,
@@ -638,7 +638,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
     // Use only the current RLS-loaded team row, not an external drag payload.
     void run(async()=>{
       const params=workspaceTeamTaskMovePayload(task,toStatus,selected.id,memberIds);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_save_task",params);
+      const {data,error:queryError}=await supabase.rpc("workspace_team_save_task",params);
       if(queryError||!data)throw new Error(
         queryError?.message??"Task move was not confirmed by the team backend");
     },"Task moved to "+(toStatus==="todo"?"To do":toStatus==="done"?
@@ -650,7 +650,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
        verifiedSpaceId!==selected.id)return;
     void run(async()=>{
       const params=workspaceTeamTaskQuickPatch(task,change,selected.id,memberIds);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_save_task",params);
+      const {data,error:queryError}=await supabase.rpc("workspace_team_save_task",params);
       if(queryError||!data)throw new Error(
         queryError?.message??"Quick task update was not confirmed by the team backend");
     },"Task assignment or priority updated.",true,
@@ -661,7 +661,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
        verifiedSpaceId!==selected.id||(task.due_on??"")===due)return;
     void run(async()=>{
       const params=workspaceTeamTaskDueDatePatch(task,due,selected.id,memberIds);
-      const {data,error:queryError}=await (supabase as any).rpc("workspace_team_save_task",params);
+      const {data,error:queryError}=await supabase.rpc("workspace_team_save_task",params);
       if(queryError||!data)throw new Error(
         queryError?.message??"Team task due date was not confirmed");
     },"Team task due date updated.",true,
@@ -965,7 +965,7 @@ export default function WorkspaceTeamsPanel({owner,disabled}:{
               onClick={()=>{
                 if(!canManage||i.space_id!==selected.id||!window.confirm("Revoke this invitation code?"))return;
                 void run(async()=>{
-                  const {data,error:queryError}=await (supabase as any).rpc("workspace_team_revoke_invite",{
+                  const {data,error:queryError}=await supabase.rpc("workspace_team_revoke_invite",{
                     p_invite_id:i.id,
                   });
                   if(queryError||data!==true)throw new Error(queryError?.message??"Revoke not confirmed");

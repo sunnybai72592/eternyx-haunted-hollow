@@ -191,8 +191,8 @@ const AIVideoStudio = () => {
           <Button asChild variant="ghost" className="text-slate-300 hover:bg-slate-800 hover:text-foreground">
             <Link to="/ai-arsenal"><ArrowLeft className="mr-2 h-4 w-4" />AI Arsenal</Link>
           </Button>
-          <Badge variant="outline" className="border-slate-600 text-slate-300">
-            Generation disabled
+          <Badge variant="outline" className="border-amber-400/30 text-amber-200">
+            Hosted generation pending review
           </Badge>
         </div>
 
@@ -211,14 +211,14 @@ const AIVideoStudio = () => {
               <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Local CPU project export available</Badge>
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Async job architecture prepared</Badge>
               <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Multi-provider ready</Badge>
-              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Text & image to video live</Badge>
+              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Hosted generation pending review</Badge>
             </div>
           </div>
         </section>
 
-        <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-            Generation is intentionally unavailable while provider selection, credentials, backend deployment and cost approval are pending. This page does not submit prompts or make paid provider calls.
-        </div>
+        <Alert className="border-amber-400/30 bg-amber-950/20">
+          <AlertDescription>Generation is intentionally unavailable through the hosted provider until account-bound job admission and billing safeguards are reviewed. This studio does not submit prompts or make paid provider calls. Local CPU editing and existing job tracking remain available.</AlertDescription>
+        </Alert>
 
         <CpuDurationPlan />
         <LocalVideoEditor />
