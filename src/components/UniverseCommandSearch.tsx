@@ -61,7 +61,7 @@ function CommandSession({ isAuthenticated }: { isAuthenticated: boolean }) {
         </button>
       </DialogTrigger>
       <DialogContent onOpenAutoFocus={event => { event.preventDefault(); searchRef.current?.focus(); }}
-        className="w-[calc(100%-1.5rem)] max-w-xl max-h-[90dvh] overflow-y-auto gap-3 rounded-2xl p-4 sm:p-5">
+        className="eternyx-command-search w-[calc(100%_-_2rem)] max-w-xl max-h-[calc(100dvh_-_2rem)] min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto gap-3 rounded-2xl p-4 sm:p-5">
         <DialogTitle className="pr-8">Search Eternyx</DialogTitle>
         <DialogDescription>Open an existing destination. Search never runs a tool or retrieves private records.</DialogDescription>
         <div role="group" aria-label="Destination views" className="flex flex-wrap gap-1.5">
@@ -75,9 +75,9 @@ function CommandSession({ isAuthenticated }: { isAuthenticated: boolean }) {
             </button>
           ))}
         </div>
-        <Command label="Search destinations" shouldFilter={false} className="rounded-xl border border-border">
+        <Command label="Search destinations" shouldFilter={false} className="min-w-0 gap-2 overflow-visible rounded-none bg-transparent">
           <CommandInput ref={searchRef} aria-label="Search destinations" placeholder="Search tools, pillars, or pages…" value={query} onValueChange={setQuery} maxLength={120} />
-          <CommandList className="max-h-[min(46dvh,360px)] p-1">
+          <CommandList className="max-h-[min(46dvh,360px)] rounded-xl border border-border bg-popover p-1">
             <CommandEmpty>{query || view === "all" ? "No matching destinations. Try another search." : view === "favorites" ? "No favorites yet. Save the current page below." : "No recent command destinations yet."}</CommandEmpty>
             {results.map(item => (
               <CommandItem key={item.route + ":" + item.title} value={item.route + ":" + item.title}

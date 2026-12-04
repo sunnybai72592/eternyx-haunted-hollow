@@ -27,9 +27,10 @@ test('AI Arsenal uses semantic accents without overriding semantic status colors
 });
 
 test('Settings theme choices remain distinct from the global five accent palettes', () => {
-  assert.match(settings, /normalizeAccountTheme\(profile\?\.preferences\?\.theme\)/);
-  assert.match(settings, /updateProfile\(\{/);
-  assert.match(settings, /applyAccountTheme\(theme\)/);
+  assert.match(settings, /useAccountThemePreference\(\)/);
+  assert.match(settings, /chooseTheme\(theme\)/);
+  assert.doesNotMatch(settings, /updateProfile\(/);
+  assert.match(settings, /data-surface-preview=\{theme\.id\}/);
   assert.match(settings, /eternyx-settings-hero-glow/);
   assert.match(settings, /eternyx-theme-gradient/);
   assert.doesNotMatch(settings, /(?:text|border|bg|ring)-(?:cyan|violet|fuchsia)-\d+/);

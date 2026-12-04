@@ -302,6 +302,35 @@ def settings_palette(page):
     expect(dock.get_by_role("button", name="Warm bronze", exact=True)).to_have_attribute("aria-pressed", "true")
     dock.get_by_role("button", name="Electric cyan", exact=True).click()
 
+    # Use the actual settings buttons, not direct DOM theme mutations.
+    root = page.locator("html")
+    profile_writes = []
+    def observe(request):
+        if request.method in ("PATCH", "PUT", "POST") and "/rest/v1/profiles" in request.url:
+            profile_writes.append(request.method)
+    page.on("request", observe)
+    surfaces = set()
+    accent = root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()")
+    for name, mode in [("Cyberpunk", "cyberpunk"), ("Midnight", "dark"), ("Matrix", "matrix")]:
+        button = page.get_by_role("button", name=name, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(root).to_have_attribute("data-eter-theme", mode)
+        surfaces.add(root.evaluate("el => ['--background','--card','--border','--eternyx-surface-hue'].map(k => getComputedStyle(el).getPropertyValue(k).trim()).join('|')"))
+        assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()") == accent
+    assert len(surfaces) == 3, "Each surface theme must change actual semantic colors"
+    assert not profile_writes, "Cosmetic theme choices must not write profile records"
+    page.reload()
+    expect(page.get_by_role("button", name="Matrix", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(root).to_have_attribute("data-eter-theme", "matrix")
+    page.goto(ORIGIN + "/developer-studio")
+    expect(root).to_have_attribute("data-eter-theme", "matrix")
+    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "145"
+    page.goto(ORIGIN + "/settings")
+    page.get_by_role("button", name="Cyberpunk", exact=True).click()
+    expect(root).to_have_attribute("data-eter-theme", "cyberpunk")
+    page.remove_listener("request", observe)
+
 
 def document_search(page):
     page.goto(ORIGIN + "/ai-arsenal/documents")
@@ -746,6 +775,39 @@ def universe_command_search(page):
     dialog = page.get_by_role("dialog", name="Search Eternyx")
     expect(dialog).to_be_visible()
     search = dialog.get_by_role("combobox", name="Search destinations")
+    expect(search).to_be_focused()
+    # Wait for the entrance transform to settle before measuring painted geometry.
+    search.evaluate("el => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    focus_metrics = search.evaluate("""input => {
+      const wrapper = input.closest('[cmdk-input-wrapper]');
+      const w = getComputedStyle(wrapper), i = getComputedStyle(input);
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;color:hsl(var(--ring));transition:none!important';
+      wrapper.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        focused: wrapper.matches(':focus-within'),
+        outline: i.outlineStyle, inputShadow: i.boxShadow,
+        borders: [w.borderTopColor, w.borderRightColor, w.borderBottomColor, w.borderLeftColor],
+        widths: [w.borderTopWidth, w.borderRightWidth, w.borderBottomWidth, w.borderLeftWidth].map(parseFloat),
+        styles: [w.borderTopStyle, w.borderRightStyle, w.borderBottomStyle, w.borderLeftStyle],
+        expected, radius: parseFloat(w.borderRadius), shadow: w.boxShadow,
+        layoutHeight: wrapper.offsetHeight,
+        paintedHeight: wrapper.getBoundingClientRect().height
+      };
+    }""")
+    assert focus_metrics["focused"], focus_metrics
+    assert focus_metrics["outline"] == "none" and focus_metrics["inputShadow"] == "none", focus_metrics
+    assert all(color == focus_metrics["expected"] for color in focus_metrics["borders"]), focus_metrics
+    assert all(width >= 1 for width in focus_metrics["widths"]), focus_metrics
+    assert all(style == "solid" for style in focus_metrics["styles"]), focus_metrics
+    assert focus_metrics["radius"] > 0 and "inset" in focus_metrics["shadow"], focus_metrics
+    assert focus_metrics["layoutHeight"] >= 48 and focus_metrics["paintedHeight"] >= 47.5, focus_metrics
+    bounds = dialog.bounding_box()
+    assert bounds["x"] >= -1 and bounds["y"] >= -1, bounds
+    assert bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1, bounds
+    assert bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1, bounds
     search.fill("zzzznotfound")
     expect(dialog.get_by_text("No matching destinations. Try another search.")).to_be_visible()
     search.fill("Account center")

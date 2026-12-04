@@ -16,7 +16,7 @@ import { MobileResponsiveNavigation } from "@/components/MobileResponsiveNavigat
 import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
 import Footer from "@/components/Footer";
 import { useAuthStore } from "@/store/authStore";
-import { applyAccountTheme } from "@/lib/accountTheme";
+import { applyAccountTheme, useAccountThemePreference } from "@/lib/accountTheme";
 import { UniverseCommandSearch } from "@/components/UniverseCommandSearch";
 import { useEternyxPalette } from "@/lib/eternyxPalette";
 import "@/styles/eternyx-palettes.css";
@@ -172,7 +172,8 @@ const LoginRedirect = () => {
 // Component to handle routing and back button logic
 const AppContent = () => {
   const location = useLocation();
-  const { initialize, profile } = useAuthStore();
+  const { initialize } = useAuthStore();
+  const { theme } = useAccountThemePreference();
 
   useEffect(() => {
     // Initialize auth store when app starts
@@ -180,9 +181,9 @@ const AppContent = () => {
   }, [initialize]);
 
   useEffect(() => {
-    // Keep the saved account appearance consistent across every route and refresh.
-    applyAccountTheme(profile?.preferences?.theme);
-  }, [profile?.preferences?.theme]);
+    // Apply the verified principal's local preference across every route.
+    applyAccountTheme(theme);
+  }, [theme]);
 
   // Keep cross-tab palette sync active even when no selector is mounted.
   useEternyxPalette();

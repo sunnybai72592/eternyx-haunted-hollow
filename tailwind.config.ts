@@ -33,7 +33,7 @@ const neutralLightness = {
 } as const;
 const neutralScale = (offset = 0, saturation = 9) =>
   Object.fromEntries(Object.entries(neutralLightness).map(([shade, light]) =>
-    [shade, `hsl(calc(var(--eternyx-color-hue, 181) + ${offset}) ${saturation}% ${light}% / <alpha-value>)`]
+    [shade, `hsl(calc(var(--eternyx-surface-hue, var(--eternyx-color-hue, 181)) + ${offset}) ${saturation}% ${light}% / <alpha-value>)`]
   ));
 
 
