@@ -26,9 +26,14 @@ test("Security Assistant validates request UUID and bounds every message", async
 test("Security Assistant enforces its central entitlement before the paid provider call", async () => {
   const source = await read("supabase/functions/security-assistant/index.ts");
   const consumeIndex = source.indexOf("await consumeToolCredits(supabase");
-  const providerIndex = source.indexOf("await requestAssistant(messages)");
+  const providerIndex = source.indexOf("await requestAssistant(modelMessages)");
   assert.ok(consumeIndex >= 0, "Expected central credit consumption");
   assert.ok(providerIndex > consumeIndex, "Credit enforcement must precede the provider call");
+  const duplicateIndex = source.indexOf("if (creditResult.alreadyProcessed)", consumeIndex);
+  const spendIndex = source.indexOf("spendTransactionId = creditResult.transactionId", consumeIndex);
+  assert.ok(duplicateIndex > consumeIndex && spendIndex > duplicateIndex && providerIndex > spendIndex,
+    "Duplicate denial and transaction capture must precede the actual provider call");
+  assert.equal([...source.matchAll(/await requestAssistant\(/g)].length, 1, "Exactly one provider invocation");
   assert.match(source, /featureKey:\s*"ai\.security-assistant"/);
   assert.match(source, /idempotencyKey:\s*body\.requestId/);
 });
