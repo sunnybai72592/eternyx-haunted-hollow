@@ -50,6 +50,22 @@ def workspace(page):
 
 def automation(page, narrow):
     page.goto(ORIGIN + "/automation")
+    studio = page.get_by_role("region", name="Build a real local workflow")
+    expect(studio.get_by_text("All processing is synchronous in this browser", exact=False)).to_be_visible()
+    run = studio.get_by_role("button", name="Run workflow", exact=True)
+    assert run.evaluate("el => el.offsetHeight") >= 44
+    for name in ["Move step 1 up", "Move step 1 down", "Remove step 1"]:
+        control = studio.get_by_role("button", name=name, exact=True)
+        assert control.evaluate("el => el.offsetHeight >= 44 && el.offsetWidth >= 44")
+    studio.locator("#automation-data").fill("  Alpha  \nBeta\nalpha\n\nBeta")
+    expect(studio.locator("#automation-output")).to_have_count(0)
+    run.click()
+    expect(studio.locator("#automation-output")).to_have_value("Alpha\nBeta")
+    expect(studio.get_by_text("Completed in this browser only. No remote task was started.", exact=True)).to_be_visible()
+    studio.locator("#automation-data").fill("changed")
+    expect(studio.locator("#automation-output")).to_have_count(0)
+    expect(page.get_by_role("region", name="Quick list cleaner")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     source = page.locator("#workflow-input")
     result = page.locator("#workflow-output")
     source.fill(" bravo \nALPHA\nBravo\n\n")

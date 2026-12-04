@@ -12,16 +12,18 @@ const links: Record<string, [string, string][]> = {
 export default function EcosystemPillarPage({ pillarId }: { pillarId: string }) {
   const pillar = ecosystemPillars.find(item => item.id === pillarId);
   if (!pillar) return <Link to="/explore">Back to Explore</Link>;
-  return <div className={"mx-auto space-y-8 px-4 pb-16 " + (pillarId === "automation" ? "max-w-6xl" : "max-w-4xl")}>
-    <Link className="text-cyan-300 underline" to="/explore">All ecosystem pillars</Link>
-    <h1 className="text-4xl font-bold">{pillar.title}</h1>
-    {pillarId === "automation" && <WorkspaceCaptureLink title="Automation" />}
+  return <div className={"mx-auto min-w-0 space-y-8 px-1 pb-16 sm:px-6 " + (pillarId === "automation" ? "max-w-6xl" : "max-w-4xl")}>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Link className="inline-flex min-h-11 items-center rounded-md text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/explore">All ecosystem pillars</Link>
+      {pillarId === "automation" && <WorkspaceCaptureLink title="Automation" />}
+    </div>
+    <h1 className="text-[length:var(--eternyx-type-display)] font-semibold tracking-tight text-foreground">{pillar.title}</h1>
     {pillarId === "automation" && <>
       <AutomationWorkflowStudio />
-      <section className="space-y-3"><h2 className="text-xl font-semibold">Quick list cleaner</h2><p className="text-sm text-muted-foreground">Prefer one-step cleanup? The original list cleaner and its local Workspace saving remain available.</p><LineWorkflow /></section>
+      <section aria-labelledby="quick-cleaner-heading" className="min-w-0 space-y-3"><h2 id="quick-cleaner-heading" className="text-[length:var(--eternyx-type-h1)] font-semibold">Quick list cleaner</h2><p className="text-base leading-relaxed text-muted-foreground">Prefer one-step cleanup? The original list cleaner and its local Workspace saving remain available.</p><LineWorkflow /></section>
     </>}
     <nav aria-label={pillar.title + " related tools"} className="grid gap-3 sm:grid-cols-2">
-      {links[pillarId]?.map(([label, path]) => <Link key={path} to={path} state={{ fromPillar: pillarId }} className="rounded-xl border border-border bg-card p-5 font-medium hover:border-cyan-400 focus-visible:ring-2">{label}</Link>)}
+      {links[pillarId]?.map(([label, path]) => <Link key={path} to={path} state={{ fromPillar: pillarId }} className="flex min-h-11 items-center rounded-xl border border-border bg-card p-5 font-medium text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</Link>)}
     </nav>
   </div>;
 }
