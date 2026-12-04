@@ -281,7 +281,7 @@ def settings_palette(page):
     dock = page.get_by_role("group", name="ETERNYX color palette")
     expect(dock).to_be_visible()
     expect(dock.get_by_role("button")).to_have_count(5)
-    for name, palette in [("Electric cyan", "cyan"), ("Cosmic violet", "violet"), ("Blue-green", "emerald"), ("Warm bronze", "bronze"), ("Rose pink", "rose")]:
+    for name, palette in [("Midnight indigo", "cyan"), ("Cosmic violet", "violet"), ("Blue-green", "emerald"), ("Warm bronze", "bronze"), ("Rose pink", "rose")]:
         button = dock.get_by_role("button", name=name, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
@@ -294,13 +294,13 @@ def settings_palette(page):
     expect(dock).to_have_count(0)
     expect(page.locator("html")).to_have_attribute("data-eternyx-palette", "rose")
     page.evaluate("""() => {
-      localStorage.setItem('eternyx-auth-palette', 'bronze');
-      window.dispatchEvent(new StorageEvent('storage', {key: 'eternyx-auth-palette', newValue: 'bronze'}));
+      localStorage.setItem('eternyx-auth-palette-v21', 'bronze');
+      window.dispatchEvent(new StorageEvent('storage', {key: 'eternyx-auth-palette-v21', newValue: 'bronze'}));
     }""")
     expect(page.locator("html")).to_have_attribute("data-eternyx-palette", "bronze")
     page.goto(ORIGIN + "/settings")
     expect(dock.get_by_role("button", name="Warm bronze", exact=True)).to_have_attribute("aria-pressed", "true")
-    dock.get_by_role("button", name="Electric cyan", exact=True).click()
+    dock.get_by_role("button", name="Midnight indigo", exact=True).click()
 
     # Use the actual settings buttons, not direct DOM theme mutations.
     root = page.locator("html")
@@ -311,7 +311,7 @@ def settings_palette(page):
     page.on("request", observe)
     surfaces = set()
     accent = root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()")
-    for name, mode in [("Cyberpunk", "cyberpunk"), ("Midnight", "dark"), ("Matrix", "matrix")]:
+    for name, mode in [("Midnight Indigo", "cyberpunk"), ("Graphite", "dark"), ("Forest Slate", "matrix")]:
         button = page.get_by_role("button", name=name, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
@@ -321,13 +321,13 @@ def settings_palette(page):
     assert len(surfaces) == 3, "Each surface theme must change actual semantic colors"
     assert not profile_writes, "Cosmetic theme choices must not write profile records"
     page.reload()
-    expect(page.get_by_role("button", name="Matrix", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="Forest Slate", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
     page.goto(ORIGIN + "/developer-studio")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
     assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "145"
     page.goto(ORIGIN + "/settings")
-    page.get_by_role("button", name="Cyberpunk", exact=True).click()
+    page.get_by_role("button", name="Midnight Indigo", exact=True).click()
     expect(root).to_have_attribute("data-eter-theme", "cyberpunk")
     page.remove_listener("request", observe)
 
@@ -707,6 +707,21 @@ def design_foundation(page):
       const restore = (key, value) => value === undefined ? delete root.dataset[key] : root.dataset[key] = value;
       try {
         const colors = new Set();
+        const baseline = new Map();
+        const lum = value => {
+          const [h,s,l] = value.match(/[\\d.]+/g).map(Number);
+          const a = s/100 * Math.min(l/100, 1-l/100);
+          const rgb = [0,8,4].map(n => {
+            const k = (n+h/30)%12;
+            const c = l/100-a*Math.max(-1,Math.min(k-3,9-k,1));
+            return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+          });
+          return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+        };
+        const contrast = (a,b) => {
+          const x = lum(token(a)), y = lum(token(b));
+          return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+        };
         for (const palette of ['cyan','violet','emerald','bronze','rose',undefined]) {
           restore('eternyxPalette', palette);
           root.classList.remove('high-contrast');
@@ -714,7 +729,7 @@ def design_foundation(page):
           root.classList.remove('dark');
           const primary = token('--primary');
           if (palette !== undefined) colors.add(primary);
-          else if (primary !== '181 79% 64%') throw new Error(`Cyan fallback: ${primary}`);
+          else if (primary !== '226 100% 74%') throw new Error(`Indigo fallback: ${primary}`);
           const surfaces = new Set();
           for (const mode of ['cyberpunk','dark','matrix']) {
             root.dataset.eterTheme = mode;
@@ -727,6 +742,15 @@ def design_foundation(page):
             check('--popover', token('--card'));
             check('--secondary', token('--muted'));
             surfaces.add(token('--background'));
+            const signature = ['--background','--card','--muted','--border','--input'].map(token).join('|');
+            if (!baseline.has(mode)) baseline.set(mode, signature);
+            else if (baseline.get(mode) !== signature) throw new Error(`Accent unexpectedly tinted ${mode}`);
+            for (const surface of ['--background','--card','--muted']) {
+              for (const color of ['--foreground','--muted-foreground','--primary']) {
+                if (contrast(color,surface) < 4.5) throw new Error(`Contrast failure ${palette}/${mode}: ${color} on ${surface}`);
+              }
+            }
+            if (contrast('--primary','--primary-foreground') < 4.5) throw new Error('Primary button contrast failure');
             root.classList.add('high-contrast');
             check('--background', '0 0% 0%');
             check('--foreground', '0 0% 100%');
@@ -744,7 +768,7 @@ def design_foundation(page):
         delete root.dataset.eternyxPalette;
         root.dataset.eterTheme = 'cyberpunk';
         root.classList.remove('dark');
-        return colors.size === 5 && token('--primary') === '181 79% 64%';
+        return colors.size === 5 && token('--primary') === '226 100% 74%';
       } finally {
         restore('eternyxPalette', original.palette);
         restore('eterTheme', original.mode);
@@ -770,6 +794,8 @@ def auth_presentation(page):
     expect(page.get_by_role("heading", name="Welcome back", exact=True)).to_be_visible()
     expect(page.locator("main")).to_have_count(1)
     expect(scene).to_have_attribute("data-light", "off")
+    assert form.evaluate("el => getComputedStyle(el).opacity") == "1"
+    assert form.evaluate("el => getComputedStyle(el).filter") == "none"
     expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     email = page.get_by_label("Email address", exact=True)
     email.focus()

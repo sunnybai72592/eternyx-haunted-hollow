@@ -23,13 +23,15 @@ test('all semantic Tailwind tokens support opacity utilities used by every route
   }
 });
 
-test('each of the five palettes tints shared surfaces as well as accent colors', () => {
+test('accent selections do not tint ordinary surfaces', () => {
   for (const name of ['cyan','violet','emerald','bronze','rose']) {
-    assert.ok(palette.includes(`:root[data-eternyx-palette='${name}']`), name);
+    const rule = palette.split(":root[data-eternyx-palette='" + name + "'] {")[1]?.split('}')[0];
+    assert.ok(rule, name);
+    assert.match(rule, /--primary:/);
+    assert.doesNotMatch(rule, /--(?:background|card|popover|muted|input|secondary):/);
   }
-  for (const surface of ['background','card','popover','muted','input','secondary']) {
-    assert.match(palette, new RegExp('--' + surface + ': var\\(--eternyx-color-hue\\)'));
-  }
+  assert.match(palette, /--background: 226 49% 8%/);
+  assert.match(palette, /--card: 224 41% 12%/);
   assert.match(palette, /--sidebar-primary: var\(--primary\)/);
 });
 

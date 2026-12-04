@@ -411,9 +411,9 @@
   --section-glow-color: hsl(var(--primary) / .06);
   --section-grid-color: hsl(var(--primary) / .035);
   --section-particle-color: hsl(var(--primary) / .15);
-  --section-aurora-1: hsl(var(--primary) / .15);
-  --section-aurora-2: hsl(var(--accent) / .1);
-  --section-aurora-3: hsl(var(--primary) / .06);
+  --section-aurora-1: hsl(var(--primary) / .035);
+  --section-aurora-2: hsl(var(--accent) / .02);
+  --section-aurora-3: hsl(var(--primary) / .015);
 }
 :root[data-eternyx-palette] [data-theme] .neural-flow {
   background:
