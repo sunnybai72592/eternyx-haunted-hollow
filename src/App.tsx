@@ -193,7 +193,7 @@ const AppContent = () => {
   const showBackButton = location.pathname !== '/' && !isAuthPage;
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative overflow-hidden">
+    <div className="eternyx-app-shell min-h-screen text-foreground relative overflow-hidden">
       {/* Main Application */}
       <div className={`relative z-10 transition-all duration-1000 opacity-100 translate-y-0`}>
         <ErrorBoundary>
