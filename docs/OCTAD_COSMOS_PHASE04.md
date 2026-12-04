@@ -1,0 +1,9 @@
+# Cosmos Phase 04 — local synchronization and conservative reconciliation
+
+Same-origin tabs receive a scoped BroadcastChannel invalidation hint after a committed canvas save. No world content, digests, credentials or executable commands travel through the channel. Hints are untrusted and never change saved or visible canvas state automatically. A missing/blocked channel does not disable concurrency checks.
+
+A saved snapshot and digest are retained as the merge base. Save and explicit Merge saved changes first read the latest verified world through the governed repository. A deterministic three-way merge accepts disjoint node/edge changes and identical edits; incompatible changes to the same entity, deletion/edit races, dangling edges and combined quota violations fail closed. The merged result is validated and saved with the latest digest as CAS, so a subsequent racing writer cannot be overwritten. If the saved world disappears, do not recreate automatically. Unapplied inspector edits must be applied first. No schema or migration change; existing worlds remain readable.
+
+This is snapshot reconciliation, not a fully decentralized CRDT, operation log, cross-device collaboration or automatic live editing. Notifications are best effort; users explicitly merge or save. Entity order is sorted by ID during reconciliation. Conflicting drafts remain visible; resolution currently requires manual editing/reopening (reopening dirty data prompts for confirmation). A failed save does not overwrite either version. Bookmarks remain separately CAS-protected and are not merged here. Browser-local scope is not authentication or encryption. No network calls, new dependencies, paid infrastructure or direct deployment.
+
+Unit tests cover symmetric disjoint merging, conflicting edits/deletes, graph validation and scoped invalidation. Extended disposable desktop Chrome acceptance covers two tabs, commit notification, merged changes and conflict preservation.
