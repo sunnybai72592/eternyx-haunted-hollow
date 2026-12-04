@@ -7,6 +7,10 @@ on:
       - 'infrastructure/cyber-range/ingress/staging-credentialed-verifier.mjs'
       - 'tests/labs-pg-tls-transport.test.mjs'
       - 'tests/labs-pg-tls-loopback.mjs'
+      - 'infrastructure/cyber-range/ingress/staging-host-preflight.mjs'
+      - 'scripts/labs-staging-host-preflight.mjs'
+      - 'tests/labs-staging-host-preflight.test.mjs'
+      - 'tests/labs-staging-host-preflight-fixture.mjs'
 permissions:
   contents: read
 jobs:
@@ -22,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/labs-pg-tls-transport.test.mjs
+          node --test tests/labs-pg-tls-transport.test.mjs tests/labs-staging-host-preflight.test.mjs
           psql_bin="$(find /usr/lib/postgresql -path '*/bin/psql' -type f | sort -V | tail -1)"
           test -n "$psql_bin"
           "$psql_bin" --version
@@ -83,3 +87,5 @@ jobs:
           } | sql
           unset password
           node tests/labs-pg-tls-loopback.mjs "$dir" "$port" "$psql_bin" "$dir/wrong.crt"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=offline-preflight-fixture -addext basicConstraints=critical,CA:TRUE -keyout "$dir/offline-ca.key" -out "$dir/offline-ca.crt" 2>/dev/null
+          node tests/labs-staging-host-preflight-fixture.mjs "$dir" "$dir/offline-ca.crt" "$psql_bin"
