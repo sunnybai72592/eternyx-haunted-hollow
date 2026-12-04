@@ -10,12 +10,14 @@ test("1: decorative constellation has no pause or resume button", () => {
   assert.doesNotMatch(component, /<button\b|<Pause\b|<Play\b|toggleMotion|aria-pressed/);
   assert.doesNotMatch(css, /eternyx-constellation__motion-toggle/);
 });
-test("2: static illustration requires no stored motion preference or listeners", () => {
-  assert.doesNotMatch(component, /localStorage|useState|useEffect|useRef|IntersectionObserver|addEventListener/);
-  assert.doesNotMatch(component, /data-motion=/);
+test("2: obsolete manual pause storage cannot silently freeze the restored orbit", () => {
+  assert.doesNotMatch(component, /localStorage|MOTION_STORAGE_KEY|userPaused|toggleMotion/);
+  assert.match(component, /data-motion=\{inView && pageVisible \? "running" : "paused"\}/);
 });
-test("3: no repeating motion remains after removing the control", () => {
-  assert.doesNotMatch(css, /@keyframes|\banimation(?:-[\w-]+)?:|\btransition(?:-[\w-]+)?:|will-change:/);
+test("3: continuous motion survives removal of the local control", () => {
+  assert.match(css, /animation: eternyx-resonance-orbit 74s linear infinite/);
+  assert.match(css, /html\.eternyx-reduced-motion \.eternyx-constellation \*/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\), \(prefers-reduced-data: reduce\), \(forced-colors: active\)/);
 });
 test("4: descriptive image semantics, rather than fake interactive controls", () => {
   assert.match(component, /role="img"/);

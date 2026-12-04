@@ -394,83 +394,75 @@ const CybersecurityHub = () => {
   );
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background text-slate-100">
+    <div className="min-w-0 bg-background text-foreground">
       <div className="relative z-10 mx-auto max-w-7xl px-4 pt-4"><WorkspaceCaptureLink title="Cybersecurity Hub" /></div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-48 top-0 h-[34rem] w-[34rem] rounded-full bg-cyan-500/[0.09] blur-[110px]" />
-        <div className="absolute -right-48 top-72 h-[34rem] w-[34rem] rounded-full bg-violet-500/[0.08] blur-[110px]" />
-        <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(hsl(var(--primary)/.12)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary)/.12)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
-      </div>
-
-      <div className="relative mx-auto max-w-[1440px] space-y-16 px-4 py-7 sm:px-6 sm:py-10 lg:px-10">
-        <section className="grid gap-8 overflow-hidden rounded-[2rem] border border-white/10 bg-card/90 p-6 shadow-2xl shadow-black/30 sm:p-9 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,.65fr)] lg:gap-12 lg:p-12">
+      <div className="relative mx-auto max-w-[1440px] space-y-10 px-1 py-5 sm:space-y-14 sm:px-6 sm:py-8 lg:px-10">
+        <section aria-labelledby="cyber-hero-heading" className="grid min-w-0 gap-8 rounded-3xl border border-border bg-card p-4 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)] lg:gap-10 lg:p-10">
           <div className="relative z-10 flex flex-col items-start justify-center">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_hsl(var(--primary)/.9)]" />
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-border bg-primary/10 px-3 py-1.5 text-sm font-semibold uppercase tracking-wide text-primary">
+              <span className="h-2 w-2 rounded-full bg-primary" />
               ETERNYX / PILLAR 01
             </div>
-            <div className="mb-5 flex items-center gap-3 text-slate-400">
-              <Shield className="h-5 w-5 text-cyan-300" />
-              <span className="text-xs font-semibold uppercase tracking-[0.24em]">Cybersecurity ecosystem</span>
+            <div className="mb-5 flex items-center gap-3 text-muted-foreground">
+              <Shield className="h-5 w-5 text-primary" />
+              <span className="text-sm font-semibold uppercase tracking-wide">Cybersecurity ecosystem</span>
             </div>
-            <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
+            <h1 id="cyber-hero-heading" className="max-w-3xl text-[length:var(--eternyx-type-display)] font-semibold leading-[1.12] tracking-tight text-foreground">
               See the exposure.
-              <span className="block bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-300 bg-clip-text text-transparent">Understand the risk.</span>
-              <span className="block text-slate-300">Act with confidence.</span>
+              <span className="block text-primary">Understand the risk.</span>
+              <span className="block text-foreground">Act with confidence.</span>
             </h1>
-            <p className="mt-6 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-base">
               A connected workspace for defensive security intelligence, application review,
               cloud access analysis, assessment workflows, and incident readiness.
               Built around evidence, responsible testing, and honest results.
             </p>
-            <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Button asChild className="h-11 bg-cyan-300 px-5 font-semibold text-slate-950 hover:bg-cyan-200">
+            <div className="mt-6 flex w-full flex-col gap-3 xl:flex-row xl:flex-wrap">
+              <Button asChild className="min-h-11 h-auto whitespace-normal bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90">
                 <Link to="/vulnerability-scanner">Open exposure review <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
-              <Button asChild variant="outline" className="h-11 border-white/15 bg-white/[0.03] px-5 text-slate-200 hover:bg-white/[0.08]">
+              <Button asChild variant="outline" className="min-h-11 h-auto whitespace-normal border-border bg-background px-4 py-2.5 text-center text-foreground hover:bg-muted">
                 <Link to="/cybersecurity/assessment-remediation">Go to assessment workspace</Link>
               </Button>
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-xs text-slate-500">
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-300" /> Defensive by design</span>
-              <span className="inline-flex items-center gap-2"><Fingerprint className="h-4 w-4 text-cyan-300" /> Evidence-led workflows</span>
-              <span className="inline-flex items-center gap-2"><Zap className="h-4 w-4 text-violet-300" /> Practical capabilities</span>
+              <span className="inline-flex items-center gap-2"><Fingerprint className="h-4 w-4 text-primary" /> Evidence-led workflows</span>
+              <span className="inline-flex items-center gap-2"><Zap className="h-4 w-4 text-primary" /> Practical capabilities</span>
             </div>
           </div>
 
-          <div className="relative flex min-h-[330px] flex-col justify-between overflow-hidden rounded-2xl border border-cyan-300/15 bg-card p-5 sm:p-6">
-            <div aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full border border-cyan-300/10" />
-            <div aria-hidden="true" className="absolute -right-2 -top-6 h-44 w-44 rounded-full border border-cyan-300/10" />
-            <div className="relative flex items-center justify-between gap-3">
+          <div className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-background p-4 sm:p-6">
+            <div className="relative flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">Workspace overview</p>
-                <p className="mt-1 text-sm font-semibold text-white">Security operations map</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Workspace overview</p>
+                <p className="mt-1 text-sm font-semibold text-foreground">Security operations map</p>
               </div>
               <Badge className="border border-emerald-300/20 bg-emerald-300/10 text-emerald-200 hover:bg-emerald-300/10">Evidence first</Badge>
             </div>
-            <div className="relative my-8 grid grid-cols-2 gap-3">
+            <div className="relative my-5 grid grid-cols-2 gap-2 sm:gap-3">
               {[
-                { icon: Radar, label: "Intelligence", note: "Observe signals", tone: "text-cyan-200 bg-cyan-300/10 border-cyan-300/15" },
-                { icon: Globe2, label: "Application", note: "Review controls", tone: "text-sky-200 bg-sky-300/10 border-sky-300/15" },
-                { icon: Cloud, label: "Cloud access", note: "Inspect permissions", tone: "text-violet-200 bg-violet-300/10 border-violet-300/15" },
-                { icon: Siren, label: "Response", note: "Coordinate action", tone: "text-amber-200 bg-amber-300/10 border-amber-300/15" },
+                { icon: Radar, label: "Intelligence", note: "Observe signals", tone: "text-primary bg-card border-border" },
+                { icon: Globe2, label: "Application", note: "Review controls", tone: "text-primary bg-card border-border" },
+                { icon: Cloud, label: "Cloud access", note: "Inspect permissions", tone: "text-primary bg-card border-border" },
+                { icon: Siren, label: "Response", note: "Coordinate action", tone: "text-primary bg-card border-border" },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.label} className={`rounded-xl border p-3 ${item.tone}`}>
                     <Icon className="h-4 w-4" />
-                    <p className="mt-3 text-xs font-semibold text-white">{item.label}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{item.note}</p>
+                    <p className="mt-3 text-sm font-semibold text-foreground">{item.label}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.note}</p>
                   </div>
                 );
               })}
             </div>
-            <div className="relative rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
-                <LockKeyhole className="h-4 w-4 text-cyan-300" />
+            <div className="relative rounded-xl border border-border bg-muted p-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <LockKeyhole className="h-4 w-4 text-primary" />
                 Responsible testing boundary
               </div>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                 Use active security checks only on assets you own or are explicitly authorized to assess.
                 Tool output reflects only the checks actually performed.
               </p>
@@ -478,21 +470,21 @@ const CybersecurityHub = () => {
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section aria-labelledby="cyber-domains-heading" className="space-y-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan-300">Navigate by mission</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Six connected security domains</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Move from intelligence to assessment, from prevention to response. Each destination opens a focused workspace.</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-primary">Navigate by mission</p>
+              <h2 id="cyber-domains-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold tracking-tight text-foreground">Six connected security domains</h2>
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">Move from intelligence to assessment, from prevention to response. Each destination opens a focused workspace.</p>
             </div>
             <div className="relative w-full md:max-w-sm">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Find a domain or capability..."
                 aria-label="Search cybersecurity domains and tools"
-                className="h-11 border-white/10 bg-card pl-9 text-white placeholder:text-slate-500 focus-visible:ring-cyan-300"
+                className="h-11 border-border bg-card pl-9 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
               />
             </div>
           </div>
@@ -504,77 +496,77 @@ const CybersecurityHub = () => {
                 <Link
                   key={domain.id}
                   to={domain.href}
-                  className="group rounded-2xl border border-white/[0.09] bg-card/80 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-300/30 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b13]"
+                  className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-600">{domain.number} / DOMAIN</span>
-                    <span className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-cyan-200 transition-colors group-hover:border-cyan-300/20 group-hover:bg-cyan-300/10"><Icon className="h-5 w-5" /></span>
+                    <span className="text-sm font-semibold tracking-wide text-muted-foreground">{domain.number} / DOMAIN</span>
+                    <span className="rounded-lg border border-border bg-muted p-2 text-primary transition-colors group-hover:border-primary/50 group-hover:bg-primary/10"><Icon className="h-5 w-5" /></span>
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold text-white">{domain.title}</h3>
-                  <p className="mt-2 min-h-[4.5rem] text-sm leading-6 text-slate-400">{domain.description}</p>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
+                  <h3 className="mt-5 text-lg font-semibold text-foreground">{domain.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">{domain.description}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
                     {domain.capabilities.map((capability) => (
-                      <span key={capability} className="rounded-md border border-white/[0.08] bg-black/20 px-2 py-1 text-[10px] text-slate-500">{capability}</span>
+                      <span key={capability} className="rounded-md border border-border bg-background px-2 py-1 text-sm text-muted-foreground">{capability}</span>
                     ))}
                   </div>
-                  <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-4 text-xs font-semibold text-cyan-200">
-                    Open domain <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-sm font-semibold text-primary">
+                    Open domain <ChevronRight className="h-4 w-4" />
                   </div>
                 </Link>
               );
             })}
             {filteredDomains.length === 0 && (
-              <div className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">
+              <div className="col-span-full rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                 No domains match “{query}”. Try a different search.
               </div>
             )}
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section aria-labelledby="cyber-workbenches-heading" className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-violet-300">Go straight to work</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Security workbenches</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">Focused tools and workflows with clearly defined purposes.</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-primary">Go straight to work</p>
+              <h2 id="cyber-workbenches-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold tracking-tight text-foreground">Security workbenches</h2>
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">Focused tools and workflows with clearly defined purposes.</p>
             </div>
             <div className="flex flex-col gap-1.5 sm:items-end">
-              <label htmlFor="cyber-execution-filter" className="text-xs text-slate-400">Filter by execution type</label>
-              <select id="cyber-execution-filter" aria-label="Filter security workbenches by execution type" value={modeFilter} onChange={(event) => setModeFilter(event.target.value as (typeof modes)[number])} className="h-10 rounded-lg border border-white/15 bg-card px-3 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
+              <label htmlFor="cyber-execution-filter" className="text-sm text-muted-foreground">Filter by execution type</label>
+              <select id="cyber-execution-filter" aria-label="Filter security workbenches by execution type" value={modeFilter} onChange={(event) => setModeFilter(event.target.value as (typeof modes)[number])} className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 {modes.map((mode) => <option key={mode} value={mode}>{mode}</option>)}
               </select>
-              <span className="text-xs text-slate-500">{filteredDestinations.length} of {destinations.length} destinations</span>
+              <span role="status" className="text-sm text-muted-foreground">{filteredDestinations.length} of {destinations.length} destinations</span>
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {filteredDestinations.map((destination) => {
               const Icon = destination.icon;
               return (
                 <Link
                   key={destination.href}
                   to={destination.href}
-                  className="group flex min-h-[178px] flex-col rounded-2xl border border-white/[0.09] bg-card/75 p-5 transition-all hover:border-violet-300/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b13]"
+                  className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-xl border border-violet-300/15 bg-violet-300/[0.08] p-2.5 text-violet-200"><Icon className="h-5 w-5" /></span>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <span className="rounded-xl border border-border bg-primary/10 p-2.5 text-primary"><Icon className="h-5 w-5" /></span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <Badge variant="outline" className="border-white/10 text-[10px] font-medium text-slate-400">{destination.kind}</Badge>
-                      <Badge variant="outline" className={destination.mode === "Deployment-gated" ? "border-amber-300/30 text-amber-200" : "border-cyan-300/20 text-cyan-200"}>{destination.mode}</Badge>
+                      <Badge variant="outline" className="border-border text-sm font-medium text-muted-foreground">{destination.kind}</Badge>
+                      <Badge variant="outline" className={destination.mode === "Deployment-gated" ? "border-amber-300/30 text-amber-200" : "border-border text-primary"}>{destination.mode}</Badge>
                     </div>
                   </div>
-                  <h3 className="mt-4 font-semibold text-white">{destination.name}</h3>
-                  <p className="mt-2 flex-1 text-xs leading-5 text-slate-400">{destination.description}</p>
-                  <p className="mt-3 border-t border-white/10 pt-3 text-[11px] leading-5 text-amber-100/80">{destination.limitation}</p>
-                  <div className="mt-4 flex items-center justify-between text-[11px] text-slate-500">
+                  <h3 className="mt-4 text-[length:var(--eternyx-type-h3)] font-semibold text-foreground">{destination.name}</h3>
+                  <p className="mt-2 flex-1 text-base leading-relaxed text-muted-foreground">{destination.description}</p>
+                  <p className="mt-3 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Scope: </span>{destination.limitation}</p>
+                  <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
                     <span>{destination.category}</span>
-                    <ArrowRight className="h-4 w-4 text-cyan-300 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="h-4 w-4 text-primary" />
                   </div>
                 </Link>
               );
             })}
             {filteredDestinations.length === 0 && (
-              <div className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">
+              <div className="col-span-full rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                 No workbenches match the current search and execution filter. Clear the search or select another execution type.
               </div>
             )}
@@ -583,41 +575,41 @@ const CybersecurityHub = () => {
 
         <section aria-labelledby="cyber-journey-heading" className="space-y-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan-300">Connected workflow</p>
-            <h2 id="cyber-journey-heading" className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">From evidence to remediation</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">A guided route across existing workbenches. These tools do not automatically share a completed case or run unauthorized tests; transfer verified evidence deliberately.</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-primary">Connected workflow</p>
+            <h2 id="cyber-journey-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold tracking-tight text-foreground">From evidence to remediation</h2>
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">A guided route across existing workbenches. These tools do not automatically share a completed case or run unauthorized tests; transfer verified evidence deliberately.</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {journey.map((step) => (
-              <Link key={step.step} to={step.href} className="group rounded-2xl border border-cyan-300/15 bg-card/80 p-5 transition-colors hover:border-cyan-300/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
-                <div className="flex items-center justify-between text-xs font-bold text-cyan-200"><span>{step.step} / STEP</span><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></div>
-                <h3 className="mt-4 font-semibold text-white">{step.title}</h3>
-                <p className="mt-2 text-xs leading-5 text-slate-400">{step.detail}</p>
+              <Link key={step.step} to={step.href} className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <div className="flex items-center justify-between text-sm font-bold text-primary"><span>{step.step} / STEP</span><ArrowRight className="h-4 w-4" /></div>
+                <h3 className="mt-4 font-semibold text-foreground">{step.title}</h3>
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground">{step.detail}</p>
               </Link>
             ))}
           </div>
         </section>
 
         <section className="grid gap-4 lg:grid-cols-[1.3fr_.7fr]">
-          <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-300/[0.08] to-transparent p-6 sm:p-7">
-            <div className="flex items-center gap-2 text-cyan-200"><ShieldAlert className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-[0.18em]">Trust over theatrics</span></div>
-            <h2 className="mt-4 max-w-xl text-xl font-semibold text-white sm:text-2xl">Security results should mean something.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7">
+            <div className="flex items-center gap-2 text-primary"><ShieldAlert className="h-5 w-5" /><span className="text-sm font-semibold uppercase tracking-wide">Trust over theatrics</span></div>
+            <h2 className="mt-4 max-w-xl text-xl font-semibold text-foreground sm:text-2xl">Security results should mean something.</h2>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
               ETERNYX distinguishes observed signals, user-provided evidence, and analysis from checks it does not perform.
               No invented scan results, fictional incidents, or unsupported security guarantees.
             </p>
           </div>
-          <Link to="/knowledge" className="group flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-card/80 p-6 transition-colors hover:border-cyan-300/25 hover:bg-card">
+          <Link to="/knowledge" className="group flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/50 hover:bg-card">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">Keep building skill</p>
-              <h3 className="mt-2 text-lg font-semibold text-white">Explore the knowledge hub</h3>
-              <p className="mt-2 text-xs leading-5 text-slate-400">Learn the principles behind stronger defensive decisions.</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-primary">Keep building skill</p>
+              <h3 className="mt-2 text-lg font-semibold text-foreground">Explore the knowledge hub</h3>
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">Learn the principles behind stronger defensive decisions.</p>
             </div>
-            <ArrowRight className="h-5 w-5 shrink-0 text-cyan-200 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-5 w-5 shrink-0 text-primary" />
           </Link>
         </section>
       </div>
-    </main>
+    </div>
   );
 };
 

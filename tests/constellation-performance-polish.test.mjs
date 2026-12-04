@@ -6,14 +6,20 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const scene = read("src/components/home/EternalConstellation.tsx");
 const css = read("src/components/home/eternal-constellation.css");
 
-test("1: static orbit needs neither observers nor animation frame work", () => {
-  assert.doesNotMatch(scene, /IntersectionObserver|visibilitychange|requestAnimationFrame|setInterval/);
-  assert.doesNotMatch(css, /@keyframes|\banimation(?:-[\w-]+)?:|will-change:/);
+test("1: orbit is suspended offscreen and cleans up its observer", () => {
+  assert.match(scene, /IntersectionObserver/);
+  assert.match(scene, /observer\.observe\(element\)/);
+  assert.match(scene, /observer\.disconnect\(\)/);
+  assert.match(scene, /data-motion=\{inView && pageVisible \? "running" : "paused"\}/);
+  assert.match(css, /animation-play-state: paused !important/);
 });
-test("2: static geometry preserves the tilted ellipses and central mark", () => {
-  assert.match(css, /transform: rotate\(-21deg\)/);
-  assert.match(css, /transform: rotate\(19deg\)/);
-  assert.match(css, /transform: translate\(-50%, -50%\)/);
+test("2: hidden tabs suspend motion and the core stays fixed", () => {
+  assert.match(scene, /document\.hidden/);
+  assert.match(scene, /document\.addEventListener\("visibilitychange", update\)/);
+  assert.match(scene, /document\.removeEventListener\("visibilitychange", update\)/);
+  const core = css.split(".eternyx-constellation__core {")[1].split("}")[0];
+  assert.match(core, /transform: translate\(-50%, -50%\)/);
+  assert.doesNotMatch(core, /animation:/);
 });
 test("3: palette styling preserves the logo and five colors", () => {
   assert.match(css, /hsl\(var\(--primary\)/);
@@ -23,7 +29,7 @@ test("3: palette styling preserves the logo and five colors", () => {
     assert.ok(colors.includes(":root[data-eternyx-palette='" + name + "']"));
   }
 });
-test("4: no decorative blur filters or hover glow on the static scene", () => {
+test("4: no additional decorative blur or hover glow on the animated scene", () => {
   assert.doesNotMatch(css, /(?:backdrop-)?filter:\s*(?:blur|drop-shadow)/);
   assert.doesNotMatch(css, /\.eternyx-constellation__node:hover/);
 });
