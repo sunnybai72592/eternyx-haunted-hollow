@@ -1082,6 +1082,34 @@ def ai_arsenal_presentation(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def education_presentation(page):
+    page.goto(ORIGIN + "/education")
+    expect(page.get_by_role("heading", name="Education Hub", exact=True)).to_be_visible()
+    for name, route in [("Open Study Paths", "/education/study-paths"), ("Open Practice Workspace", "/education/practice")]:
+        link = page.get_by_role("link", name=name, exact=True)
+        expect(link).to_have_attribute("href", route)
+        assert link.evaluate("el => el.offsetHeight >= 44")
+        assert link.evaluate("el => { const r=el.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }")
+    page.get_by_role("link", name="Open Practice Workspace", exact=True).click()
+    expect(page.get_by_role("heading", name="Learner Practice Workspace")).to_be_visible()
+    expect(page.get_by_text("No account required. Your worksheet and answers are never uploaded", exact=False)).to_be_visible()
+    choose = page.get_by_role("button", name="Choose practice JSON", exact=True)
+    assert choose.evaluate("el => el.offsetHeight >= 44")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.get_by_role("link", name="Education Hub", exact=True).click()
+    page.get_by_role("link", name="Open Study Paths", exact=True).click()
+    expect(page.get_by_role("heading", name="Study Paths", exact=True)).to_be_visible()
+    expect(page.get_by_text("No fabricated lesson library", exact=False)).to_be_visible()
+    author = page.get_by_role("button", name="Create lesson pack", exact=True)
+    assert author.evaluate("el => el.offsetHeight >= 44")
+    author.click()
+    expect(author).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="Open this path for study")).to_be_disabled()
+    page.get_by_label("Path title", exact=True).fill("Local browser acceptance")
+    expect(page.get_by_label("Path title", exact=True)).to_have_value("Local browser acceptance")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def domain_check(page):
     def dns(route):
         assert route.request.post_data_json == {"domain": "example.com"}
@@ -1138,6 +1166,7 @@ try:
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
                     exercise("cybersecurity-presentation", lambda: cybersecurity_presentation(page), width, height)
                     exercise("ai-arsenal-presentation", lambda: ai_arsenal_presentation(page), width, height)
+                    exercise("education-presentation", lambda: education_presentation(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
                     exercise("explore-github-mocked", lambda: explore_and_inspect(page), width, height)
@@ -1153,7 +1182,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 24 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 25 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

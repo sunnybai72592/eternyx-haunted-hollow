@@ -116,48 +116,48 @@ export default function Education() {
   return (
     <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
       <div className="mx-auto max-w-6xl space-y-8">
-        <header className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-6 sm:p-10">
+        <header className="min-w-0 rounded-3xl border border-border bg-card p-5 sm:p-9">
           <div className="flex items-center gap-3 text-primary">
             <BookOpen aria-hidden="true" className="h-8 w-8" />
-            <span className="text-xs font-bold uppercase tracking-[0.2em]">ETERNYX Learning</span>
+            <span className="text-sm font-semibold tracking-wide">ETERNYX Learning</span>
           </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">Education Hub</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+          <h1 className="mt-4 text-[length:var(--eternyx-type-display)] font-semibold tracking-tight">Education Hub</h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground">
             Find available computer-based assessments, review their duration, and open the test workspace.
             Only tests returned by the Education service are listed here.
           </p>
         </header>
 
         {educationLmsEnabled && !authLoading && isAuthenticated && (
-          <section aria-label="Hosted learning courses" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
-            <div><h2 className="font-semibold">Course Studio &amp; Classroom</h2><p className="mt-1 text-sm text-muted-foreground">Access enrolled courses, persistent learning progress and verified instructor authoring.</p></div>
-            <Button asChild variant="outline"><Link to="/education/courses">Open courses <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true"/></Link></Button>
+          <section aria-label="Hosted learning courses" className="flex min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-6">
+            <div><h2 className="text-[length:var(--eternyx-type-h2)] font-semibold">Course Studio &amp; Classroom</h2><p className="mt-1 text-sm text-muted-foreground">Access enrolled courses, persistent learning progress and verified instructor authoring.</p></div>
+            <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal"><Link to="/education/courses">Open courses <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true"/></Link></Button>
           </section>
         )}
-        <section aria-label="Structured study paths" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
+        <section aria-label="Structured study paths" className="flex min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-6">
           <div>
-            <h2 className="font-semibold text-foreground">Build and follow real study paths</h2>
-            <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+            <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">Build and follow real study paths</h2>
+            <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
               Author lessons with objectives, reading, hands-on activities and reflection prompts,
               or import a shared study path. Track completed lessons and resume from an explicit local file.
             </p>
           </div>
-          <Button asChild variant="outline" className="min-h-11 shrink-0">
+          <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal text-left sm:shrink-0">
             <Link to="/education/study-paths">Open Study Paths
               <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
           </Button>
         </section>
 
-        <section aria-label="Local learner practice" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
+        <section aria-label="Local learner practice" className="flex min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-6">
           <div>
-            <h2 className="font-semibold text-foreground">Practice with a real learner worksheet</h2>
-            <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+            <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">Practice with a real learner worksheet</h2>
+            <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
               Import an instructor-exported, answer-key-free JSON worksheet, respond at your own pace,
               flag questions for review and save a resume file locally. No sign-in or fake score required.
             </p>
           </div>
-          <Button asChild variant="outline" className="min-h-11 shrink-0">
+          <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal text-left sm:shrink-0">
             <Link to="/education/practice">Open Practice Workspace
               <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
@@ -166,30 +166,30 @@ export default function Education() {
 
         {!authLoading && isAuthenticated && (
           <>
-          <section aria-label="Local question-bank authoring" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
+          <section aria-label="Local question-bank authoring" className="flex min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-6">
             <div>
-              <h2 className="font-semibold text-foreground">Create your own question bank</h2>
-              <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+              <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">Create your own question bank</h2>
+              <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
                 Write, validate, and export MCQ, True/False and written questions locally.
                 This does not publish assessments or grant an instructor role.
               </p>
             </div>
-            <Button asChild variant="outline" className="min-h-11 shrink-0">
+            <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal text-left sm:shrink-0">
               <Link to="/education/question-bank">Open Question Bank Studio
                 <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </section>
 
-          <section aria-label="Your assessment history" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/20 bg-card p-5 sm:flex-row sm:items-center">
+          <section aria-label="Your assessment history" className="flex min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-6">
             <div>
-              <h2 className="font-semibold text-foreground">My assessments</h2>
-              <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+              <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">My assessments</h2>
+              <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
                 View your recorded attempts, resume unfinished exams and reopen submitted results.
                 Only your own attempts are shown, with no unverified scores.
               </p>
             </div>
-            <Button asChild variant="outline" className="min-h-11 shrink-0">
+            <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal text-left sm:shrink-0">
               <Link to="/education/history">Open my assessments
                 <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
               </Link>
@@ -203,7 +203,7 @@ export default function Education() {
             <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
             <AlertDescription className="flex flex-col items-start gap-3 text-foreground sm:flex-row sm:items-center sm:justify-between">
               <span>Sign in to view available assessments and access your own test attempts.</span>
-              <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button asChild className="min-h-11 h-auto max-w-full whitespace-normal bg-primary text-primary-foreground hover:bg-primary/90">
                 <Link to="/auth?redirect=%2Feducation">Sign in to Education <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" /></Link>
               </Button>
             </AlertDescription>
@@ -230,7 +230,7 @@ export default function Education() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Assessment catalog</p>
-                <h2 id="available-assessments" className="mt-1 text-2xl font-bold">Available tests</h2>
+                <h2 id="available-assessments" className="mt-1 text-[length:var(--eternyx-type-h1)] font-semibold">Available tests</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{publicationRpcEnabled ? "Only assessments you are enrolled in are shown." : "Live database listings, not sample exams."}</p>
               </div>
               <Button variant="outline" disabled={isFetching || attemptsQuery.isFetching}
@@ -273,24 +273,24 @@ export default function Education() {
                     ["Needs verification", progress.unavailable],
                   ] as const).map(([label, value]) => (
                     <div key={label} className="rounded-xl border border-border bg-card p-4">
-                      <p className="text-xs text-muted-foreground">{label}</p>
-                      <p className="mt-1 text-2xl font-bold">{value}</p>
+                      <p className="text-sm text-muted-foreground">{label}</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Counts describe only the {progress.total} assessment listings returned for your account.
                   No grades or certificates are inferred from attempt status.
                 </p>
                 {resumable.length > 0 && <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="font-semibold">Continue where you left off</h4>
-                    <Button variant="outline" size="sm" onClick={() => setProgressFilter("in_progress")}>
+                    <Button variant="outline" size="sm" className="min-h-11 h-auto max-w-full whitespace-normal" onClick={() => setProgressFilter("in_progress")}>
                       Show all in-progress assessments
                     </Button>
                   </div>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                    {resumable.map(item => <Button key={item.id} asChild variant="outline" className="min-h-11">
+                    {resumable.map(item => <Button key={item.id} asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal text-left">
                       <Link to={item.path}>{item.title} · {item.duration_minutes} min
                         <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4"/>
                       </Link>
@@ -313,7 +313,7 @@ export default function Education() {
                 <div>
                   <label htmlFor="education-sort" className="mb-2 block text-sm font-medium">Sort tests</label>
                   <select id="education-sort" value={sort} onChange={e => setSort(e.target.value)}
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <option value="newest">Newest first</option>
                     <option value="title">Title A–Z</option>
                     <option value="shortest">Shortest duration</option>
@@ -327,7 +327,7 @@ export default function Education() {
                   <select id="education-progress-filter" value={progressFilter}
                     disabled={!attemptCheckReady}
                     onChange={e => setProgressFilter(e.target.value as typeof progressFilter)}
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground">
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base text-foreground">
                     <option value="all">All statuses</option>
                     <option value="in_progress">In progress</option>
                     <option value="available">Available to start</option>
@@ -353,22 +353,22 @@ export default function Education() {
                     action.status === "in_progress" ? "In progress" :
                     action.status === "available" ? "Available" : "Checking access";
                   return (
-                  <Card key={test.id} className="flex flex-col border-border bg-card transition-colors hover:border-primary/35">
+                  <Card key={test.id} className="flex min-w-0 flex-col border-border bg-card transition-colors hover:border-primary/35">
                     <CardHeader className="flex-1">
-                      <div className="mb-3 flex items-center justify-between gap-3">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <Badge variant="outline" className="border-primary/30 text-primary">{attemptCheckReady ? label : "Checking attempt"}</Badge>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                           <Clock3 aria-hidden="true" className="h-4 w-4" />{test.duration_minutes} min
                         </span>
                       </div>
-                      <CardTitle className="break-words text-lg">{test.title}</CardTitle>
-                      <CardDescription className="break-words leading-6">
+                      <CardTitle className="break-words text-[length:var(--eternyx-type-h2)] font-semibold">{test.title}</CardTitle>
+                      <CardDescription className="break-words text-base leading-relaxed">
                         {test.description || "No description was provided for this assessment."}
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
                       {action.path ? (
-                        <Button asChild className="min-h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                        <Button asChild className="min-h-11 h-auto w-full whitespace-normal bg-primary text-primary-foreground hover:bg-primary/90">
                           <Link to={action.path} aria-label={`${action.label}: ${test.title}`}>
                             {action.label}
                             <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
