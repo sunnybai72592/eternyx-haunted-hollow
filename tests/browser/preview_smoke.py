@@ -439,6 +439,34 @@ def chat(page):
 
 def developer_json(page):
     page.goto(ORIGIN + "/developer-studio")
+    catalog = page.get_by_role("region", name="Find your development workbench")
+    expect(catalog.get_by_role("article")).to_have_count(27)
+    field = catalog.get_by_label("Search developer tools")
+    category = catalog.get_by_label("Filter developer tools by category")
+    for control in [field, category]:
+        assert control.evaluate("el => el.offsetHeight") >= 44
+    field.fill("Local Project Lab")
+    expect(catalog.get_by_role("article")).to_have_count(1)
+    favorite = catalog.get_by_role("button", name=re.compile("(Add|Remove) Local Project Lab (to|from) favorites"))
+    assert favorite.evaluate("el => el.offsetHeight >= 44 && el.offsetWidth >= 44")
+    original = favorite.get_attribute("aria-pressed")
+    favorite.click()
+    expect(favorite).to_have_attribute("aria-pressed", "false" if original == "true" else "true")
+    favorite.click()
+    expect(favorite).to_have_attribute("aria-pressed", original)
+    expect(catalog.get_by_role("link", name="Open workbench")).to_have_attribute("href", "/developer-studio/project-lab")
+    category.select_option("utilities")
+    expect(catalog.get_by_text("No matching workbenches", exact=True)).to_be_visible()
+    catalog.get_by_role("button", name="Clear filters").click()
+    expect(catalog.get_by_role("article")).to_have_count(27)
+    assert catalog.evaluate("""el => [...el.querySelectorAll('article')].every(card => {
+      const bounds = card.getBoundingClientRect();
+      return bounds.left >= -1 && bounds.right <= innerWidth + 1;
+    })""")
+    tabs = page.get_by_role("tablist", name="Local developer utilities")
+    expect(tabs.get_by_role("tab")).to_have_count(5)
+    for tab in tabs.get_by_role("tab").all():
+        assert tab.evaluate("el => el.offsetHeight") >= 44
     page.get_by_role("tab", name="JSON").click()
     source = page.get_by_label("JSON input")
     output = page.get_by_label("Formatted JSON")

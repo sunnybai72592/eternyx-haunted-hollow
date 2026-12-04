@@ -21,19 +21,19 @@ const Output = ({ value, label, onCopy }: { value: string; label: string; onCopy
   const id = useId();
   return (
   <div className="space-y-2">
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <Label htmlFor={id}>{label}</Label>
-      <Button type="button" variant="outline" size="sm" onClick={onCopy} disabled={!value}>
+      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onCopy} disabled={!value}>
         <Copy className="mr-2 h-4 w-4" /> Copy
       </Button>
     </div>
-    <Textarea id={id} value={value} readOnly spellCheck={false} className="min-h-48 border-slate-700 bg-slate-950/80 font-mono text-sm text-slate-100" />
+    <Textarea id={id} value={value} readOnly spellCheck={false} className="min-h-48 border-input bg-background font-mono text-base text-foreground" />
   </div>
   );
 };
 
 const FeedbackLine = ({ feedback }: { feedback: Feedback }) => feedback ? (
-  <p role="status" aria-live="polite" className={`text-sm ${feedback.kind === "error" ? "text-rose-300" : feedback.kind === "success" ? "text-emerald-300" : "text-slate-400"}`}>
+  <p role="status" aria-live="polite" className={`text-sm ${feedback.kind === "error" ? "text-rose-300" : feedback.kind === "success" ? "text-emerald-300" : "text-muted-foreground"}`}>
     {feedback.message}
   </p>
 ) : null;
@@ -133,68 +133,68 @@ export default function DeveloperStudio() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-white">
-      <div className="mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-4 sm:px-6 lg:px-8">
-        <Link to="/explore" className="inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-cyan-300">
-          <ArrowLeft className="h-4 w-4" /> All ecosystem pillars
-        </Link>
-
-        <WorkspaceCaptureLink title="Developer Studio" />
-        <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-950/70 via-slate-950 to-cyan-950/60 p-7 sm:p-10">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-400/10 blur-3xl" />
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-7xl space-y-8 px-1 pb-16 pt-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/explore" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" /> All ecosystem pillars
+          </Link>
+          <WorkspaceCaptureLink title="Developer Studio" />
+        </div>
+        <section aria-labelledby="developer-studio-heading" className="min-w-0 rounded-3xl border border-border bg-card p-5 sm:p-10">
           <div className="relative max-w-3xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-violet-200">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-primary/10 px-3 py-1.5 text-sm font-semibold tracking-wide text-primary">
               <Sparkles className="h-3.5 w-3.5" /> Developer workspace · Browser-based
             </div>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Developer <span className="text-cyan-300">Studio</span></h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
+            <h1 id="developer-studio-heading" className="text-[length:var(--eternyx-type-display)] font-semibold tracking-tight">Developer <span className="text-primary">Studio</span></h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               Local developer utilities, browser HTTP testing, public GitHub intelligence, and specialist review workbenches—all with explicit execution boundaries.
             </p>
-            <div className="mt-6 flex flex-wrap gap-2 text-xs text-slate-400">
+            <div className="mt-6 flex flex-wrap gap-2 text-sm text-muted-foreground">
               {["JSON", "Base64 · UTF-8", "URL encoding", "UUID v4", "JWT decoding"].map((item) => (
-                <span key={item} className="rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1.5">{item}</span>
+                <span key={item} className="rounded-full border border-border bg-background px-3 py-1.5">{item}</span>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-primary/[0.06] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Practice in the browser</p>
+            <p className="text-sm font-semibold tracking-wide text-primary">Practice in the browser</p>
             <h2 className="mt-2 text-xl font-semibold">ETERNYX Labs</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Write HTML, CSS and JavaScript in a restricted live preview, and practice real local security exercises without targeting a third-party server.</p>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">Write HTML, CSS and JavaScript in a restricted live preview, and practice real local security exercises without targeting a third-party server.</p>
           </div>
-          <Button asChild className="shrink-0"><Link to="/labs">Open Labs <WandSparkles className="ml-2 h-4 w-4" /></Link></Button>
+          <Button asChild className="min-h-11 shrink-0"><Link to="/labs">Open Labs <WandSparkles className="ml-2 h-4 w-4" /></Link></Button>
         </section>
 
         <DeveloperCommandCenter />
 
-        <div id="developer-utilities" className="space-y-1 scroll-mt-24">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">Local essentials</p>
-          <h2 className="text-2xl font-bold">Everyday browser utilities</h2>
-          <p className="text-sm text-slate-400">Input stays in your browser. Select a utility below or use the catalog's deep links.</p>
+        <div id="developer-utilities" className="space-y-2 scroll-mt-28">
+          <p className="text-sm font-semibold tracking-wide text-primary">Local essentials</p>
+          <h2 className="text-[length:var(--eternyx-type-h1)] font-semibold">Everyday browser utilities</h2>
+          <p className="text-sm text-muted-foreground">Input stays in your browser. Select a utility below or use the catalog's deep links.</p>
         </div>
 
         <Tabs value={selectedUtilityTab} onValueChange={setUtilityTab} className="w-full">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-slate-900 p-1 sm:grid-cols-5">
-            <TabsTrigger value="json" className="gap-2 py-2"><Braces className="h-4 w-4" /><span>JSON</span></TabsTrigger>
-            <TabsTrigger value="base64" className="gap-2 py-2"><FileCode2 className="h-4 w-4" /><span>Base64</span></TabsTrigger>
-            <TabsTrigger value="url" className="gap-2 py-2"><Link2 className="h-4 w-4" /><span>URL</span></TabsTrigger>
-            <TabsTrigger value="uuid" className="gap-2 py-2"><Fingerprint className="h-4 w-4" /><span>UUID</span></TabsTrigger>
-            <TabsTrigger value="jwt" className="gap-2 py-2"><KeyRound className="h-4 w-4" /><span>JWT</span></TabsTrigger>
+          <TabsList aria-label="Local developer utilities" className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 sm:grid-cols-5">
+            <TabsTrigger value="json" className="min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"><Braces className="h-4 w-4" /><span>JSON</span></TabsTrigger>
+            <TabsTrigger value="base64" className="min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"><FileCode2 className="h-4 w-4" /><span>Base64</span></TabsTrigger>
+            <TabsTrigger value="url" className="min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"><Link2 className="h-4 w-4" /><span>URL</span></TabsTrigger>
+            <TabsTrigger value="uuid" className="min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"><Fingerprint className="h-4 w-4" /><span>UUID</span></TabsTrigger>
+            <TabsTrigger value="jwt" className="min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"><KeyRound className="h-4 w-4" /><span>JWT</span></TabsTrigger>
           </TabsList>
 
           <TabsContent value="json">
-            <Card className="border-slate-800 bg-slate-900/70 text-white">
+            <Card className="border-border bg-card text-foreground">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Braces className="h-5 w-5 text-cyan-300" /> JSON Formatter & Validator</CardTitle>
-                <CardDescription className="text-slate-400">Parse JSON, report syntax errors, and produce readable two-space indentation.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Braces className="h-5 w-5 text-primary" /> JSON Formatter & Validator</CardTitle>
+                <CardDescription className="text-muted-foreground">Parse JSON, report syntax errors, and produce readable two-space indentation.</CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-5 lg:grid-cols-2">
-                <div className="space-y-3">
+              <CardContent className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-3">
                   <Label htmlFor="json-input">JSON input</Label>
-                  <Textarea id="json-input" value={jsonInput} onChange={(event) => setJsonInput(event.target.value)} spellCheck={false} className="min-h-64 border-slate-700 bg-slate-950/80 font-mono text-sm text-slate-100" placeholder='{"key":"value"}' />
-                  <Button onClick={formatJson} className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"><WandSparkles className="mr-2 h-4 w-4" /> Validate & format</Button>
+                  <Textarea id="json-input" value={jsonInput} onChange={(event) => setJsonInput(event.target.value)} spellCheck={false} className="min-h-64 border-input bg-background font-mono text-base text-foreground" placeholder='{"key":"value"}' />
+                  <Button onClick={formatJson} className="min-h-11 h-auto w-full whitespace-normal bg-primary py-2 text-primary-foreground hover:bg-primary/90"><WandSparkles className="mr-2 h-4 w-4" /> Validate & format</Button>
                   <FeedbackLine feedback={jsonFeedback} />
                 </div>
                 <Output label="Formatted JSON" value={jsonOutput} onCopy={() => void copyValue(jsonOutput)} />
@@ -203,20 +203,20 @@ export default function DeveloperStudio() {
           </TabsContent>
 
           <TabsContent value="base64">
-            <Card className="border-slate-800 bg-slate-900/70 text-white">
+            <Card className="border-border bg-card text-foreground">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><FileCode2 className="h-5 w-5 text-cyan-300" /> Base64 Encoder & Decoder</CardTitle>
-                <CardDescription className="text-slate-400">Encode and decode UTF-8 text, including non-English characters and emoji.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><FileCode2 className="h-5 w-5 text-primary" /> Base64 Encoder & Decoder</CardTitle>
+                <CardDescription className="text-muted-foreground">Encode and decode UTF-8 text, including non-English characters and emoji.</CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-5 lg:grid-cols-2">
-                <div className="space-y-3">
+              <CardContent className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-3">
                   <div className="flex flex-wrap gap-2">
-                    <Button variant={base64Mode === "encode" ? "default" : "outline"} onClick={() => { setBase64Mode("encode"); setBase64Feedback(null); }}>Encode</Button>
-                    <Button variant={base64Mode === "decode" ? "default" : "outline"} onClick={() => { setBase64Mode("decode"); setBase64Feedback(null); }}>Decode</Button>
+                    <Button aria-pressed={base64Mode === "encode"} className="min-h-11" variant={base64Mode === "encode" ? "default" : "outline"} onClick={() => { setBase64Mode("encode"); setBase64Feedback(null); }}>Encode</Button>
+                    <Button aria-pressed={base64Mode === "decode"} className="min-h-11" variant={base64Mode === "decode" ? "default" : "outline"} onClick={() => { setBase64Mode("decode"); setBase64Feedback(null); }}>Decode</Button>
                   </div>
                   <Label htmlFor="base64-input">{base64Mode === "encode" ? "Text to encode" : "Base64 to decode"}</Label>
-                  <Textarea id="base64-input" value={base64Input} onChange={(event) => setBase64Input(event.target.value)} spellCheck={false} className="min-h-64 border-slate-700 bg-slate-950/80 font-mono text-sm text-slate-100" />
-                  <Button onClick={runBase64} className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"><WandSparkles className="mr-2 h-4 w-4" /> {base64Mode === "encode" ? "Encode text" : "Decode Base64"}</Button>
+                  <Textarea id="base64-input" value={base64Input} onChange={(event) => setBase64Input(event.target.value)} spellCheck={false} className="min-h-64 border-input bg-background font-mono text-base text-foreground" />
+                  <Button onClick={runBase64} className="min-h-11 h-auto w-full whitespace-normal bg-primary py-2 text-primary-foreground hover:bg-primary/90"><WandSparkles className="mr-2 h-4 w-4" /> {base64Mode === "encode" ? "Encode text" : "Decode Base64"}</Button>
                   <FeedbackLine feedback={base64Feedback} />
                 </div>
                 <Output label="Result" value={base64Output} onCopy={() => void copyValue(base64Output)} />
@@ -225,20 +225,20 @@ export default function DeveloperStudio() {
           </TabsContent>
 
           <TabsContent value="url">
-            <Card className="border-slate-800 bg-slate-900/70 text-white">
+            <Card className="border-border bg-card text-foreground">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-cyan-300" /> URL Encoder & Decoder</CardTitle>
-                <CardDescription className="text-slate-400">Encode or decode a URI component using the browser's standard JavaScript functions.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-primary" /> URL Encoder & Decoder</CardTitle>
+                <CardDescription className="text-muted-foreground">Encode or decode a URI component using the browser's standard JavaScript functions.</CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-5 lg:grid-cols-2">
-                <div className="space-y-3">
+              <CardContent className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-3">
                   <div className="flex flex-wrap gap-2">
-                    <Button variant={urlMode === "encode" ? "default" : "outline"} onClick={() => { setUrlMode("encode"); setUrlFeedback(null); }}>Encode</Button>
-                    <Button variant={urlMode === "decode" ? "default" : "outline"} onClick={() => { setUrlMode("decode"); setUrlFeedback(null); }}>Decode</Button>
+                    <Button aria-pressed={urlMode === "encode"} className="min-h-11" variant={urlMode === "encode" ? "default" : "outline"} onClick={() => { setUrlMode("encode"); setUrlFeedback(null); }}>Encode</Button>
+                    <Button aria-pressed={urlMode === "decode"} className="min-h-11" variant={urlMode === "decode" ? "default" : "outline"} onClick={() => { setUrlMode("decode"); setUrlFeedback(null); }}>Decode</Button>
                   </div>
                   <Label htmlFor="url-input">{urlMode === "encode" ? "Text to encode" : "Encoded text to decode"}</Label>
-                  <Textarea id="url-input" value={urlInput} onChange={(event) => setUrlInput(event.target.value)} spellCheck={false} className="min-h-64 border-slate-700 bg-slate-950/80 font-mono text-sm text-slate-100" />
-                  <Button onClick={runUrl} className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"><WandSparkles className="mr-2 h-4 w-4" /> {urlMode === "encode" ? "Encode value" : "Decode value"}</Button>
+                  <Textarea id="url-input" value={urlInput} onChange={(event) => setUrlInput(event.target.value)} spellCheck={false} className="min-h-64 border-input bg-background font-mono text-base text-foreground" />
+                  <Button onClick={runUrl} className="min-h-11 h-auto w-full whitespace-normal bg-primary py-2 text-primary-foreground hover:bg-primary/90"><WandSparkles className="mr-2 h-4 w-4" /> {urlMode === "encode" ? "Encode value" : "Decode value"}</Button>
                   <FeedbackLine feedback={urlFeedback} />
                 </div>
                 <Output label="Result" value={urlOutput} onCopy={() => void copyValue(urlOutput)} />
@@ -247,17 +247,17 @@ export default function DeveloperStudio() {
           </TabsContent>
 
           <TabsContent value="uuid">
-            <Card className="border-slate-800 bg-slate-900/70 text-white">
+            <Card className="border-border bg-card text-foreground">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Fingerprint className="h-5 w-5 text-cyan-300" /> UUID v4 Generator</CardTitle>
-                <CardDescription className="text-slate-400">Generate random version-4 UUIDs using the browser cryptographic random number generator.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Fingerprint className="h-5 w-5 text-primary" /> UUID v4 Generator</CardTitle>
+                <CardDescription className="text-muted-foreground">Generate random version-4 UUIDs using the browser cryptographic random number generator.</CardDescription>
               </CardHeader>
               <CardContent className="max-w-2xl space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="uuid-count">Number of UUIDs (1–100)</Label>
-                  <Input id="uuid-count" type="number" min="1" max="100" step="1" value={uuidCount} onChange={(event) => setUuidCount(event.target.value)} className="border-slate-700 bg-slate-950 text-white" />
+                  <Input id="uuid-count" type="number" min="1" max="100" step="1" value={uuidCount} onChange={(event) => setUuidCount(event.target.value)} className="border-border bg-background text-foreground" />
                 </div>
-                <Button onClick={generateUuids} className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"><RefreshCw className="mr-2 h-4 w-4" /> Generate UUIDs</Button>
+                <Button onClick={generateUuids} className="min-h-11 h-auto w-full whitespace-normal bg-primary py-2 text-primary-foreground hover:bg-primary/90"><RefreshCw className="mr-2 h-4 w-4" /> Generate UUIDs</Button>
                 <Output label="Generated UUIDs" value={uuidOutput} onCopy={() => void copyValue(uuidOutput)} />
                 {(Number(uuidCount) < 1 || Number(uuidCount) > 100 || !Number.isInteger(Number(uuidCount))) && <p className="text-sm text-rose-300">Enter a whole number from 1 to 100.</p>}
               </CardContent>
@@ -265,17 +265,17 @@ export default function DeveloperStudio() {
           </TabsContent>
 
           <TabsContent value="jwt">
-            <Card className="border-slate-800 bg-slate-900/70 text-white">
+            <Card className="border-border bg-card text-foreground">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-cyan-300" /> JWT Decoder</CardTitle>
-                <CardDescription className="text-slate-400">Inspect the header and payload of a JSON Web Token locally.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-primary" /> JWT Decoder</CardTitle>
+                <CardDescription className="text-muted-foreground">Inspect the header and payload of a JSON Web Token locally.</CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-5 lg:grid-cols-2">
-                <div className="space-y-3">
+              <CardContent className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-3">
                   <Label htmlFor="jwt-input">JWT token</Label>
-                  <Textarea id="jwt-input" value={jwtInput} onChange={(event) => setJwtInput(event.target.value)} spellCheck={false} className="min-h-64 border-slate-700 bg-slate-950/80 font-mono text-sm text-slate-100" placeholder="header.payload.signature" />
-                  <Button onClick={decodeJwt} className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"><KeyRound className="mr-2 h-4 w-4" /> Decode token</Button>
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-5 text-amber-200">
+                  <Textarea id="jwt-input" value={jwtInput} onChange={(event) => setJwtInput(event.target.value)} spellCheck={false} className="min-h-64 border-input bg-background font-mono text-base text-foreground" placeholder="header.payload.signature" />
+                  <Button onClick={decodeJwt} className="min-h-11 h-auto w-full whitespace-normal bg-primary py-2 text-primary-foreground hover:bg-primary/90"><KeyRound className="mr-2 h-4 w-4" /> Decode token</Button>
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-base leading-relaxed text-amber-200">
                     <ShieldAlert className="mr-1 inline h-4 w-4" /> Decoding is not verification. Never treat this output as proof that a token is authentic or safe.
                   </div>
                   <FeedbackLine feedback={jwtFeedback} />
@@ -288,9 +288,9 @@ export default function DeveloperStudio() {
 
         {copyFeedback && <p role="status" aria-live="polite" className="text-center text-sm text-emerald-300">{copyFeedback}</p>}
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 sm:p-6">
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <h2 className="font-semibold">Privacy & security</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             The five essential utilities above process pasted input locally. Catalog entries clearly distinguish local analysis from live public GitHub data and browser HTTP requests. JWT decoding does not verify signatures or token validity. Avoid pasting production secrets into shared or public devices.
           </p>
         </section>
