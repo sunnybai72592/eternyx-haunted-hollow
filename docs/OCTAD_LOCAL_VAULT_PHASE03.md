@@ -1,0 +1,9 @@
+# Octad Phase 03 — Local Vault
+
+This additive SDK is not mounted in any user route. It uses a dedicated IndexedDB database and a single object store with scope-indexed keys. Caller supplies the logical scope; imported artifact content cannot choose it. Scopes are not authentication, encryption or protection against other same-origin scripts.
+
+API: openOctadVault(scope), put(raw, expectedDigest?), get(id), list(), remove(id, expectedDigest), close(). A put without an expected digest is create-only (identical raw replay is a no-op). Updates and removals use compare-and-swap digests. All write admission and quota checks run in one transaction and report success only after commit. Reads verify envelope, identity and digest; a digest does not establish authorship. No automatic eviction or data deletion. The vault is limited to 64 records / 4 MiB raw JSON per scope, 128 records / 8 MiB globally and 256 KiB per artifact. Storage overhead and browser quota may be larger or smaller than these application limits.
+
+IndexedDB or WebCrypto failure is explicit. No silent localStorage or memory fallback: transactional and integrity guarantees would differ. Browser storage may be cleared/evicted by the user or browser. No guaranteed backup or recovery from browser data loss. Export/import recovery UX and event publication after committed writes are later phases. No credentials, secrets or sensitive account data should be stored. No backend, network, auth changes, execution or paid infrastructure.
+
+Offline browser acceptance uses disposable Chrome contexts on a loopback-only static fixture and the actual IndexedDB implementation. It tests persisted reload, scope separation, cross-tab CAS, tamper detection, quota rejection, explicit close and removal. It never connects to Eternyx services or the database used by an existing account.
