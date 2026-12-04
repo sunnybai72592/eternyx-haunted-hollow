@@ -17,11 +17,11 @@ def main():
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-for (const name of ['artifacts','communication','vault','governance','gateway','index']) {
-  const source = fs.readFileSync('src/core/octad/'+name+'.ts','utf8');
+for (const name of ['artifacts','communication','vault','governance','gateway','index','kernel','repository']) {
+  const source = fs.readFileSync((['kernel','repository'].includes(name)?'src/features/spatial-universe/':'src/core/octad/')+name+'.ts','utf8');
   const out = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
   if(out.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error)) throw Error('TS syntax failure: '+name);
-  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
+  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replaceAll('../../core/octad','./index.js').replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index|kernel)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
 }
 """.replace("\\\\", "\\"), str(root)], cwd=ROOT, check=True)
         (root / "index.html").write_text("<!doctype html><title>Disposable Octad Vault acceptance</title>", encoding="utf-8")
@@ -181,9 +181,44 @@ for (const name of ['artifacts','communication','vault','governance','gateway','
                     }finally{foreign.close();}
                   }finally{g.close();}
                 }""", expected)
+                assert a.evaluate("""async () => {
+                  const sdk=await import('/index.js');
+                  const k=await import('/kernel.js');
+                  const {createCosmosRepository}=await import('/repository.js');
+                  const g=await sdk.openOctadGateway('cosmos-fixture','owner');
+                  try{
+                    const repo=createCosmosRepository(g.bind('canvas','cosmos'));
+                    const cap=g.issue({subject:'canvas',engine:'cosmos',artifactId:'world-1',actions:['read','write'],ttlMs:60000});
+                    const identity={id:'world-1',createdAt:'2026-12-04T00:00:00.000Z',parentIds:[]};
+                    const w=k.applyUniverseCommand(k.createUniverseWorld(),{type:'add-node',node:{id:'note-1',kind:'note',title:'Cosmos',content:'local',ref:null,x:0,y:0,width:200,height:100}});
+                    const first=await repo.save(cap,identity,w);
+                    const loaded=await repo.load(cap,'world-1');
+                    if(loaded?.digest!==first.digest || loaded.world.nodes[0].title!=='Cosmos')return false;
+                    const changed=k.applyUniverseCommand(w,{type:'move-node',id:'note-1',x:90,y:12});
+                    const second=await repo.save(cap,identity,changed,first.digest);
+                    try{await repo.save(cap,identity,w,first.digest);return false;}catch(e){if(!String(e).includes('conflict'))return false;}
+                    g.revoke(cap);
+                    try{await repo.load(cap,'world-1');return false;}catch(e){if(!String(e).includes('denied'))return false;}
+                    window.cosmosDigest=second.digest;
+                    return true;
+                  }finally{g.close();}
+                }""")
+                cosmos_digest = a.evaluate("cosmosDigest")
+                a.reload()
+                assert a.evaluate("""async digest => {
+                  const sdk=await import('/index.js');
+                  const {createCosmosRepository}=await import('/repository.js');
+                  const g=await sdk.openOctadGateway('cosmos-fixture','owner');
+                  try{
+                    const repo=createCosmosRepository(g.bind('canvas','cosmos'));
+                    const cap=g.issue({subject:'canvas',engine:'cosmos',artifactId:'world-1',actions:['read'],ttlMs:60000});
+                    const value=await repo.load(cap,'world-1');
+                    return value?.digest===digest && value.world.nodes[0].x===90;
+                  }finally{g.close();}
+                }""", cosmos_digest)
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True,"cosmos_repository":True}))
         finally:
             server.shutdown()
             server.server_close()

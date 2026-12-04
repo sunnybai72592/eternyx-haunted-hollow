@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "src/core/octad/**/*.ts"
+    "src/core/octad/**/*.ts",
+    "src/features/spatial-universe/**/*.ts"
   ]
 }

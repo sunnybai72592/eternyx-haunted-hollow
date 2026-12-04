@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('../src/features/spatial-universe/kernel.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const {createUniverseWorld,applyUniverseCommand,parseUniverseWorld,worldToScreen,screenToWorld,zoomAt,COSMOS_LIMITS}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const n=(id,patch={})=>({id,kind:'note',title:id,x:0,y:0,width:200,height:100,content:'',ref:null,...patch});
+const add=(w,value)=>applyUniverseCommand(w,{type:'add-node',node:value});
+test('immutable node editing and deterministic connected layout',()=>{
+ const empty=createUniverseWorld(),a=add(empty,n('a')),b=add(a,n('b',{kind:'portal',ref:'developer'}));
+ const c=applyUniverseCommand(b,{type:'connect',edge:{id:'ab',from:'a',to:'b'}});
+ const d=applyUniverseCommand(c,{type:'move-node',id:'a',x:-25,y:100});
+ const e=applyUniverseCommand(d,{type:'resize-node',id:'a',width:320,height:180});
+ const f=applyUniverseCommand(e,{type:'edit-node',id:'a',title:'Edited',content:'note'});
+ assert.equal(empty.nodes.length,0);assert.equal(c.nodes[0].x,0);
+ assert.deepEqual(f.nodes[0],n('a',{title:'Edited',content:'note',x:-25,y:100,width:320,height:180}));
+ assert.ok(Object.isFrozen(f)&&Object.isFrozen(f.nodes)&&Object.isFrozen(f.nodes[0]));
+ assert.deepEqual(parseUniverseWorld(JSON.stringify(f)),f);
+ assert.deepEqual(applyUniverseCommand(f,{type:'remove-node',id:'a'}).edges,[]);
+ assert.deepEqual(applyUniverseCommand(f,{type:'disconnect',id:'ab'}).edges,[]);
+});
+test('reject invalid geometry, imports and connections without mutation',()=>{
+ const a=add(createUniverseWorld(),n('a')),b=add(a,n('b'));
+ for(const bad of [{x:Infinity},{width:0},{kind:'portal',ref:'https://example.com'},{kind:'artifact',ref:null},{id:'../x'},{title:''},{content:'x'.repeat(2049)},{extra:true}])assert.throws(()=>add(b,n('c',bad)));
+ assert.throws(()=>add(b,n('a')));
+ for(const e of [{id:'e',from:'a',to:'a'},{id:'e',from:'a',to:'missing'}])assert.throws(()=>applyUniverseCommand(b,{type:'connect',edge:e}));
+ const c=applyUniverseCommand(b,{type:'connect',edge:{id:'ab',from:'a',to:'b'}});
+ assert.throws(()=>applyUniverseCommand(c,{type:'connect',edge:{id:'ab2',from:'a',to:'b'}}));
+ assert.throws(()=>parseUniverseWorld('{"version":1,"nodes":[],"edges":[],"__proto__":{}}'));
+ assert.throws(()=>parseUniverseWorld(JSON.stringify({version:2,nodes:[],edges:[]})));
+ assert.throws(()=>parseUniverseWorld(' '.repeat(COSMOS_LIMITS.bytes+1)));
+ assert.equal(b.edges.length,0);assert.equal(b.nodes.length,2);
+});
+test('bounded node count and byte capacity',()=>{
+ let w=createUniverseWorld();
+ for(let i=0;i<COSMOS_LIMITS.nodes;i++)w=add(w,n('n'+i));
+ assert.throws(()=>add(w,n('overflow')),/capacity/);
+ assert.throws(()=>parseUniverseWorld(JSON.stringify({version:1,nodes:Array.from({length:100},(_,i)=>n('large'+i,{content:'😀'.repeat(1000)})),edges:[]})),/too large/);
+});
+test('camera coordinate round trip and cursor anchored zoom',()=>{
+ const c={x:50,y:-30,zoom:1},p={x:150,y:90};
+ assert.deepEqual(screenToWorld(c,worldToScreen(c,p)),p);
+ const z=zoomAt(c,p,1.5);
+ assert.deepEqual(worldToScreen(z,screenToWorld(c,p)),p);
+ assert.equal(zoomAt(c,p,50).zoom,2);
+ assert.equal(zoomAt(c,p,0.01).zoom,0.25);
+ assert.throws(()=>zoomAt(c,p,NaN));
+ assert.throws(()=>worldToScreen({...c,zoom:0},p));
+});
