@@ -72,13 +72,13 @@ export function VisitorPresence() {
   if (!presence) return null;
   const { snapshot, failed, updatedAt, included, locked, toggle } = presence;
   const unavailable = presenceDisabled || failed || (snapshot?.total === 0 && !snapshot.networkAvailable);
-  return <section aria-labelledby="presence-heading" className="mt-12 rounded-2xl border border-white/10 bg-slate-950/70 p-5 text-slate-100 sm:p-8">
-    <div className="flex items-center gap-3"><Globe2 aria-hidden="true" className="size-6 text-cyan-300" />
+  return <section aria-labelledby="presence-heading" className="home-presence mt-12 rounded-2xl border border-border bg-card/60 p-5 text-foreground sm:p-8">
+    <div className="flex items-center gap-3"><Globe2 aria-hidden="true" className="size-6 text-primary" />
       <h2 id="presence-heading" className="text-2xl font-semibold tracking-tight">Around Eternyx now</h2></div>
     <p className="mt-2 text-sm text-slate-400">Approximate visitor locations from network addresses active this minute or the previous minute. Shared connections can represent several people.</p>
     <div className="mt-5" role="status">
       {presenceDisabled ? <p>Live visitor telemetry is disabled in this staging environment.</p> : unavailable ? <p>Live visitor data is temporarily unavailable.</p> : !snapshot ? <p>Checking activity…</p> : <>
-        <p className="text-lg"><strong className="tabular-nums text-cyan-200">{snapshot.total.toLocaleString()}</strong> estimated active {snapshot.total === 1 ? "network" : "networks"}</p>
+        <p className="text-lg"><strong className="tabular-nums text-primary">{snapshot.total.toLocaleString()}</strong> estimated active {snapshot.total === 1 ? "network" : "networks"}</p>
         <PresenceMap key={locked || !included ? "view" : "participate"} countries={snapshot.countries} locked={locked || !included} />
         {snapshot.countries.length > 0 ? <ul aria-label="Most active countries" className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
           {snapshot.countries.map(row => <li key={row.code} className="flex items-baseline justify-between gap-3 border-b border-white/10 py-2">

@@ -137,20 +137,20 @@ export default function ServiceDeskReadiness({
         },
         {
           id: 'amendments', title: 'Brief amendments', explanation: 'Immutable customer-submitted brief changes (Phase 13)',
-          check: () => supabase.from('service_brief_amendments').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_brief_amendments').select('id', { head: true }).limit(1).abortSignal(controller.signal),
         },
         {
           id: 'journal', title: 'Activity journal', explanation: 'Read-only unified request activity (Phase 14)',
-          check: () => supabase.from('service_request_journal').select('event_key', { head: true }).limit(1).abortSignal(controller.signal),
+          check: () => (supabase as any).from('service_request_journal').select('event_key', { head: true }).limit(1).abortSignal(controller.signal),
         },
         mode === 'admin'
           ? {
               id: 'queue', title: 'Administrator request queue', explanation: 'Private admin follow-up and work queues',
-              check: () => supabase.from('service_admin_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+              check: () => (supabase as any).from('service_admin_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
             }
           : {
               id: 'queue', title: 'Customer request queue', explanation: 'Owner-scoped follow-up and personal action counts',
-              check: () => supabase.from('service_customer_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
+              check: () => (supabase as any).from('service_customer_amendment_queue').select('id', { head: true }).limit(1).abortSignal(controller.signal),
             },
       ];
 

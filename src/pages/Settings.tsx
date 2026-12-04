@@ -18,9 +18,9 @@ const themes: {
 }[] = [
   {
     id: 'cyberpunk',
-    name: 'Midnight Indigo',
-    description: 'The new ETERNYX master appearance.',
-    detail: 'Deep navy, restrained slate panels and readable text.',
+    name: 'Deep Space',
+    description: 'The signature ETERNYX observatory.',
+    detail: 'Inky blue surfaces, precise borders and luminous accents.',
   },
   {
     id: 'dark',
@@ -30,9 +30,9 @@ const themes: {
   },
   {
     id: 'matrix',
-    name: 'Forest Slate',
-    description: 'A quiet green-gray workspace.',
-    detail: 'Subtle neutral green surfaces; accents stay independent.',
+    name: 'Verdant',
+    description: 'A calm, organic dark workspace.',
+    detail: 'Subtle forest surfaces; your chosen accent stays independent.',
   },
 ];
 

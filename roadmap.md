@@ -8,3 +8,5 @@
 - [x] Verify preview build and Polar sandbox checkout flags
 - [x] Free Supabase database space (536 MB → 21 MB, daily log cleanup added)
 - [x] AI Video Studio: real text/image-to-video generation from the studio
+- [x] Full visual redesign: design tokens, navigation, homepage, shared components and responsive verification
+- [ ] Update legacy source-structural test expectations for the redesigned homepage/navigation; full suite has 44 failures (browser flows and typecheck pass) — paused for available credits

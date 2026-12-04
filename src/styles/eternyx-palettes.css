@@ -1,10 +1,10 @@
-/* Design Evolution 2.1: Midnight Indigo. Accents never tint everyday surfaces.
-   Existing five internal IDs remain compatible; cyan is the legacy brand slot. */
+/* Design Evolution 3.0: Deep Space. Ice cyan and signal lime create a
+   precise observatory interface; existing palette IDs remain compatible. */
 :root,
 :root[data-eternyx-palette] {
-  --eternyx-color-hue: 226;
-  --eternyx-color-saturation: 32%;
-  --swatch-cyan: 226 100% 74%;
+  --eternyx-color-hue: 185;
+  --eternyx-color-saturation: 48%;
+  --swatch-cyan: 185 88% 65%;
   --swatch-violet: 270 43% 77%;
   --swatch-emerald: 157 36% 72%;
   --swatch-bronze: 28 42% 74%;
@@ -13,9 +13,9 @@
 }
 :root,
 :root[data-eternyx-palette='cyan'] {
-  --eternyx-color-hue: 226;
-  --eternyx-color-saturation: 32%;
-  --primary: 226 100% 74%; --accent: 168 76% 64%; --ring: var(--primary);
+  --eternyx-color-hue: 185;
+  --eternyx-color-saturation: 48%;
+  --primary: 185 88% 65%; --accent: 76 88% 63%; --ring: var(--primary);
   --cyber-cyan: var(--primary); --cyber-pink: var(--primary); --cyber-green: var(--accent);
   --neon-blue: var(--primary); --neon-green: var(--accent); --neon-purple: var(--primary);
   --primary-foreground: 226 49% 8%;
@@ -56,18 +56,18 @@
    before React restores a saved palette. */
 :root,
 :root[data-eternyx-palette] {
-  --eternyx-surface-hue: 224;
-  --foreground: 220 43% 97%;
+  --eternyx-surface-hue: 220;
+  --foreground: 210 30% 96%;
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
   --secondary-foreground: var(--foreground);
-  --muted-foreground: 217 28% 80%;
-  --background: 226 49% 8%;
-  --card: 224 41% 12%;
+  --muted-foreground: 214 16% 70%;
+  --background: 222 34% 6%;
+  --card: 220 26% 9%;
   --popover: var(--card);
-  --muted: 220 38% 15%;
-  --input: 219 29% 32%;
-  --border: 220 31% 24%;
+  --muted: 220 20% 13%;
+  --input: 216 20% 26%;
+  --border: 216 18% 18%;
   --secondary: var(--muted);
   --gradient-cyber: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
   --gradient-hologram: linear-gradient(45deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--cyber-pink)));
@@ -80,28 +80,28 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --accent-foreground: var(--primary-foreground);
+  --accent-foreground: 222 45% 7%;
   color-scheme: dark;
 }
 /* Three restrained surface environments. Preserve stored IDs and previews. */
 :root[data-eter-theme='cyberpunk'],
 [data-surface-preview='cyberpunk'] {
-  --eternyx-surface-hue: 224;
-  --background: 226 49% 8%; --card: 224 41% 12%;
-  --muted: 220 38% 15%; --input: 219 29% 32%; --border: 220 31% 24%;
+  --eternyx-surface-hue: 220;
+  --background: 222 34% 6%; --card: 220 26% 9%;
+  --muted: 220 20% 13%; --input: 216 20% 26%; --border: 216 18% 18%;
   --popover: var(--card); --secondary: var(--muted);
 }
 :root[data-eter-theme='matrix'],
 [data-surface-preview='matrix'] {
-  --eternyx-surface-hue: 145;
-  --background: 150 12% 8%; --card: 150 10% 13%; --muted: 150 9% 18%;
-  --border: 150 12% 28%; --popover: var(--card); --secondary: var(--muted); --input: 150 10% 32%;
+  --eternyx-surface-hue: 150;
+  --background: 150 18% 6%; --card: 150 13% 9%; --muted: 150 10% 13%;
+  --border: 150 12% 19%; --popover: var(--card); --secondary: var(--muted); --input: 150 10% 26%;
 }
 :root[data-eter-theme='dark'],
 [data-surface-preview='dark'] {
-  --eternyx-surface-hue: 224;
-  --background: 224 13% 8%; --card: 224 12% 13%; --muted: 224 11% 18%;
-  --border: 224 12% 29%; --popover: var(--card); --secondary: var(--muted); --input: 224 12% 32%;
+  --eternyx-surface-hue: 220;
+  --background: 220 9% 7%; --card: 220 8% 10%; --muted: 220 7% 14%;
+  --border: 220 7% 20%; --popover: var(--card); --secondary: var(--muted); --input: 220 8% 27%;
 }
 .eternyx-settings-palette {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--eternyx-space-3);

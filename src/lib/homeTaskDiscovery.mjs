@@ -15,7 +15,7 @@ const INTENTS = [
   }},
   { words: new Set(["video", "videos", "movie", "movies", "clip", "clips", "storyboard", "storyboards", "film", "films"]), choice: {
     name: "Open Video Studio", route: "/ai-arsenal/video",
-    detail: "Plan shots and export a storyboard. Video rendering is currently unavailable."
+    detail: "Generate with hosted AI or the browser-based V33 model, then play and download your clip."
   }},
   { words: new Set(["learn", "learning", "study", "studying", "course", "courses", "lesson", "lessons", "quiz", "quizzes", "education", "exam", "exams", "cbt"]), choice: {
     name: "Explore education", route: "/education"

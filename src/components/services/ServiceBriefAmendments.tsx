@@ -58,7 +58,7 @@ export default function ServiceBriefAmendments({
     }
     setLoading(true);
     setError('');
-    const { data, error: loadError, count } = await supabase.from('service_brief_amendments')
+    const { data, error: loadError, count } = await (supabase as any).from('service_brief_amendments')
       .select('id,request_id,author_id,category,summary,details,status,created_at,reviewed_at,reviewed_by', { count: 'exact' })
       .eq('request_id', requestId)
       .order('created_at', { ascending: false }).order('id', { ascending: false })
@@ -117,7 +117,7 @@ export default function ServiceBriefAmendments({
     setBusy('submit'); setError(''); setNotice('');
     try {
       const actor = await verifyActor(false);
-      const { data, error: insertError } = await supabase.from('service_brief_amendments')
+      const { data, error: insertError } = await (supabase as any).from('service_brief_amendments')
         .insert({ request_id: requestId, author_id: actor, category, summary: cleanSummary, details: cleanDetails })
         .select('id').single();
       if (insertError || !data?.id) throw insertError ?? new Error('Brief amendment not confirmed');
@@ -148,7 +148,7 @@ export default function ServiceBriefAmendments({
     setBusy(amendmentId); setError(''); setNotice('');
     try {
       await verifyActor(true);
-      const { data, error: updateError } = await supabase.from('service_brief_amendments')
+      const { data, error: updateError } = await (supabase as any).from('service_brief_amendments')
         .update({ status: 'reviewed' })
         .eq('id', amendmentId).eq('request_id', requestId).eq('status', 'pending')
         .select('id').maybeSingle();

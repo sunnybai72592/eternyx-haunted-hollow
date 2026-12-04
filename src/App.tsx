@@ -17,7 +17,6 @@ import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
 import Footer from "@/components/Footer";
 import { useAuthStore } from "@/store/authStore";
 import { applyAccountTheme, useAccountThemePreference } from "@/lib/accountTheme";
-import { UniverseCommandSearch } from "@/components/UniverseCommandSearch";
 import { useEternyxPalette } from "@/lib/eternyxPalette";
 import "@/styles/eternyx-palettes.css";
 import { BackButton } from "@/components/BackButton"; // <-- NEW IMPORT
@@ -190,7 +189,8 @@ const AppContent = () => {
 
   // Determine if the back button should be shown
   const isAuthPage = ['/auth', '/login'].includes(location.pathname);
-  const showBackButton = location.pathname !== '/' && !isAuthPage;
+  const isHomePage = location.pathname === '/';
+  const showBackButton = !isHomePage && !isAuthPage;
 
   return (
     <div className="eternyx-app-shell min-h-screen text-foreground relative overflow-hidden">
@@ -205,11 +205,10 @@ const AppContent = () => {
               <PWAInstallPrompt />
               
               {!isAuthPage && <MobileResponsiveNavigation />}
-              <main id="main-content" tabIndex={-1} className={isAuthPage ? "flex-1 outline-none" : "flex-1 p-4 pt-24 outline-none"}>
-                {!isAuthPage && (
+              <main id="main-content" tabIndex={-1} className={isAuthPage ? "flex-1 outline-none" : isHomePage ? "flex-1 px-4 pt-[92px] outline-none sm:px-6" : "flex-1 px-4 pb-4 pt-28 outline-none sm:px-6"}>
+                {showBackButton && (
                   <div className="eternyx-page-toolbar">
-                    {showBackButton && <BackButton />}
-                    {location.pathname !== '/reset-password' && <UniverseCommandSearch />}
+                    <BackButton />
                   </div>
                 )}
                 <Suspense fallback={<RouteTerminal key={location.key} />}>

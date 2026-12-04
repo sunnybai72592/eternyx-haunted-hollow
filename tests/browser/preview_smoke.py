@@ -985,34 +985,30 @@ def cybersecurity_presentation(page):
 
 def home_task_finder(page):
     page.goto(ORIGIN + "/")
-    expect(page.get_by_role("heading", name="Welcome to Eternyx")).to_be_visible()
+    expect(page.get_by_role("heading", name="Build beyond the ordinary.")).to_be_visible()
     expect(page.locator("main")).to_have_count(1)
-    expect(page.get_by_role("heading", name="Explore more of Eternyx")).to_be_visible()
-    for name, route in [("Education", "/education"), ("Labs", "/labs"), ("Services", "/services-hub")]:
-        expect(page.get_by_role("region", name="Explore more of Eternyx").get_by_role("link", name=re.compile(name))).to_have_attribute("href", route)
-    scene = page.get_by_role("img", name=re.compile("ETERNYX connected by design"))
+    expect(page.get_by_role("heading", name="More ways to move forward.")).to_be_visible()
+    for name, route in [("Learning Observatory", "/education/study-paths"), ("Experimental Labs", "/labs"), ("Professional Services", "/services-hub")]:
+        expect(page.get_by_role("region", name="More ways to move forward.").get_by_role("link", name=re.compile(name))).to_have_attribute("href", route)
+    scene = page.get_by_role("navigation", name="Explore the six Eternyx worlds")
     expect(scene).to_be_visible()
-    expect(page.locator(".eternyx-constellation button")).to_have_count(0)
-    expect(scene.locator(".eternyx-constellation__node")).to_have_count(6)
-    # The default suite requests reduced motion. Test the real artwork in both modes,
-    # reloading so the accessibility provider reads the emulated OS preference.
-    track = scene.locator(".eternyx-constellation__track--outer")
+    expect(scene.locator(".universe-map__node")).to_have_count(6)
+    expect(scene.locator(".universe-map__core")).to_have_attribute("href", "/explore")
+    track = scene.locator(".universe-map__satellite")
     assert track.evaluate("el => getComputedStyle(el).animationName") == "none"
     page.emulate_media(reduced_motion="no-preference")
     try:
         page.reload()
         expect(scene).to_be_visible()
         scene.scroll_into_view_if_needed()
-        expect(page.locator(".eternyx-constellation")).to_have_attribute("data-motion", "running")
         page.wait_for_function("""() => {
-          const track = document.querySelector('.eternyx-constellation__track--outer');
+          const track = document.querySelector('.universe-map__satellite');
           if (!track) return false;
           const style = getComputedStyle(track);
-          return style.animationName === 'eternyx-resonance-orbit' &&
+          return style.animationName === 'universe-orbit-spin' &&
             style.animationIterationCount === 'infinite' && style.animationPlayState === 'running' &&
-            parseFloat(style.animationDuration) >= 74;
+            parseFloat(style.animationDuration) >= 36;
         }""")
-        expect(page.locator(".eternyx-constellation button")).to_have_count(0)
         assert track.evaluate("""async el => {
           const first = getComputedStyle(el).transform;
           await new Promise(resolve => setTimeout(resolve, 160));
@@ -1025,31 +1021,28 @@ def home_task_finder(page):
     assert track.evaluate("el => getComputedStyle(el).animationName") == "none"
     assert scene.evaluate("""el => {
       const bounds = el.getBoundingClientRect();
-      return [...el.querySelectorAll('.eternyx-constellation__node')].every(node => {
+      return [...el.querySelectorAll('.universe-map__node')].every(node => {
         const r = node.getBoundingClientRect();
         return r.left >= bounds.left - 1 && r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
       });
-    }"""), "Constellation nodes must fit inside the illustration"
+    }"""), "Universe navigation nodes must fit inside the map"
     if page.viewport_size["width"] < 640:
-        assert scene.locator(".eternyx-constellation__nodes").evaluate("(el) => getComputedStyle(el).display") == "grid"
-        assert scene.locator(".eternyx-constellation__node").first.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") >= 12
-    field = page.get_by_label("What would you like to do?")
+        assert scene.locator(".universe-map__node").first.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") >= 12
+    field = page.get_by_label("Describe your task")
     field.fill("Can you check my domain please?")
     field.press("Enter")
     expect(page.get_by_role("link", name="Check a domain’s DNS")).to_have_attribute("href", "/cybersecurity/dns")
     page.get_by_role("button", name="Make a video", exact=True).click()
-    expect(page.get_by_text("Video rendering is currently unavailable.", exact=False)).to_be_visible()
-    expect(page.get_by_role("link", name="Open Video Studio")).to_have_attribute("href", "/ai-arsenal/video")
+    expect(page.get_by_text("browser-based V33 model", exact=False)).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("Open Video Studio"))).to_have_attribute("href", "/ai-arsenal/video")
     field.fill("zzzqqq")
     field.press("Enter")
-    expect(page.get_by_role("link", name="Browse tools", exact=True)).to_be_visible()
-    page.get_by_role("button", name="Clear task search and suggestions").click()
+    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_be_visible()
+    page.get_by_role("button", name="Clear task search", exact=True).click()
     expect(field).to_have_value("")
-    expect(page.get_by_role("link", name="Browse tools", exact=True)).to_have_count(0)
+    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_have_count(0)
     expect(page.locator("#pillars h3")).to_have_count(6)
     page.get_by_role("button", name="Learn something").click()
-    # A quick example now offers an explicit navigable suggestion, rather
-    # than unexpectedly redirecting before the user chooses a destination.
     expect(page).to_have_url(ORIGIN + "/")
     education_link = page.get_by_role("link", name="Explore education")
     expect(education_link).to_have_attribute("href", "/education")

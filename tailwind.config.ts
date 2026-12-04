@@ -75,6 +75,11 @@ export default {
 			'wide': '1440px',
 		},
         extend: {
+            fontFamily: {
+                sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                display: ['Space Grotesk', 'Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                mono: ['Fira Code', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+            },
 			spacing: {
 				'safe-top': 'env(safe-area-inset-top)',
 				'safe-bottom': 'env(safe-area-inset-bottom)',

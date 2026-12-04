@@ -54,10 +54,10 @@ function CommandSession({ isAuthenticated }: { isAuthenticated: boolean }) {
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <button type="button" aria-label="Search Eternyx" aria-keyshortcuts="Control+K Meta+K"
-          className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          className="inline-flex h-10 min-h-10 max-w-full items-center gap-2 rounded-lg border border-border/80 bg-card/60 px-2.5 text-sm font-medium text-muted-foreground transition hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:px-3">
           <Search className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <span>Search universe</span>
-          <kbd className="hidden rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">Ctrl / ⌘ K</kbd>
+          <span className="hidden xl:inline">Search</span>
+          <kbd className="hidden rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground 2xl:inline">⌘ K</kbd>
         </button>
       </DialogTrigger>
       <DialogContent onOpenAutoFocus={event => { event.preventDefault(); searchRef.current?.focus(); }}
