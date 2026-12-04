@@ -200,18 +200,7 @@ const AppContent = () => {
           <AccessibilityProvider>
             <TooltipProvider>
               <Toaster />
-              <Sonner 
-                toastOptions={{
-                  style: {
-                    background: "rgba(0, 0, 0, 0.9)",
-                    border: "1px solid hsl(var(--cyber-cyan))",
-                    color: "hsl(var(--cyber-cyan))",
-                    fontFamily: "Fira Code, monospace",
-                    boxShadow: "0 0 20px hsl(var(--cyber-cyan) / 0.3)",
-                    backdropFilter: "blur(10px)"
-                  }
-                }}
-              />
+              <Sonner theme="dark" />
               <NotificationSystem />
               <PWAInstallPrompt />
               

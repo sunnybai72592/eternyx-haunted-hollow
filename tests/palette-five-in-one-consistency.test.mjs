@@ -7,10 +7,10 @@ const headings = read('src/components/ui/responsive-text.tsx');
 const themes = read('src/styles/section-themes.css');
 const enquiries = read('src/pages/AdminContactSubmissions.tsx');
 
-test('1: shared headings use generated global accent gradient classes and respect reduced motion', () => {
-  assert.match(headings, /from-primary to-accent bg-clip-text/);
+test('1: shared headings use static readable semantic text', () => {
+  assert.match(headings, /cyberpunk \? 'text-primary'/);
   assert.doesNotMatch(headings, /from-\$\{glowColor\}/);
-  assert.match(headings, /motion-safe:animate-pulse/);
+  assert.doesNotMatch(headings, /animate-pulse|text-transparent|drop-shadow/);
 });
 
 test('2: pillar cards now use palette-driven background, icon and glow effects', () => {

@@ -6,15 +6,16 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const section = read('src/components/ui/cyber-section.tsx');
 const config = read('tailwind.config.ts');
 
-test('shared CyberSection variants use generated, palette-reactive Tailwind class names', () => {
+test('shared CyberSection variants use calm semantic surfaces without decorative gradients', () => {
   for (const token of [
-    'from-primary/10', 'to-accent/5', 'border-primary/20',
-    'bg-background/50', 'bg-background/80', 'border-border/50',
-    'text-primary', 'from-primary/20', 'via-accent/10', 'via-primary/50'
+    'bg-card', 'bg-card/60', 'border-t border-border',
+    'bg-background/80', 'border-border/50',
+    'text-primary', 'text-foreground', 'text-muted-foreground'
   ]) assert.ok(section.includes(token), token);
   assert.doesNotMatch(section, /from-\$\{glowColor\}/);
   assert.doesNotMatch(section, /border-\$\{glowColor\}/);
   assert.doesNotMatch(section, /text-\$\{glowColor\}/);
+  assert.doesNotMatch(section, /bg-gradient|animate-pulse|backdrop-blur/);
   assert.match(config, /primary: \{/);
   assert.match(config, /accent: \{/);
 });
