@@ -82,14 +82,13 @@
   --accent-foreground: var(--primary-foreground);
   color-scheme: dark;
 }
-/* Account modes still affect surface tone, independently of accent palette. */
-:root[data-eter-theme='matrix'],
-:root[data-eternyx-palette][data-eter-theme='matrix'] {
+/* Account modes affect only surface tone. Match the palette rule's specificity;
+   do not stack palette selectors here, so the later high-contrast rule wins. */
+:root[data-eter-theme='matrix'] {
   --background: 156 25% 4%; --card: 157 21% 8%; --muted: 155 16% 13%;
   --popover: var(--card); --secondary: var(--muted); --input: 155 16% 20%;
 }
-:root[data-eter-theme='dark'],
-:root[data-eternyx-palette][data-eter-theme='dark'] {
+:root[data-eter-theme='dark'] {
   --background: 222 27% 5%; --card: 220 22% 9%; --muted: 219 14% 16%;
   --popover: var(--card); --secondary: var(--muted); --input: 219 14% 22%;
 }
@@ -173,7 +172,7 @@
 
 /* Accessibility preference is not a decorative hue: preserve legible foreground,
    background and border contrast while leaving the chosen accent available. */
-html.high-contrast,
+:root.high-contrast,
 html.high-contrast[data-eternyx-palette] {
   --background: 0 0% 0%;
   --card: 0 0% 4%;

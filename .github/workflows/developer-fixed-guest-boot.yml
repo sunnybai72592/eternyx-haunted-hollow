@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/developer-fixed-guest-boot.py'
+      - 'infrastructure/developer/guest-smoke/init.c'
       - 'tests/developer-fixed-guest-boot-test.py'
       - '.github/workflows/developer-fixed-guest-boot.yml'
   workflow_dispatch:
@@ -37,14 +38,31 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - name: Prepare temporary runner emulator and matching boot artifacts
+      - name: Prepare temporary runner emulator and dedicated initramfs
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y qemu-system-x86
-          test -f "/boot/vmlinuz-$(uname -r)"
-          test -f "/boot/initrd.img-$(uname -r)"
-          sudo chmod a+r "/boot/vmlinuz-$(uname -r)" "/boot/initrd.img-$(uname -r)"
+          sudo apt-get install --no-install-recommends -y qemu-system-x86 initramfs-tools busybox-initramfs
+          release="$(uname -r)"
+          test -f "/boot/vmlinuz-$release"
+          test -d "/lib/modules/$release"
+          config="$(mktemp -d)"
+          trap 'rm -rf "$config"' EXIT
+          mkdir -p "$config/conf.d" "$config/hooks" "$config/scripts"
+          printf '%s\n' 'MODULES=list' 'BUSYBOX=y' 'COMPRESS=gzip' 'RESUME=none' > "$config/initramfs.conf"
+          printf '%s\n' virtio_pci virtio_blk ext4 > "$config/modules"
+          sudo test ! -e /tmp/eternyx-developer-fixed-initrd.img
+          sudo mkinitramfs -d "$config" -o /tmp/eternyx-developer-fixed-initrd.img "$release"
+          sudo chown root:root /tmp/eternyx-developer-fixed-initrd.img
+          sudo chmod 0444 /tmp/eternyx-developer-fixed-initrd.img
+          sudo chmod a+r "/boot/vmlinuz-$release"
+          test "$(stat -c %s /tmp/eternyx-developer-fixed-initrd.img)" -le 67108864
+          sudo lsinitramfs /tmp/eternyx-developer-fixed-initrd.img > "$config/list"
+          for module in virtio_pci virtio_blk ext4; do
+            if ! grep -Eq "/${module}\\.ko(\\.(xz|zst|gz))?$" "$config/list"; then
+              grep -Eq "/${module}\\.ko$" "/lib/modules/$release/modules.builtin"
+            fi
+          done
       - name: Boot fixed developer guest and verify poweroff
         env:
           ETERNYX_FIXED_NODE_BOOT_APPROVAL: I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST

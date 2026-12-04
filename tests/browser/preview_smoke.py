@@ -612,23 +612,39 @@ def design_foundation(page):
       const restore = (key, value) => value === undefined ? delete root.dataset[key] : root.dataset[key] = value;
       try {
         const colors = new Set();
-        for (const palette of ['cyan','violet','emerald','bronze','rose']) {
-          root.dataset.eternyxPalette = palette;
+        for (const palette of ['cyan','violet','emerald','bronze','rose',undefined]) {
+          restore('eternyxPalette', palette);
           root.classList.remove('high-contrast');
+          root.dataset.eterTheme = 'cyberpunk';
+          root.classList.remove('dark');
           const primary = token('--primary');
-          colors.add(primary);
+          if (palette !== undefined) colors.add(primary);
+          else if (primary !== '181 79% 64%') throw new Error(`Cyan fallback: ${primary}`);
           const surfaces = new Set();
           for (const mode of ['cyberpunk','dark','matrix']) {
             root.dataset.eterTheme = mode;
             root.classList.toggle('dark', mode === 'dark');
-            if (token('--primary') !== primary || token('--card') !== token('--popover')) return false;
+            const check = (name, expected) => {
+              const actual = token(name);
+              if (actual !== expected) throw new Error(`${palette ?? 'fallback'}/${mode}/contrast=${root.classList.contains('high-contrast')}: ${name} expected ${expected}, got ${actual}`);
+            };
+            check('--primary', primary);
+            check('--popover', token('--card'));
+            check('--secondary', token('--muted'));
             surfaces.add(token('--background'));
             root.classList.add('high-contrast');
-            if (token('--background') !== '0 0% 0%' || token('--foreground') !== '0 0% 100%' ||
-                token('--primary') !== primary) return false;
+            check('--background', '0 0% 0%');
+            check('--foreground', '0 0% 100%');
+            check('--card', '0 0% 4%');
+            check('--popover', '0 0% 4%');
+            check('--muted', '0 0% 12%');
+            check('--secondary', '0 0% 12%');
+            check('--input', '0 0% 40%');
+            check('--border', '0 0% 68%');
+            check('--primary', primary);
             root.classList.remove('high-contrast');
           }
-          if (surfaces.size !== 3) return false;
+          if (surfaces.size !== 3) throw new Error(`${palette ?? 'fallback'}: expected three distinct account surfaces, got ${[...surfaces]}`);
         }
         delete root.dataset.eternyxPalette;
         root.dataset.eterTheme = 'cyberpunk';

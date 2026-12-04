@@ -159,6 +159,9 @@ jobs:
           curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ >/dev/null
           "$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/preview_smoke.py
           "$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/developer_project_lab_smoke.py --base-url http://127.0.0.1:4173
+      - name: Verify Octad Local Vault in disposable Chrome storage
+        timeout-minutes: 3
+        run: '"$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/octad_vault_smoke.py'
       - name: Upload local-preview browser acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
