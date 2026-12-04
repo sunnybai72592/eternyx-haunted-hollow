@@ -29,7 +29,7 @@ test('3: pillar cards can be activated from keyboard with visible focus', () => 
 
 test('4: legacy section-level themes inherit all five palette tokens and reduced motion', () => {
   assert.match(themes, /:root\[data-eternyx-palette\] \[data-theme\]/);
-  for (const token of ['--section-primary: var(--primary)','--section-accent: var(--primary)','--section-bg: var(--background)','--section-aurora-1: hsl(var(--primary) / .15)']) {
+  for (const token of ['--section-primary: var(--primary)','--section-accent: var(--primary)','--section-bg: var(--background)','--section-aurora-1: hsl(var(--primary) / .035)']) {
     assert.ok(themes.includes(token), token);
   }
   assert.match(themes, /prefers-reduced-motion: reduce/);

@@ -1,27 +1,16 @@
 /* Authentication-only semantic theme tokens. */
 .lamp-auth-page {
-  --primary: 181 79% 64%; --accent: 192 70% 51%; --ring: var(--primary);
-  --background: 190 22% 6%; --card: 190 17% 9%; --foreground: 180 13% 93%;
-  --card-foreground: var(--foreground); --primary-foreground: 190 35% 7%;
-  --muted: 190 14% 13%; --muted-foreground: 184 10% 65%; --border: 190 15% 21%;
-  --input: var(--border); --secondary: var(--muted); --secondary-foreground: var(--foreground);
-  --accent-foreground: var(--primary-foreground); --destructive: 0 85% 74%;
+  /* Inherit shared semantic colors, accents and text from the root. */
   --lamp-metal-dark: hsl(32 17% 18%); --lamp-metal-light: hsl(36 30% 70%);
   --lamp-metal-mid: hsl(34 20% 38%); --lamp-shade-light: hsl(var(--primary) / .2);
   --lamp-shade-mid: hsl(190 16% 14%); --lamp-shade-dark: hsl(190 19% 7%);
   --lamp-edge: hsl(var(--primary) / .35); --lamp-bulb-center: hsl(60 30% 95%);
   --lamp-glow: hsl(var(--primary)); --scene-shadow: 0 0% 0%;
-  --swatch-cyan: 181 79% 64%; --swatch-violet: 270 73% 73%; --swatch-emerald: 157 54% 61%;
-  --swatch-bronze: 28 58% 65%; --swatch-rose: 336 74% 74%;
   min-height: 100dvh; position: relative; isolation: isolate; overflow: clip;
   background: hsl(var(--background)); color: hsl(var(--foreground));
   font-family: var(--eternyx-font-ui); letter-spacing: 0;
   transition: background-color .7s, color .7s;
 }
-.lamp-auth-page[data-palette='violet'] { --primary: 270 73% 73%; --accent: 286 61% 62%; --background: 270 19% 7%; --card: 270 15% 10%; --muted: 270 12% 14%; --border: 270 14% 23%; --muted-foreground: 270 9% 67%; --primary-foreground: 270 32% 8%; }
-.lamp-auth-page[data-palette='emerald'] { --primary: 157 54% 61%; --accent: 179 49% 47%; --background: 160 20% 6%; --card: 160 17% 9%; --muted: 160 12% 13%; --border: 160 14% 21%; --muted-foreground: 160 10% 65%; --primary-foreground: 160 35% 7%; }
-.lamp-auth-page[data-palette='bronze'] { --primary: 28 58% 65%; --accent: 36 63% 53%; --background: 25 17% 7%; --card: 25 15% 10%; --muted: 25 12% 14%; --border: 25 14% 23%; --muted-foreground: 25 10% 67%; --primary-foreground: 25 35% 7%; }
-.lamp-auth-page[data-palette='rose'] { --primary: 336 74% 74%; --accent: 352 65% 60%; --background: 336 17% 7%; --card: 336 14% 10%; --muted: 336 12% 14%; --border: 336 14% 23%; --muted-foreground: 336 10% 67%; --primary-foreground: 336 35% 7%; }
 .lamp-auth-page::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, hsl(var(--primary)/.035), transparent 55%); }
 .lamp-auth-page button, .lamp-auth-page input, .lamp-auth-page a { letter-spacing: 0; }
 .lamp-auth-page a:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 5px; }
@@ -108,7 +97,7 @@
   --card: 220 15% 5%;
   --muted: 220 11% 9%;
   --border: 220 12% 17%;
-  --muted-foreground: 190 9% 66%;
+  --muted-foreground: 217 28% 80%;
 }
 .lamp-auth-page[data-light='on'] {
   background: radial-gradient(ellipse at 67% 43%, hsl(var(--primary) / .14), transparent 52%),
@@ -125,8 +114,8 @@
 .lamp-auth-page[data-light='off'] .lamp-auth-scene { filter: brightness(.32) saturate(.45); }
 .lamp-auth-page[data-light='on'] .lamp-auth-scene { filter: brightness(1.07) saturate(1.1); }
 .lamp-auth-page .lamp-auth-scene { transition: filter .65s ease; }
-/* The pull-cord illuminates the entire right-side form, not only its glow.
-   Off is intentionally dramatic; fields remain accessible on focus/hover. */
+/* The pull-cord illuminates the surrounding scene. Form text remains fully
+   readable in both lamp states. */
 .lamp-auth-page .lamp-auth-form {
   opacity: 1;
   filter: brightness(1);
@@ -134,14 +123,14 @@
   will-change: opacity, filter;
 }
 .lamp-auth-page[data-light='off'] .lamp-auth-form {
-  opacity: .48;
-  filter: brightness(.54) saturate(.55);
+  opacity: 1;
+  filter: none;
   text-shadow: none;
 }
 .lamp-auth-page[data-light='on'] .lamp-auth-form {
   opacity: 1;
-  filter: brightness(1.08) saturate(1.08);
-  text-shadow: 0 0 22px hsl(var(--primary) / .055);
+  filter: none;
+  text-shadow: none;
 }
 /* Don't obscure a focused input or button, especially for keyboard users. */
 .lamp-auth-page[data-light='off'] .lamp-auth-form:focus-within {
@@ -152,8 +141,8 @@
    for the form, while preserving the lamp's dramatic off/on distinction. */
 @media (hover: hover) and (pointer: fine) {
   .lamp-auth-page[data-light='off'] .lamp-auth-form:hover {
-    opacity: .7;
-    filter: brightness(.76) saturate(.7);
+    opacity: 1;
+    filter: none;
   }
 }
 
