@@ -59,6 +59,6 @@ test('6: home pillar card animations honor reduced motion while retaining keyboa
 
 test('auth lamp, global palette dock and semantic statuses stay intact', () => {
   assert.match(read('src/styles/lamp-auth.css'), /background: #020304;/);
-  assert.match(read('src/App.tsx'), /<EternyxPaletteDock floating/);
+  assert.match(read('src/App.tsx'), /<div className="eternyx-page-toolbar">\s*\{showBackButton && <BackButton \/>\}\s*<EternyxPaletteDock site\s*\/>/);
   assert.match(read('tailwind.config.ts'), /--eternyx-color-hue/);
 });
