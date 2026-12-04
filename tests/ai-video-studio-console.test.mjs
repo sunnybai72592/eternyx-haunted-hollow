@@ -19,13 +19,11 @@ assert.match(page, /setTimeout\(refreshStatus, 15_000\)/);
 assert.match(page, /clearTimeout\(timeoutId\)/);
 assert.match(page, /isTerminalAIJobStatus\(job.status\)/);
 
-/* Hosted code may exist for future review, but no provider action is admitted yet. */
+/* The legacy route is now an unconditional denial rather than a switchable provider path. */
 const hosted = readFileSync("supabase/functions/video-generate/index.ts", "utf8");
 assert.doesNotMatch(page, /<HostedVideoGenerator\b/);
-assert.match(hosted, /const HOSTED_VIDEO_ADMISSION_READY = false;/);
-const admission = hosted.indexOf("if (!HOSTED_VIDEO_ADMISSION_READY) return json(");
-const create = hosted.indexOf("await generateVideo(");
-const status = hosted.indexOf("await getVideo(");
-const download = hosted.indexOf("await downloadVideo(");
-assert.ok(admission >= 0 && [create, status, download].every(index => index > admission));
-assert.match(hosted, /if \(!HOSTED_VIDEO_ADMISSION_READY\) return json\(\{ error: "[^"]+" \}, 503\);/);
+assert.doesNotMatch(hosted, /@lovable\.dev\/ai-gateway|\b(?:generateVideo|getVideo|downloadVideo)\s*\(|\bfetch\s*\(|\bDeno\.env\b/);
+assert.match(hosted, /code: "hosted_video_disabled"/);
+assert.match(hosted, /status: 503/);
+assert.match(hosted, /"Cache-Control": "no-store"/);
+// Executable denial coverage lives in legacy-hosted-video-containment.test.mjs.
