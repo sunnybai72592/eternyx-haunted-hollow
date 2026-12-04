@@ -24,6 +24,14 @@ on:
       - 'scripts/sql/labs-runtime-fenced-access-candidate.sql'
       - 'scripts/sql/labs-restricted-login-rollback-rehearsal.sql'
       - 'scripts/sql/labs-ingress-privilege-readonly.sql'
+      - 'scripts/sql/labs-trigger-acl-rollback-rehearsal.sql'
+      - 'scripts/labs-trigger-acl-rehearsal.mjs'
+      - 'tests/labs-trigger-acl-rehearsal-fixture.mjs'
+      - 'tests/sql/labs-trigger-acl-regression.sql'
+      - 'tests/labs-trigger-acl-rehearsal.test.mjs'
+      - 'supabase/migrations/20261111210000_pentest_engagement_management.sql'
+      - 'supabase/migrations/20261123110000_docker_release_review_history.sql'
+      - 'supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql'
       - 'scripts/labs-ingress-privilege-audit.mjs'
       - 'tests/labs-ingress-privilege-audit.test.mjs'
       - 'tests/labs-ingress-privilege-audit-fixture.mjs'
@@ -70,5 +78,6 @@ jobs:
           done
           { printf '%s\n' "SET eternyx.labs_disposable_rehearsal = 'phase93-local-only';"; cat scripts/sql/labs-restricted-login-rollback-rehearsal.sql; } | docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1
           node tests/labs-ingress-privilege-audit-fixture.mjs "$name"
-          node --test tests/labs-ingress-privilege-audit.test.mjs tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs tests/labs-staging-credentialed-verifier.test.mjs
+          node tests/labs-trigger-acl-rehearsal-fixture.mjs "$name"
+          node --test tests/labs-trigger-acl-rehearsal.test.mjs tests/labs-ingress-privilege-audit.test.mjs tests/labs-http-assessment-evidence.test.mjs tests/labs-runtime-fenced-verifier.test.mjs tests/labs-staging-credentialed-verifier.test.mjs
           node tests/labs-composed-learner-lifecycle.mjs "$name"
