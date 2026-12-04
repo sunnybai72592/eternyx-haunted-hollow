@@ -7,7 +7,6 @@ const gridScreens = [
   "src/pages/AccountCenter.tsx",
   "src/pages/Profile.tsx",
   "src/pages/Settings.tsx",
-  "src/pages/CybersecurityHub.tsx",
   "src/pages/BlackHatPentesting.tsx",
   "src/components/home/SectionSelector.tsx",
 ];
@@ -42,4 +41,11 @@ test("all five palettes remain available, with warning/error colors and auth dar
   assert.match(read("src/styles/lamp-auth.css"), /background: #020304;/);
   assert.doesNotMatch(read("src/App.tsx"), /EternyxPaletteDock/);
   assert.match(read("src/pages/Settings.tsx"), /<EternyxPaletteDock\s*\/>/);
+});
+
+test("Cybersecurity Hub retires decorative grids rather than requiring glow", () => {
+  const source = read("src/pages/CybersecurityHub.tsx");
+  assert.doesNotMatch(source, /blur-\[110px\]|background-image:linear-gradient|bg-clip-text|text-transparent/);
+  assert.match(source, /bg-card/);
+  assert.match(source, /text-primary/);
 });

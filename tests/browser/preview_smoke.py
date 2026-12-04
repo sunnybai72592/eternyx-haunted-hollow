@@ -937,6 +937,36 @@ def universe_command_search(page):
     expect(trigger).to_have_count(0)
 
 
+def cybersecurity_presentation(page):
+    page.goto(ORIGIN + "/cybersecurity")
+    expect(page.locator("main")).to_have_count(1)
+    domains = page.get_by_role("region", name="Six connected security domains")
+    tools = page.get_by_role("region", name="Security workbenches")
+    expect(domains.get_by_role("link")).to_have_count(6)
+    expect(tools.get_by_role("link")).to_have_count(28)
+    expect(tools.get_by_text("28 of 28 destinations", exact=True)).to_be_visible()
+    expect(page.get_by_text("Responsible testing boundary", exact=True)).to_be_visible()
+    assert tools.locator("a p").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 14
+    search = page.get_by_role("textbox", name="Search cybersecurity domains and tools")
+    assert search.evaluate("el => el.offsetHeight") >= 44
+    search.fill("AWS IAM policy review")
+    expect(tools.get_by_role("link")).to_have_count(1)
+    expect(tools.get_by_role("link", name=re.compile("AWS IAM policy review"))).to_have_attribute("href", "/cybersecurity/aws-iam-policy")
+    mode = page.get_by_role("combobox", name="Filter security workbenches by execution type")
+    assert mode.evaluate("el => el.offsetHeight") >= 44
+    mode.select_option("Deployment-gated")
+    expect(tools.get_by_role("link")).to_have_count(0)
+    search.clear()
+    expect(tools.get_by_role("link")).to_have_count(2)
+    mode.select_option("All execution types")
+    expect(tools.get_by_role("link")).to_have_count(28)
+    for region in [domains, tools]:
+        assert region.evaluate("""el => [...el.querySelectorAll('a')].every(link => {
+          const r = link.getBoundingClientRect();
+          return r.left >= -1 && r.right <= innerWidth + 1;
+        })"""), "Cybersecurity cards must fit the viewport"
+
+
 def home_task_finder(page):
     page.goto(ORIGIN + "/")
     expect(page.get_by_role("heading", name="Welcome to Eternyx")).to_be_visible()
@@ -1043,6 +1073,7 @@ try:
                     exercise("auth-presentation", lambda: auth_presentation(page), width, height)
                     exercise("universe-command-search", lambda: universe_command_search(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
+                    exercise("cybersecurity-presentation", lambda: cybersecurity_presentation(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
                     exercise("explore-github-mocked", lambda: explore_and_inspect(page), width, height)
@@ -1058,7 +1089,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 22 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 23 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:
