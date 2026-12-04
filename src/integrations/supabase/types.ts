@@ -3191,6 +3191,214 @@ export type Database = {
           },
         ]
       }
+      workspace_team_spaces: {
+        Row: { id: string; owner_id: string; name: string; description: string; status: string; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; name: string; description?: string; status?: string; created_at?: string; updated_at?: string }
+        Update: { name?: string; description?: string; status?: string; updated_at?: string }
+        Relationships: []
+      }
+      workspace_team_members: {
+        Row: { space_id: string; user_id: string; role: string; joined_at: string }
+        Insert: { space_id: string; user_id: string; role: string; joined_at?: string }
+        Update: { role?: string }
+        Relationships: []
+      }
+      workspace_team_invites: {
+        Row: { id: string; space_id: string; created_by: string; role: string; expires_at: string; created_at: string; revoked_at: string | null; consumed_by: string | null; consumed_at: string | null }
+        Insert: { id?: string; space_id: string; created_by: string; role: string; expires_at: string; created_at?: string; revoked_at?: string | null; consumed_by?: string | null; consumed_at?: string | null }
+        Update: { revoked_at?: string | null; consumed_by?: string | null; consumed_at?: string | null }
+        Relationships: []
+      }
+      workspace_team_tasks: {
+        Row: { id: string; space_id: string; created_by: string; assignee_id: string | null; title: string; details: string; status: string; priority: string; due_on: string | null; completed_at: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; space_id: string; created_by: string; assignee_id?: string | null; title: string; details?: string; status?: string; priority?: string; due_on?: string | null; completed_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { assignee_id?: string | null; title?: string; details?: string; status?: string; priority?: string; due_on?: string | null; completed_at?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      workspace_team_task_comments: {
+        Row: {
+          id:string;space_id:string;task_id:string;author_id:string;
+          body:string;created_at:string;redacted_at:string|null;redacted_by:string|null;
+        }
+        Insert: {
+          id?:string;space_id:string;task_id:string;author_id:string;
+          body:string;created_at?:string;redacted_at?:string|null;redacted_by?:string|null;
+        }
+        Update: {body?:string;redacted_at?:string|null;redacted_by?:string|null}
+        Relationships: []
+      }
+      workspace_team_task_steps: {
+        Row: {
+          id:string;space_id:string;task_id:string;created_by:string;title:string;
+          done:boolean;done_by:string|null;completed_at:string|null;
+          created_at:string;updated_at:string;
+        }
+        Insert: {
+          id?:string;space_id:string;task_id:string;created_by:string;title:string;
+          done?:boolean;done_by?:string|null;completed_at?:string|null;
+          created_at?:string;updated_at?:string;
+        }
+        Update: {
+          title?:string;done?:boolean;done_by?:string|null;
+          completed_at?:string|null;updated_at?:string;
+        }
+        Relationships: []
+      }
+      workspace_team_read_cursors: {
+        Row: { space_id: string; user_id: string; last_seen_event_id: number; updated_at: string }
+        Insert: { space_id: string; user_id: string; last_seen_event_id?: number; updated_at?: string }
+        Update: { last_seen_event_id?: number; updated_at?: string }
+        Relationships: []
+      }
+      workspace_team_events: {
+        Row: { id: number; space_id: string; actor_id: string; entity_id: string; event_type: string; created_at: string }
+        Insert: { space_id: string; actor_id: string; entity_id: string; event_type: string; id?: number; created_at?: string }
+        Update: {}
+        Relationships: []
+      }
+      workspace_reconciliation_receipts: {
+        Row: {
+          id: string; owner_id: string; source_session_id: string;
+          source_project_id: string; source_sha256: string;
+          snapshot_sha256: string; archive_sha256: string; payload_sha256: string;
+          source_tasks: number; current_tasks: number;
+          source_items: number; current_items: number;
+          checklist_steps: number; excluded_files: number;
+          event_type: string; created_at: string;
+        }
+        Insert: {
+          id?: string; owner_id: string; source_session_id: string;
+          source_project_id: string; source_sha256: string;
+          snapshot_sha256: string; archive_sha256: string; payload_sha256: string;
+          source_tasks: number; current_tasks: number;
+          source_items: number; current_items: number;
+          checklist_steps: number; excluded_files: number;
+          event_type?: string; created_at?: string;
+        }
+        Update: {
+          id?: string; owner_id?: string; source_session_id?: string;
+          source_project_id?: string; source_sha256?: string;
+          snapshot_sha256?: string; archive_sha256?: string; payload_sha256?: string;
+          source_tasks?: number; current_tasks?: number;
+          source_items?: number; current_items?: number;
+          checklist_steps?: number; excluded_files?: number;
+          event_type?: string; created_at?: string;
+        }
+        Relationships: []
+      }
+      workspace_import_sessions: {
+        Row: { id: string; owner_id: string; project_id: string; source_sha256: string;
+          source_version: number; expected_tasks: number; expected_steps: number;
+          expected_items: number; expected_files: number; status: string; baseline_signature: string | null; checkpoint_at: string | null;
+          held_at: string | null; hold_reason: string;
+          created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; project_id: string; source_sha256: string;
+          source_version: number; expected_tasks: number; expected_steps: number;
+          expected_items: number; expected_files: number; status?: string;
+          baseline_signature?: string | null; checkpoint_at?: string | null;
+          held_at?: string | null; hold_reason?: string;
+          created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; project_id?: string; source_sha256?: string;
+          source_version?: number; expected_tasks?: number; expected_steps?: number;
+          expected_items?: number; expected_files?: number; status?: string;
+          baseline_signature?: string | null; checkpoint_at?: string | null;
+          held_at?: string | null; hold_reason?: string;
+          created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      workspace_import_batches: {
+        Row: { session_id: string; phase: string; batch_index: number;
+          payload_md5: string; row_count: number; step_count: number; created_at: string }
+        Insert: { session_id: string; phase: string; batch_index: number;
+          payload_md5: string; row_count: number; step_count?: number; created_at?: string }
+        Update: { session_id?: string; phase?: string; batch_index?: number;
+          payload_md5?: string; row_count?: number; step_count?: number; created_at?: string }
+        Relationships: []
+      }
+      workspace_import_files: {
+        Row: { session_id: string; file_index: number; title: string; size_bytes: number;
+          mime_type: string; sha256: string; storage_path: string;
+          registered: boolean; created_at: string }
+        Insert: { session_id: string; file_index: number; title: string; size_bytes: number;
+          mime_type: string; sha256: string; storage_path: string;
+          registered?: boolean; created_at?: string }
+        Update: { session_id?: string; file_index?: number; title?: string; size_bytes?: number;
+          mime_type?: string; sha256?: string; storage_path?: string;
+          registered?: boolean; created_at?: string }
+        Relationships: []
+      }
+      workspace_projects: {
+        Row: { id: string; owner_id: string; name: string; description: string; status: string; pinned: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; name: string; description?: string; status?: string; pinned?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; name?: string; description?: string; status?: string; pinned?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      workspace_tasks: {
+        Row: { id: string; owner_id: string; project_id: string; title: string; status: string; priority: string; details: string; completed_at: string | null; due_on: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; project_id: string; title: string; status?: string; priority?: string; details?: string; completed_at?: string | null; due_on?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; project_id?: string; title?: string; status?: string; priority?: string; details?: string; completed_at?: string | null; due_on?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      workspace_task_steps: {
+        Row: { id: string; task_id: string; owner_id: string; title: string; done: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; task_id: string; owner_id: string; title: string; done?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; task_id?: string; owner_id?: string; title?: string; done?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      workspace_items: {
+        Row: { id: string; owner_id: string; project_id: string; kind: string; title: string; note_text: string | null; target_url: string | null; storage_path: string | null; file_size: number | null; mime_type: string | null; created_at: string; updated_at: string; revision: number }
+        Insert: { id?: string; owner_id: string; project_id: string; kind: string; title: string; note_text?: string | null; target_url?: string | null; storage_path?: string | null; file_size?: number | null; mime_type?: string | null; created_at?: string; updated_at?: string; revision?: number }
+        Update: { id?: string; owner_id?: string; project_id?: string; kind?: string; title?: string; note_text?: string | null; target_url?: string | null; storage_path?: string | null; file_size?: number | null; mime_type?: string | null; created_at?: string; updated_at?: string; revision?: number }
+        Relationships: []
+      }
+      workspace_item_revisions: {
+        Row: { id: string; item_id: string; owner_id: string; project_id: string; revision: number; kind: string; title: string; note_text: string | null; target_url: string | null; saved_at: string }
+        Insert: { id?: string; item_id: string; owner_id: string; project_id: string; revision: number; kind: string; title: string; note_text?: string | null; target_url?: string | null; saved_at?: string }
+        Update: { id?: string; item_id?: string; owner_id?: string; project_id?: string; revision?: number; kind?: string; title?: string; note_text?: string | null; target_url?: string | null; saved_at?: string }
+        Relationships: []
+      }
+      workspace_activity: {
+        Row: { id: number; owner_id: string; project_id: string; entity_id: string; event_type: string; created_at: string }
+        Insert: { id?: number; owner_id: string; project_id: string; entity_id: string; event_type: string; created_at?: string }
+        Update: { id?: number; owner_id?: string; project_id?: string; entity_id?: string; event_type?: string; created_at?: string }
+        Relationships: []
+      }
+      service_brief_amendments: {
+        Row: {
+          id: string
+          request_id: string
+          author_id: string
+          category: "scope" | "requirements" | "timeframe" | "constraints" | "other"
+          summary: string
+          details: string
+          status: "pending" | "reviewed"
+          created_at: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        Insert: {
+          id?: string
+          request_id: string
+          author_id: string
+          category: "scope" | "requirements" | "timeframe" | "constraints" | "other"
+          summary: string
+          details: string
+          status?: "pending" | "reviewed"
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: { status?: "pending" | "reviewed" }
+        Relationships: [
+          {
+            foreignKeyName: "service_brief_amendments_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       service_request_journal: {
@@ -3554,6 +3762,92 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      service_request_journal: {
+        Row: {
+          request_id: string
+          event_key: string
+          actor_id: string | null
+          occurred_at: string
+          stream: "conversation" | "scope" | "clarifications" | "brief_changes"
+          event_kind: string
+          title: string
+          detail: string | null
+        }
+        Relationships: []
+      }
+      service_admin_amendment_queue: {
+        Row: {
+          id: string
+          user_id: string
+          service_key: string
+          title: string
+          description: string
+          contact_email: string
+          company: string | null
+          status: string
+          client_update: string | null
+          expected_outcome: string | null
+          timeframe: string | null
+          constraints: string | null
+          created_at: string
+          updated_at: string
+          priority: string
+          priority_rank: number
+          assigned_admin_id: string | null
+          triage_updated_at: string | null
+          last_customer_activity_at: string | null
+          last_admin_activity_at: string | null
+          needs_follow_up: boolean
+          next_action_kind: string
+          next_review_on: string | null
+          review_bucket: string
+          last_checked_at: string | null
+          needs_my_check: boolean
+          open_clarification_count: number
+          awaiting_customer_count: number
+          awaiting_admin_review_count: number
+          last_customer_answer_at: string | null
+          needs_my_check_extended: boolean
+          needs_follow_up_extended: boolean
+          customer_answers_since_check: number
+          amendment_count: number
+          pending_amendment_count: number
+          last_amendment_submitted_at: string | null
+          needs_my_check_complete: boolean
+          needs_follow_up_complete: boolean
+        }
+        Relationships: []
+      }
+      service_customer_amendment_queue: {
+        Row: {
+          id: string
+          user_id: string
+          service_key: string
+          title: string
+          description: string
+          status: string
+          client_update: string | null
+          created_at: string
+          updated_at: string
+          expected_outcome: string | null
+          timeframe: string | null
+          constraints: string | null
+          last_admin_activity_at: string | null
+          last_checked_at: string | null
+          has_updates_since_check: boolean
+          open_clarification_count: number
+          awaiting_customer_count: number
+          awaiting_admin_review_count: number
+          last_clarification_activity_at: string | null
+          has_updates_since_check_extended: boolean
+          clarification_changes_since_check: number
+          amendment_count: number
+          pending_amendment_count: number
+          last_amendment_reviewed_at: string | null
+          has_updates_since_check_complete: boolean
+        }
+        Relationships: []
+      }
     }
     Functions: {
       workspace_team_notification_snapshot: {
@@ -3692,6 +3986,73 @@ export type Database = {
         Returns: string
       }
       visitor_presence: { Args: { contribute?: boolean }; Returns: Json }
+      workspace_team_notification_snapshot: {
+        Args: { p_space_id: string }
+        Returns: Json
+      }
+      workspace_team_mark_events_seen: {
+        Args: { p_space_id: string; p_event_id: number }
+        Returns: number
+      }
+      workspace_team_post_comment: {
+        Args: {p_space_id:string;p_task_id:string;p_body:string};Returns:string
+      }
+      workspace_team_redact_comment: {
+        Args: {p_space_id:string;p_comment_id:string};Returns:boolean
+      }
+      workspace_team_add_step: {
+        Args: {p_space_id:string;p_task_id:string;p_title:string};Returns:string
+      }
+      workspace_team_check_step: {
+        Args: {
+          p_space_id:string;p_step_id:string;p_done:boolean;
+          p_expected_updated_at:string;
+        };Returns:boolean
+      }
+      workspace_team_remove_step: {
+        Args: {p_space_id:string;p_step_id:string};Returns:boolean
+      }
+      workspace_team_role: { Args: { p_space_id: string }; Returns: string | null }
+      workspace_team_create: { Args: { p_name: string; p_description?: string }; Returns: string }
+      workspace_team_invite: { Args: { p_space_id: string; p_role?: string }; Returns: Json }
+      workspace_team_accept_invite: { Args: { p_token: string }; Returns: string }
+      workspace_team_revoke_invite: { Args: { p_invite_id: string }; Returns: boolean }
+      workspace_team_member_change: { Args: { p_space_id: string; p_user_id: string; p_role?: string | null }; Returns: boolean }
+      workspace_team_leave: { Args: { p_space_id: string }; Returns: boolean }
+      workspace_team_set_status: { Args: { p_space_id: string; p_status: string }; Returns: boolean }
+      workspace_team_save_task: { Args: { p_space_id: string; p_task_id: string | null; p_title: string; p_details: string; p_status: string; p_priority: string; p_due_on: string | null; p_assignee_id: string | null; p_expected_updated_at?: string | null }; Returns: string }
+      workspace_team_delete_task: { Args: { p_space_id: string; p_task_id: string }; Returns: boolean }
+      workspace_reconciliation_record: {
+        Args: {
+          p_source_session_id: string; p_source_sha256: string;
+          p_snapshot_sha256: string; p_archive_sha256: string;
+          p_payload_sha256: string; p_source_tasks: number;
+          p_current_tasks: number; p_source_items: number;
+          p_current_items: number; p_checklist_steps: number;
+          p_excluded_files: number;
+        };
+        Returns: Json;
+      }
+      workspace_import_set_hold: { Args: { p_session_id: string; p_hold: boolean; p_reason?: string }; Returns: boolean }
+      workspace_import_integrity: { Args: { p_session_id: string }; Returns: Json }
+      workspace_import_inspect: { Args: { p_session_id: string }; Returns: Json }
+      workspace_import_prepare_discard: { Args: { p_session_id: string }; Returns: boolean }
+      workspace_import_finalize_discard: { Args: { p_session_id: string }; Returns: boolean }
+      workspace_import_cancel_discard: { Args: { p_session_id: string }; Returns: boolean }
+      workspace_import_begin: { Args: {
+        p_source_sha256: string; p_source_version: number; p_project_name: string;
+        p_description: string; p_expected_tasks: number; p_expected_steps: number;
+        p_expected_items: number; p_expected_files: number }; Returns: Json }
+      workspace_import_status: { Args: { p_session_id: string }; Returns: Json }
+      workspace_import_apply_batch: { Args: {
+        p_session_id: string; p_phase: string; p_batch_index: number; p_payload: Json }; Returns: Json }
+      workspace_import_claim_file: { Args: {
+        p_session_id: string; p_file_index: number; p_title: string; p_size_bytes: number;
+        p_mime_type: string; p_sha256: string }; Returns: Json }
+      workspace_import_register_file: { Args: { p_session_id: string; p_file_index: number }; Returns: boolean }
+      workspace_import_finish: { Args: { p_session_id: string }; Returns: boolean }
+      workspace_restore_task_batch: { Args: { p_project_id: string; p_tasks: Json }; Returns: Json }
+      workspace_delete_archived_project: { Args: { p_project_id: string }; Returns: boolean }
     }
     Enums: {
       access_level: "basic" | "premium" | "elite"

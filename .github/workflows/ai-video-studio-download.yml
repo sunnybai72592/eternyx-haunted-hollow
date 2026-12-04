@@ -15,7 +15,8 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Separate bounded budgets for package setup and browser acceptance.
+    timeout-minutes: 55
     env:
       VITE_SUPABASE_URL: http://127.0.0.1:54321
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_test_only
@@ -31,11 +32,25 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: npm run build
-      - run: python -m pip install numpy==2.2.6 playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium
+      - name: Install pinned Python dependencies
+        timeout-minutes: 5
+        run: python -m pip install --timeout 30 --retries 3 numpy==2.2.6 playwright==1.56.0
+      - name: Install Chromium and browser dependencies
+        timeout-minutes: 10
+        run: python -m playwright install --with-deps chromium
       - name: Ensure CPU fixture encoder
-        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+        timeout-minutes: 25
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+          ffmpeg -hide_banner -encoders | grep libx264rgb
+          ffmpeg -hide_banner -encoders | grep -E ' libx264 '
       - name: Download and validate duration plans on the Studio route
+        timeout-minutes: 12
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/video-preview.log" 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
