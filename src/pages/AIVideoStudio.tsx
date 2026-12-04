@@ -4,6 +4,7 @@ import LocalVideoEditor from "@/components/LocalVideoEditor";
 import PrivateVideoDownload from "@/components/PrivateVideoDownload";
 import { useAuthStore } from "@/store/authStore";
 import CpuDurationPlan from "@/components/CpuDurationPlan";
+import EternyxV33Generator from "@/components/EternyxV33Generator";
 import LocalVideoResearch from "@/components/LocalVideoResearch";
 import { Link } from "react-router-dom";
 import {
@@ -221,6 +222,7 @@ const AIVideoStudio = () => {
           <AlertDescription>Generation is intentionally unavailable through the hosted provider until account-bound job admission and billing safeguards are reviewed. This studio does not submit prompts or make paid provider calls. Local CPU editing and existing job tracking remain available.</AlertDescription>
         </Alert>
 
+        <EternyxV33Generator />
         <LocalVideoResearch key={ownerId ?? "local"} />
         <CpuDurationPlan />
         <LocalVideoEditor />
