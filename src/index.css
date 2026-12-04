@@ -679,6 +679,9 @@ html.eternyx-reduced-motion *::after {
 /* The command search owns one continuous focus indicator around its icon and
    input. The nested input must not draw a second, clipped outline. */
 .eternyx-command-search [cmdk-input-wrapper] {
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
   min-height: 48px;
   min-width: 0;
   border: 1px solid hsl(var(--border));

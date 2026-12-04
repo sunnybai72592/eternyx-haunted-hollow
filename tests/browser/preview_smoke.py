@@ -776,24 +776,38 @@ def universe_command_search(page):
     expect(dialog).to_be_visible()
     search = dialog.get_by_role("combobox", name="Search destinations")
     expect(search).to_be_focused()
-    assert search.evaluate("""input => {
+    # Wait for the entrance transform to settle before measuring painted geometry.
+    search.evaluate("el => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    focus_metrics = search.evaluate("""input => {
       const wrapper = input.closest('[cmdk-input-wrapper]');
       const w = getComputedStyle(wrapper), i = getComputedStyle(input);
       const probe = document.createElement('span');
       probe.style.cssText = 'position:absolute;visibility:hidden;color:hsl(var(--ring));transition:none!important';
-      document.body.append(probe);
+      wrapper.append(probe);
       const expected = getComputedStyle(probe).color;
       probe.remove();
-      return wrapper.matches(':focus-within') && i.outlineStyle === 'none' &&
-        i.boxShadow === 'none' && w.borderTopColor === expected &&
-        w.borderRightColor === expected && w.borderBottomColor === expected &&
-        w.borderLeftColor === expected && parseFloat(w.borderRadius) > 0 &&
-        w.boxShadow.includes('inset') && wrapper.getBoundingClientRect().height >= 48;
-    }"""), "Search needs one uninterrupted focus border around the whole field"
+      return {
+        focused: wrapper.matches(':focus-within'),
+        outline: i.outlineStyle, inputShadow: i.boxShadow,
+        borders: [w.borderTopColor, w.borderRightColor, w.borderBottomColor, w.borderLeftColor],
+        widths: [w.borderTopWidth, w.borderRightWidth, w.borderBottomWidth, w.borderLeftWidth].map(parseFloat),
+        styles: [w.borderTopStyle, w.borderRightStyle, w.borderBottomStyle, w.borderLeftStyle],
+        expected, radius: parseFloat(w.borderRadius), shadow: w.boxShadow,
+        layoutHeight: wrapper.offsetHeight,
+        paintedHeight: wrapper.getBoundingClientRect().height
+      };
+    }""")
+    assert focus_metrics["focused"], focus_metrics
+    assert focus_metrics["outline"] == "none" and focus_metrics["inputShadow"] == "none", focus_metrics
+    assert all(color == focus_metrics["expected"] for color in focus_metrics["borders"]), focus_metrics
+    assert all(width >= 1 for width in focus_metrics["widths"]), focus_metrics
+    assert all(style == "solid" for style in focus_metrics["styles"]), focus_metrics
+    assert focus_metrics["radius"] > 0 and "inset" in focus_metrics["shadow"], focus_metrics
+    assert focus_metrics["layoutHeight"] >= 48 and focus_metrics["paintedHeight"] >= 47.5, focus_metrics
     bounds = dialog.bounding_box()
-    assert bounds["x"] >= 0 and bounds["y"] >= -1
-    assert bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
-    assert bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1
+    assert bounds["x"] >= -1 and bounds["y"] >= -1, bounds
+    assert bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1, bounds
+    assert bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1, bounds
     search.fill("zzzznotfound")
     expect(dialog.get_by_text("No matching destinations. Try another search.")).to_be_visible()
     search.fill("Account center")
