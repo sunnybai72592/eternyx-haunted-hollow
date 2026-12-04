@@ -57,6 +57,7 @@
    before React restores a saved palette. */
 :root,
 :root[data-eternyx-palette] {
+  --eternyx-surface-hue: var(--eternyx-color-hue);
   --foreground: 180 13% 93%;
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
@@ -82,15 +83,27 @@
   --accent-foreground: var(--primary-foreground);
   color-scheme: dark;
 }
-/* Account modes affect only surface tone. Match the palette rule's specificity;
-   do not stack palette selectors here, so the later high-contrast rule wins. */
-:root[data-eter-theme='matrix'] {
-  --background: 156 25% 4%; --card: 157 21% 8%; --muted: 155 16% 13%;
-  --popover: var(--card); --secondary: var(--muted); --input: 155 16% 20%;
+/* Surface modes are independent of the accent. Preview cards reuse the same
+   tokens. The later high-contrast root rule retains cascade priority. */
+:root[data-eter-theme='cyberpunk'],
+[data-surface-preview='cyberpunk'] {
+  --eternyx-surface-hue: var(--eternyx-color-hue);
+  --background: var(--eternyx-surface-hue) 24% 7%; --card: var(--eternyx-surface-hue) 22% 12%;
+  --muted: var(--eternyx-surface-hue) 17% 17%; --input: var(--eternyx-surface-hue) 15% 24%;
+  --border: var(--eternyx-surface-hue) 22% 31%;
+  --popover: var(--card); --secondary: var(--muted);
 }
-:root[data-eter-theme='dark'] {
-  --background: 222 27% 5%; --card: 220 22% 9%; --muted: 219 14% 16%;
-  --popover: var(--card); --secondary: var(--muted); --input: 219 14% 22%;
+:root[data-eter-theme='matrix'],
+[data-surface-preview='matrix'] {
+  --eternyx-surface-hue: 145;
+  --background: 145 35% 5%; --card: 146 31% 12%; --muted: 145 24% 17%;
+  --border: 145 25% 30%; --popover: var(--card); --secondary: var(--muted); --input: 145 21% 23%;
+}
+:root[data-eter-theme='dark'],
+[data-surface-preview='dark'] {
+  --eternyx-surface-hue: 224;
+  --background: 224 17% 7%; --card: 224 14% 12%; --muted: 224 12% 18%;
+  --border: 224 12% 29%; --popover: var(--card); --secondary: var(--muted); --input: 224 12% 24%;
 }
 .eternyx-settings-palette {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--eternyx-space-3);

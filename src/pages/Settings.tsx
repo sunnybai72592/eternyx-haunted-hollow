@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
-import { applyAccountTheme, normalizeAccountTheme, type AccountTheme } from '@/lib/accountTheme';
+import { useAccountThemePreference, type AccountTheme } from '@/lib/accountTheme';
 import { Button } from '@/components/ui/button';
 import { EternyxPaletteDock } from '@/components/EternyxPaletteDock';
 import {
@@ -15,36 +15,31 @@ const themes: {
   name: string;
   description: string;
   detail: string;
-  swatches: string[];
 }[] = [
   {
     id: 'cyberpunk',
     name: 'Cyberpunk',
     description: 'The signature ETERNYX atmosphere.',
-    detail: 'Electric cyan, deep midnight and vivid accents.',
-    swatches: ['#07111f', '#22d3ee', '#a78bfa'],
+    detail: 'Tinted surfaces and a vivid atmosphere in your selected accent.',
   },
   {
     id: 'dark',
     name: 'Midnight',
     description: 'A quieter, neutral dark workspace.',
     detail: 'Low-distraction contrast for focused sessions.',
-    swatches: ['#0b1220', '#94a3b8', '#475569'],
   },
   {
     id: 'matrix',
     name: 'Matrix',
     description: 'A deep green terminal-inspired look.',
-    detail: 'Emerald highlights over a dark green foundation.',
-    swatches: ['#06130d', '#4ade80', '#166534'],
+    detail: 'Green surfaces with your independently selected accent.',
   },
 ];
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading, profile, updateProfile } = useAuthStore();
-  const [savingTheme, setSavingTheme] = useState<AccountTheme | null>(null);
-  const selectedTheme = normalizeAccountTheme(profile?.preferences?.theme);
+  const { isAuthenticated, isLoading } = useAuthStore();
+  const { theme: selectedTheme, chooseTheme, available } = useAccountThemePreference();
 
   useEffect(() => {
     document.title = 'Account Preferences | ETERNYX';
@@ -54,33 +49,20 @@ const Settings = () => {
     if (!isLoading && !isAuthenticated) navigate('/auth', { replace: true });
   }, [isAuthenticated, isLoading, navigate]);
 
-  const handleThemeChange = async (theme: AccountTheme) => {
-    if (theme === selectedTheme || savingTheme) return;
-
-    const previousTheme = selectedTheme;
-    const currentPreferences = profile?.preferences || {};
-    setSavingTheme(theme);
-    applyAccountTheme(theme);
-
-    const result = await updateProfile({
-      preferences: { ...currentPreferences, theme },
-    });
-
-    setSavingTheme(null);
-    if (!result.success) {
-      applyAccountTheme(previousTheme);
-      toast.error('Appearance could not be saved', {
-        description: result.error || 'Your previous theme has been restored. Please try again.',
-      });
+  const handleThemeChange = (theme: AccountTheme) => {
+    const result = chooseTheme(theme);
+    if (result === 'unavailable') {
+      toast.error('Sign in again to change your theme.');
       return;
     }
-
-    toast.success('Appearance updated', {
-      description: `${themes.find((item) => item.id === theme)?.name} is now your ETERNYX theme.`,
-    });
+    if (result === 'temporary') {
+      toast.info('Theme applied for this session', { description: 'Browser storage is unavailable. The choice may reset after reload.' });
+      return;
+    }
+    toast.success('Appearance updated', { description: 'Saved for this account in this browser.' });
   };
 
-  if (isLoading || !isAuthenticated || !profile) {
+  if (isLoading || !isAuthenticated || !available) {
     return (
       <main className="mx-auto flex min-h-[55vh] max-w-6xl items-center justify-center px-4">
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-card/80 px-5 py-4 text-sm text-slate-400 shadow-2xl">
@@ -104,7 +86,7 @@ const Settings = () => {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/15 bg-emerald-200/[0.05] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-200">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-          Surface theme synced to your account
+          Browser-local personalization
         </span>
       </div>
 
@@ -121,7 +103,7 @@ const Settings = () => {
               Your environment. <span className="eternyx-theme-gradient bg-clip-text text-transparent">Your rules.</span>
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-              Choose the visual atmosphere that helps you feel at home in ETERNYX. Your surface theme is saved to your account; your accent color is saved in this browser.
+              Choose the visual atmosphere that helps you feel at home in ETERNYX. Your surface theme is saved for this account in this browser; your accent color is a separate browser preference.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 backdrop-blur-xl">
@@ -141,35 +123,34 @@ const Settings = () => {
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary/65">Personalization</p>
           <h2 id="settings-themes-heading" className="mt-2 text-[length:var(--eternyx-type-h1)] font-semibold tracking-tight text-foreground">Themes</h2>
           <h3 className="mt-4 text-base font-semibold text-foreground">Surface theme</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Your choice is applied immediately. We only confirm it after the account save succeeds.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">Choose a surface theme to change the interface immediately. No profile update is required.</p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
           {themes.map((theme) => {
             const active = selectedTheme === theme.id;
-            const saving = savingTheme === theme.id;
             return (
               <button
                 key={theme.id}
                 type="button"
-                disabled={savingTheme !== null}
-                onClick={() => void handleThemeChange(theme.id)}
+                onClick={() => handleThemeChange(theme.id)}
+                aria-label={theme.name}
                 aria-pressed={active}
-                className={`group relative overflow-hidden rounded-2xl border p-5 text-left transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#07101d] disabled:cursor-wait disabled:opacity-75 ${active ? 'border-primary/40 bg-primary/[0.07] shadow-[0_16px_45px_hsl(var(--primary)/.08)]' : 'border-white/[0.09] bg-card/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-card'}`}
+                className={`group relative overflow-hidden rounded-2xl border p-5 text-left transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait disabled:opacity-75 ${active ? 'border-primary/40 bg-primary/[0.07] shadow-[0_16px_45px_hsl(var(--primary)/.08)]' : 'border-white/[0.09] bg-card/90 hover:-translate-y-0.5 hover:border-white/20 hover:bg-card'}`}
               >
-                <div className="mb-5 overflow-hidden rounded-xl border border-white/10 p-3" style={{ background: theme.swatches[0] }}>
+                <div data-surface-preview={theme.id} className="mb-5 overflow-hidden rounded-xl border border-border bg-background p-3">
                   <div className="flex items-center justify-between">
                     <div className="flex gap-1.5">
-                      {theme.swatches.slice(1).map((swatch) => <span key={swatch} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: swatch }} />)}
+                      {["bg-primary", "bg-accent"].map((swatch) => <span key={swatch} className={`h-2.5 w-2.5 rounded-full ${swatch}`} />)}
                     </div>
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.18em]" style={{ color: theme.swatches[1] }}>ETERNYX</span>
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">ETERNYX</span>
                   </div>
                   <div className="mt-7 space-y-2">
-                    <div className="h-2 w-2/3 rounded-full" style={{ backgroundColor: theme.swatches[1], opacity: 0.9 }} />
+                    <div className="h-2 w-2/3 rounded-full bg-primary/90" />
                     <div className="h-2 w-1/2 rounded-full bg-white/15" />
                     <div className="mt-4 flex gap-2">
-                      <div className="h-8 flex-1 rounded-lg border border-white/10 bg-white/[0.06]" />
-                      <div className="h-8 w-1/3 rounded-lg" style={{ backgroundColor: theme.swatches[2], opacity: 0.7 }} />
+                      <div className="h-8 flex-1 rounded-lg border border-border bg-card" />
+                      <div className="h-8 w-1/3 rounded-lg bg-muted" />
                     </div>
                   </div>
                 </div>
@@ -180,12 +161,12 @@ const Settings = () => {
                     <p className="mt-2 text-[11px] leading-5 text-slate-500">{theme.detail}</p>
                   </div>
                   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${active ? 'border-primary bg-primary text-primary-foreground' : 'border-white/20 text-transparent'}`}>
-                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                    <Check className="h-3.5 w-3.5" />
                   </span>
                 </div>
                 <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4">
                   <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${active ? 'text-primary' : 'text-slate-500'}`}>
-                    {saving ? 'Saving…' : active ? 'Currently active' : 'Select theme'}
+                    {active ? 'Currently active' : 'Select theme'}
                   </span>
                   {active && <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/.8)]" />}
                 </div>
@@ -195,7 +176,7 @@ const Settings = () => {
         </div>
         <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <h3 className="text-[length:var(--eternyx-type-h3)] font-semibold text-foreground">Accent color</h3>
-          <p className="mt-2 mb-5 text-sm leading-relaxed text-muted-foreground">Choose one of five colors for the entire Eternyx experience, including the sign-in lamp. The selection applies immediately and is saved in this browser when storage is available. Your account surface theme is unchanged.</p>
+          <p className="mt-2 mb-5 text-sm leading-relaxed text-muted-foreground">Choose one of five colors for the entire Eternyx experience, including the sign-in lamp. The selection applies immediately and is saved in this browser when storage is available. Your selected surface theme is unchanged.</p>
           <EternyxPaletteDock />
         </div>
       </section>
