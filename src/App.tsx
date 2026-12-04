@@ -18,6 +18,7 @@ import Footer from "@/components/Footer";
 import { useAuthStore } from "@/store/authStore";
 import { applyAccountTheme } from "@/lib/accountTheme";
 import { EternyxPaletteDock } from "@/components/EternyxPaletteDock";
+import { UniverseCommandSearch } from "@/components/UniverseCommandSearch";
 import { applyEternyxPalette, readEternyxPalette } from "@/lib/eternyxPalette";
 import "@/styles/eternyx-palettes.css";
 import { BackButton } from "@/components/BackButton"; // <-- NEW IMPORT
@@ -221,6 +222,7 @@ const AppContent = () => {
                   <div className="eternyx-page-toolbar">
                     {showBackButton && <BackButton />}
                     <EternyxPaletteDock site />
+                    {location.pathname !== '/reset-password' && <UniverseCommandSearch />}
                   </div>
                 )}
                 <Suspense fallback={<RouteTerminal key={location.key} />}>
