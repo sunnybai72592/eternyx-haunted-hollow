@@ -160,7 +160,7 @@ jobs:
           "$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/preview_smoke.py
           "$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/developer_project_lab_smoke.py --base-url http://127.0.0.1:4173
       - name: Type-check Octad public SDK in strict mode
-        run: ./node_modules/.bin/tsc --noEmit --strict --target ES2023 --module ESNext --moduleResolution bundler --lib ES2023,DOM --skipLibCheck src/core/octad/index.ts
+        run: ./node_modules/.bin/tsc --project tsconfig.octad.json
       - name: Verify Octad Local Vault in disposable Chrome storage
         timeout-minutes: 3
         run: '"$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/octad_vault_smoke.py'
