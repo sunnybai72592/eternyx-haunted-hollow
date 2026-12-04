@@ -12,16 +12,16 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     with tempfile.TemporaryDirectory(prefix="octad-vault-") as tmp:
         root = Path(tmp)
-        # Transpile actual repository modules; only rewrite the two extensionless imports.
+        # Transpile actual repository modules; rewrite only local Octad extensionless imports.
         subprocess.run(["node", "--input-type=module", "-e", """
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-for (const name of ['artifacts','communication','vault']) {
+for (const name of ['artifacts','communication','vault','governance','gateway']) {
   const source = fs.readFileSync('src/core/octad/'+name+'.ts','utf8');
   const out = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
   if(out.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error)) throw Error('TS syntax failure: '+name);
-  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replace(/from (['"])\\.\\/(artifacts|communication)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
+  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
 }
 """.replace("\\\\", "\\"), str(root)], cwd=ROOT, check=True)
         (root / "index.html").write_text("<!doctype html><title>Disposable Octad Vault acceptance</title>", encoding="utf-8")
@@ -91,9 +91,53 @@ for (const name of ['artifacts','communication','vault']) {
                   vault.close();
                   try {await vault.get('tamper');return false;} catch(e){return String(e).includes('closed');}
                 }""")
+                assert a.evaluate("""async () => {
+                  const {openOctadGateway}=await import('/gateway.js');
+                  let time=0;
+                  const g=await openOctadGateway('interop','owner',()=>time);
+                  const cosmos=g.bind('canvas','cosmos'), mnemos=g.bind('memory','mnemos');
+                  const spec=(subject,engine,actions,id='note')=>({subject,engine,artifactId:id,actions,ttlMs:100});
+                  const writer=g.issue(spec('canvas','cosmos',['read','write','delete']));
+                  const reader=g.issue(spec('memory','mnemos',['read']));
+                  const wrong=g.issue(spec('memory','mnemos',['read'],'other'));
+                  const foreignWrite=g.issue(spec('memory','mnemos',['write']));
+                  const data=(value,engine='cosmos')=>raw('note',{value}).replace('"engine":"cosmos"','"engine":"'+engine+'"');
+                  const denied=async (fn,reason='denied')=>{try{await fn();return false;}catch(e){return String(e).includes(reason);}};
+                  const notices=[],otherNotices=[];
+                  const off=mnemos.subscribe(reader,'note',e=>notices.push(e));
+                  const offOther=mnemos.subscribe(wrong,'other',e=>otherNotices.push(e));
+                  try {
+                    if('issue' in cosmos || 'list' in cosmos || 'publish' in cosmos) return false;
+                    if(!await denied(()=>mnemos.get(writer,'note')))return false;
+                    const initial=await cosmos.put(writer,data(1));
+                    if(!initial.changed || notices.length!==1 || notices[0].type!=='artifact.created' || 'sequence' in notices[0] || otherNotices.length) return false;
+                    if((await mnemos.get(reader,'note')).artifact.payload.value!==1)return false;
+                    if(!await denied(()=>mnemos.put(reader,data(2))))return false;
+                    if(!await denied(()=>mnemos.put(foreignWrite,data(2)), 'producer'))return false;
+                    if(!await denied(()=>mnemos.put(foreignWrite,data(2,'mnemos'),initial.digest),'producer'))return false;
+                    if((await cosmos.put(writer,data(1))).changed || notices.length!==1)return false;
+                    if(!await denied(()=>cosmos.put(writer,data(3),'0'.repeat(64)),'conflict') || notices.length!==1)return false;
+                    const pending=cosmos.put(writer,data(4),initial.digest);
+                    g.revoke(writer);
+                    if(!await denied(()=>pending) || notices.length!==1)return false;
+                    if((await mnemos.get(reader,'note')).artifact.payload.value!==1)return false;
+                    const next=g.issue(spec('canvas','cosmos',['write','delete']));
+                    const second=await cosmos.put(next,data(5),initial.digest);
+                    if(notices.length!==2 || notices[1].type!=='artifact.updated')return false;
+                    const pendingRead=mnemos.get(reader,'note');g.revoke(reader);
+                    if(!await denied(()=>pendingRead))return false;
+                    if(!await cosmos.remove(next,'note',second.digest) || notices.length!==2)return false;
+                    time=100;
+                    if(!await denied(()=>cosmos.put(next,data(6))))return false;
+                    const fresh=g.issue(spec('memory','mnemos',['read']));
+                    if(await mnemos.get(fresh,'note')!==null)return false;
+                    g.close();
+                    return await denied(()=>mnemos.get(fresh,'note'));
+                  } finally {off();offOther();g.close();}
+                }""")
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True}))
         finally:
             server.shutdown()
             server.server_close()

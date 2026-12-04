@@ -14,6 +14,14 @@ const encoder = new TextEncoder();
 type RecordV1 = { key: string; scope: string; id: string; raw: string; digest: string; bytes: number };
 export interface VaultArtifact { artifact: EternyxArtifact; raw: string; digest: string; bytes: number }
 export interface VaultWrite { digest: string; changed: boolean }
+// Trusted synchronous admission hook, evaluated inside the active IDB transaction.
+export type VaultAdmission = (prior: EternyxArtifact | null) => void;
+function admit(hook: VaultAdmission | undefined, row?: RecordV1): void {
+  if (!hook) return;
+  const prior = row ? parseArtifact(row.raw) : null;
+  if (row && prior?.id !== row.id) throw new Error('Vault record identity mismatch');
+  hook(prior);
+}
 function validKey(scope: string, id: string): string {
   if (typeof scope !== 'string' || typeof id !== 'string') throw new Error('Invalid vault scope or ID');
   return artifactKey(scope,id);
@@ -85,7 +93,7 @@ export async function openOctadVault(scope: string) {
     close,
     // Raw JSON admission avoids lossy serialization of caller-supplied objects.
     // Omit expectedDigest for create-only; identical raw replays are idempotent.
-    async put(raw: string, expectedDigest?: string): Promise<VaultWrite> {
+    async put(raw: string, expectedDigest?: string, admission?: VaultAdmission): Promise<VaultWrite> {
       if (typeof raw !== 'string') throw new Error('Vault requires raw JSON');
       if (expectedDigest !== undefined) checkedHash(expectedDigest);
       const artifact = parseArtifact(raw);
@@ -97,6 +105,7 @@ export async function openOctadVault(scope: string) {
         const rows = (value as unknown[]).map(checkedRecord);
         if (rows.length > L.totalRecords) throw new Error('Vault capacity exceeded');
         const prior = rows.find(r=>r.key===key);
+        admit(admission,prior);
         if (expectedDigest !== undefined) {
           if (!prior || prior.digest !== expectedDigest) throw new Error('Vault write conflict');
         } else if (prior) {
@@ -113,9 +122,14 @@ export async function openOctadVault(scope: string) {
         return {digest,changed:true};
       });
     },
-    async get(id: string): Promise<VaultArtifact|null> {
+    async get(id: string, admission?: VaultAdmission): Promise<VaultArtifact|null> {
       const key = validKey(scope,id);
-      const row = await run('readonly',s=>s.get(key),value=>value as RecordV1|undefined);
+      const row = await run('readonly',s=>s.get(key),value=>{
+        const found = value === undefined ? undefined : checkedRecord(value);
+        if (found && (found.key !== key || found.id !== id || found.scope !== scope)) throw new Error('Vault record identity mismatch');
+        admit(admission,found);
+        return found;
+      });
       if (row === undefined) return null;
       if (row.key !== key || row.id !== id) throw new Error('Vault record identity mismatch');
       return verified(row,scope);
@@ -125,12 +139,13 @@ export async function openOctadVault(scope: string) {
       if (rows.length > L.scopeRecords) throw new Error('Vault capacity exceeded');
       return Promise.all(rows.map(row=>verified(row,scope)));
     },
-    async remove(id: string, expectedDigest: string): Promise<boolean> {
+    async remove(id: string, expectedDigest: string, admission?: VaultAdmission): Promise<boolean> {
       const key = validKey(scope,id);
       checkedHash(expectedDigest);
       return run('readwrite',s=>s.get(key),(value,store)=>{
-        if (value === undefined) return false;
+        if (value === undefined) { admit(admission); return false; }
         const row = checkedRecord(value);
+        admit(admission,row);
         if (row.key !== key || row.scope !== scope || row.id !== id || row.digest !== expectedDigest) throw new Error('Vault delete conflict');
         store.delete(key);
         return true;
