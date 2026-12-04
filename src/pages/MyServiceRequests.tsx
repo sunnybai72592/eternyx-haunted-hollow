@@ -94,15 +94,15 @@ export default function MyServiceRequests() {
     // view is layered; eagerly firing four exact counts on page entry
     // can amplify load when a database is already slow.
     const queries = [
-      (signal: AbortSignal) => (supabase as any).from('service_customer_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_customer_amendment_queue')
         .select('id', { head: true, count: 'exact' }).eq('user_id', userId).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_customer_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_customer_amendment_queue')
         .select('id', { head: true, count: 'exact' }).eq('user_id', userId)
         .eq('has_updates_since_check_complete', true).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_customer_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_customer_amendment_queue')
         .select('id', { head: true, count: 'exact' }).eq('user_id', userId)
         .gt('awaiting_customer_count', 0).abortSignal(signal),
-      (signal: AbortSignal) => (supabase as any).from('service_customer_amendment_queue')
+      (signal: AbortSignal) => supabase.from('service_customer_amendment_queue')
         .select('id', { head: true, count: 'exact' }).eq('user_id', userId)
         .gt('pending_amendment_count', 0).abortSignal(signal),
     ];
@@ -147,7 +147,7 @@ export default function MyServiceRequests() {
     setRowsOwner(null);
     setHasMore(false);
     try {
-    let query = (supabase as any).from('service_customer_amendment_queue')
+    let query = supabase.from('service_customer_amendment_queue')
       .select('id,service_key,title,description,status,client_update,created_at,updated_at,expected_outcome,timeframe,constraints,last_admin_activity_at,last_checked_at,has_updates_since_check,open_clarification_count,awaiting_customer_count,awaiting_admin_review_count,last_clarification_activity_at,has_updates_since_check_extended,clarification_changes_since_check,amendment_count,pending_amendment_count,last_amendment_reviewed_at,has_updates_since_check_complete')
       .eq('user_id', userId);
     if (filter !== 'all') query = query.eq('status', filter);
@@ -295,7 +295,7 @@ export default function MyServiceRequests() {
     setLinkedLoading(true);
     void (async () => {
       try {
-        const { data, error } = await (supabase as any).from('service_customer_amendment_queue')
+        const { data, error } = await supabase.from('service_customer_amendment_queue')
           .select('id,service_key,title,description,status,client_update,created_at,updated_at,expected_outcome,timeframe,constraints,last_admin_activity_at,last_checked_at,has_updates_since_check,open_clarification_count,awaiting_customer_count,awaiting_admin_review_count,last_clarification_activity_at,has_updates_since_check_extended,clarification_changes_since_check,amendment_count,pending_amendment_count,last_amendment_reviewed_at,has_updates_since_check_complete')
           .eq('user_id', userId)
           .eq('id', selected)
@@ -337,7 +337,7 @@ export default function MyServiceRequests() {
     try {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || auth.user?.id !== userId) throw new Error('Account changed');
-      const { data, error } = await (supabase as any).rpc('mark_service_request_checked', { p_request_id: id });
+      const { data, error } = await supabase.rpc('mark_service_request_checked', { p_request_id: id });
       if (error || !data) throw error ?? new Error('Check-in not confirmed');
       if (useAuthStore.getState().user?.id !== userId) return;
       setNotice('Your check-in was recorded. This records a manual action, not a read receipt.');
