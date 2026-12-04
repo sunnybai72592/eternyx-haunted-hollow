@@ -42,7 +42,7 @@ export default function LocalVideoResearch() {
 
   async function loadModel(file?:File) {
     const epoch=++modelEpoch.current;
-    clearOutput();setModel(null);setError("");
+    clearOutput();setDownload("");setModel(null);setError("");
     if(!file)return;
     try{
       if(!file.size||file.size>MAX_MODEL)throw new Error();
@@ -55,7 +55,7 @@ export default function LocalVideoResearch() {
   }
   async function loadSource(file?:File) {
     const epoch=++sourceEpoch.current;
-    clearOutput();setSource("");setRights(false);setError("");
+    clearOutput();setDownload("");setSource("");setRights(false);setError("");
     if(!file)return;
     try{
       if(!file.size||file.size>MAX_IMAGE)throw new Error();
@@ -114,7 +114,7 @@ export default function LocalVideoResearch() {
       I have permission to use this source and checkpoint locally.
     </label>
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
-    {plan&&<div className="space-y-3">
+    {plan&&<div key={key} className="space-y-3">
       {download&&<a download="render-plan.json" href={download} className="inline-block rounded-md border px-4 py-2">Download research render plan</a>}
       <p className="text-sm">In the repository directory, place the selected files at the example paths below (or adjust the paths). The explicit approval flag runs only on your computer. Use a new output folder.</p>
       <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md border p-3 text-xs">{COMMAND}</pre>
