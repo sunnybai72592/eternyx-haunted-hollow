@@ -18,3 +18,12 @@ console.log("AI Video Studio job console checks passed.");
 assert.match(page, /setTimeout\(refreshStatus, 15_000\)/);
 assert.match(page, /clearTimeout\(timeoutId\)/);
 assert.match(page, /isTerminalAIJobStatus\(job.status\)/);
+
+/* The legacy route is now an unconditional denial rather than a switchable provider path. */
+const hosted = readFileSync("supabase/functions/video-generate/index.ts", "utf8");
+assert.doesNotMatch(page, /<HostedVideoGenerator\b/);
+assert.doesNotMatch(hosted, /@lovable\.dev\/ai-gateway|\b(?:generateVideo|getVideo|downloadVideo)\s*\(|\bfetch\s*\(|\bDeno\.env\b/);
+assert.match(hosted, /code: "hosted_video_disabled"/);
+assert.match(hosted, /status: 503/);
+assert.match(hosted, /"Cache-Control": "no-store"/);
+// Executable denial coverage lives in legacy-hosted-video-containment.test.mjs.

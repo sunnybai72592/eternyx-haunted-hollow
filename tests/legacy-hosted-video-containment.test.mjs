@@ -26,7 +26,8 @@ test('hosted UI stays inert while local and scoped job features remain mounted',
  const ui=read('src/components/HostedVideoGenerator.tsx');
  assert.doesNotMatch(ui,/\bfetch\s*\(|\bsupabase\b|onClick=|action:\s*["'](?:create|status|download)/);
  const page=read('src/pages/AIVideoStudio.tsx');
- for(const tag of ['HostedVideoGenerator','CpuDurationPlan','LocalVideoEditor','VideoStoryboard','PrivateVideoDownload']) assert.ok(page.includes('<'+tag),tag);
- assert.match(page,/Hosted Generation is intentionally unavailable/);
+ for(const tag of ['CpuDurationPlan','LocalVideoEditor','VideoStoryboard','PrivateVideoDownload']) assert.ok(page.includes('<'+tag),tag);
+ assert.doesNotMatch(page,/<HostedVideoGenerator\b/);
+ assert.match(page,/Generation is intentionally unavailable/);
  assert.doesNotMatch(page,/Generation live|Text & image to video live/);
 });

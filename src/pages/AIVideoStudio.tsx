@@ -4,7 +4,6 @@ import LocalVideoEditor from "@/components/LocalVideoEditor";
 import PrivateVideoDownload from "@/components/PrivateVideoDownload";
 import { useAuthStore } from "@/store/authStore";
 import CpuDurationPlan from "@/components/CpuDurationPlan";
-import HostedVideoGenerator from "@/components/HostedVideoGenerator";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -192,8 +191,8 @@ const AIVideoStudio = () => {
           <Button asChild variant="ghost" className="text-slate-300 hover:bg-slate-800 hover:text-foreground">
             <Link to="/ai-arsenal"><ArrowLeft className="mr-2 h-4 w-4" />AI Arsenal</Link>
           </Button>
-          <Badge variant="outline" className="border-emerald-400/30 text-emerald-200">
-            Hosted generation paused
+          <Badge variant="outline" className="border-amber-400/30 text-amber-200">
+            Hosted generation pending review
           </Badge>
         </div>
 
@@ -211,14 +210,15 @@ const AIVideoStudio = () => {
             <div className="mt-5 flex flex-wrap gap-2">
               <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Local CPU project export available</Badge>
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Async job architecture prepared</Badge>
-              <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Provider integration pending verification</Badge>
-              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Hosted provider pending review</Badge>
+              <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Multi-provider ready</Badge>
+              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Hosted generation pending review</Badge>
             </div>
           </div>
         </section>
 
-        <p className="text-sm text-muted-foreground">Hosted Generation is intentionally unavailable pending ownership and cost-control verification. The local editor does not submit prompts or make paid provider calls.</p>
-        <HostedVideoGenerator />
+        <Alert className="border-amber-400/30 bg-amber-950/20">
+          <AlertDescription>Generation is intentionally unavailable through the hosted provider until account-bound job admission and billing safeguards are reviewed. This studio does not submit prompts or make paid provider calls. Local CPU editing and existing job tracking remain available.</AlertDescription>
+        </Alert>
 
         <CpuDurationPlan />
         <LocalVideoEditor />
