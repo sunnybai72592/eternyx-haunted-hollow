@@ -23,12 +23,14 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("builder",ROOT/"scripts/developer-build-rootfs.py")
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 APPROVAL="I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST"
+TARGET_APPROVAL="I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST_128MIB"
 PASS=b"ETERNYX_FIXED_NODE_SMOKE_PASS"
 FAIL=b"ETERNYX_FIXED_NODE_SMOKE_FAIL"
 RESULT=b'{"schema":"eternyx-developer-fixed-smoke-v1","esm":true,"json":true,"answer":42}'
 MAX_CONSOLE=131072
 TIMEOUT=90
 DIAGNOSTIC_MEMORY_MIB=512
+TARGET_MEMORY_MIB=128
 MAX_INITRD=64*1024*1024
 INITRD=pathlib.Path("/tmp/eternyx-developer-fixed-initrd.img")
 POWER_DOWN=b"reboot: Power down"
@@ -56,11 +58,16 @@ ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C"}
 def need(ok,message):
     if not ok: raise RuntimeError(message)
 
-def boot_argv(kernel,initrd,rootfs):
+def approved_memory(approval):
+    need(approval in (APPROVAL,TARGET_APPROVAL),"explicit fixed guest profile approval required")
+    return TARGET_MEMORY_MIB if approval==TARGET_APPROVAL else DIAGNOSTIC_MEMORY_MIB
+
+def boot_argv(kernel,initrd,rootfs,memory_mib=DIAGNOSTIC_MEMORY_MIB):
+    need(type(memory_mib) is int and memory_mib in (DIAGNOSTIC_MEMORY_MIB,TARGET_MEMORY_MIB),"unsupported fixed guest memory profile")
     for path in (kernel,initrd,rootfs):
         need(path.is_absolute() and re.fullmatch(r"[A-Za-z0-9_./-]+",str(path)) is not None,"unsafe fixed guest artifact path")
     return ["/usr/bin/qemu-system-x86_64","-no-user-config","-nodefaults","-machine","q35,accel=tcg",
-            "-cpu","max","-smp","1","-m",str(DIAGNOSTIC_MEMORY_MIB)+"M","-display","none","-monitor","none",
+            "-cpu","max","-smp","1","-m",str(memory_mib)+"M","-display","none","-monitor","none",
             "-serial","stdio","-nic","none","-no-reboot","-kernel",str(kernel),"-initrd",str(initrd),
             "-append","root=/dev/vda rootfstype=ext4 ro rootdelay=10 init=/sbin/init console=ttyS0,115200 earlycon=uart8250,io,0x3f8,115200n8 panic=1 loglevel=6 noresume net.ifnames=0",
             "-drive",f"file={rootfs},format=raw,if=none,id=rootfs,readonly=on",
@@ -125,8 +132,9 @@ def trusted_runner_bundle(destination):
 def run():
     need(sys.platform=="linux" and os.uname().machine=="x86_64" and os.getuid()!=0 and
          os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REF")=="refs/heads/main" and
-         os.environ.get("ETERNYX_FIXED_NODE_BOOT_APPROVAL")==APPROVAL and
+         os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and
          "ETERNYX_DEVELOPER_REMOTE_EXECUTION" not in os.environ,"explicit standard-runner main-only approval required")
+    memory_mib=approved_memory(os.environ.get("ETERNYX_FIXED_NODE_BOOT_APPROVAL"))
     # Kernel comes from the runner's installed package, not an arbitrary URL.
     # The workflow builds a separate matching, bounded initramfs with explicit
     # virtio/ext4 support; never boot the runner\'s ambient initrd.
@@ -143,10 +151,16 @@ def run():
         # The fixed CI image is freshly built from this checkout; this is not
         # independent production image provenance.
         before=builder.digest(rootfs)
-        result=execute_fixed(boot_argv(kernel,initrd,rootfs))
+        result=execute_fixed(boot_argv(kernel,initrd,rootfs,memory_mib))
         need(before==builder.digest(rootfs)==build["rootfsSha256"],"read-only guest artifact changed")
-        return {**result,"readOnlyRootfsHashUnchanged":True,"syntheticOnly":True,"emulator":"qemu-tcg",
-                "rootfsBuildVerified":True,"functionalBootMemoryMiB":DIAGNOSTIC_MEMORY_MIB,"target128MiBGuestVerified":False,"independentImageApprovalVerified":False}
+        return fixed_boot_receipt(result,memory_mib)
+
+def fixed_boot_receipt(result,memory_mib):
+    # Called only after successful bounded boot and immutable rootfs verification.
+    need(type(memory_mib) is int and memory_mib in (DIAGNOSTIC_MEMORY_MIB,TARGET_MEMORY_MIB),"unsupported fixed guest memory profile")
+    need(result.get("fixedNodeGuestBootVerified") is True and result.get("fixedEsmAndJsonVerified") is True and result.get("guestPoweroffObserved") is True,"fixed guest acceptance missing")
+    return {**result,"readOnlyRootfsHashUnchanged":True,"syntheticOnly":True,"emulator":"qemu-tcg",
+            "rootfsBuildVerified":True,"functionalBootMemoryMiB":memory_mib,"target128MiBGuestVerified":memory_mib==TARGET_MEMORY_MIB,"independentImageApprovalVerified":False}
 
 if __name__=="__main__":
     try:
