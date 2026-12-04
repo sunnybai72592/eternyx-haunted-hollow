@@ -54,7 +54,7 @@ export default function ServiceRequestJournal({
     setLoading(true);
     setLoadingOlder(false);
     setError('');
-    let query = (supabase as any).from('service_request_journal')
+    let query = supabase.from('service_request_journal')
       .select('request_id,event_key,actor_id,occurred_at,stream,event_kind,title,detail', { count: 'exact' })
       .eq('request_id', requestId);
     if (stream !== 'all') query = query.eq('stream', stream);
@@ -93,7 +93,7 @@ export default function ServiceRequestJournal({
     const seq = seqRef.current;
     setLoadingOlder(true);
     setError('');
-    let query = (supabase as any).from('service_request_journal')
+    let query = supabase.from('service_request_journal')
       .select('request_id,event_key,actor_id,occurred_at,stream,event_kind,title,detail')
       .eq('request_id', requestId)
       .or(`occurred_at.lt.${oldest.occurred_at},and(occurred_at.eq.${oldest.occurred_at},event_key.lt.${oldest.event_key})`);

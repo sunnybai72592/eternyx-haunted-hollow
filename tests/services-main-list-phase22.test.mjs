@@ -152,7 +152,7 @@ test('administrator list has the same bounded cancellation and admin-account saf
   assert.match(admin,/setHasMore\(false\)/);
   assert.match(admin,/setPage\(\(previous\) => Math\.max\(0, previous - 1\)\)/);
   assert.match(admin,/onClick=\{\(\) => void load\(\)\}>Retry/);
-  assert.match(admin,/supabase\.rpc\('is_admin'\)/);
+  assert.match(admin,/(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
 });
 
 test('Phase 22 release notes preserve production outage and staging acceptance gates',async()=>{

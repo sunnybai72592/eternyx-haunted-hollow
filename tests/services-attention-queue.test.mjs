@@ -52,7 +52,7 @@ test('admin auth cache is tied to authenticated user ID and stale fetch results 
   assert.match(admin, /setAuthorizedFor\(null\)/);
   assert.match(admin, /setRows\(\[\]\)/);
   assert.match(admin, /setDrafts\(\{\}\)/);
-  assert.match(admin, /supabase\.rpc\('is_admin'\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(admin, /const generation = \+\+fetchGeneration\.current/);
   assert.match(admin, /if \(generation !== fetchGeneration\.current\) return/);
   assert.match(admin, /active = false;\s*controller\.abort\(\);\s*window\.clearTimeout\(authTimeout\);\s*fetchGeneration\.current \+= 1/);

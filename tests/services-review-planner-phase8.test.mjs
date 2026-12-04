@@ -57,7 +57,7 @@ test('admin triage saves real review plans with optimistic locking', async () =>
   assert.match(src, /validInternalReviewDate\(nextReviewOn\)/);
   assert.match(src, /next_action_kind: nextActionKind, next_review_on: nextReviewOn \|\| null/);
   assert.match(src, /\.eq\('updated_at', saved\.updated_at\)/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(src, /onSaved\?\.\(\)/);
   assert.match(src, /Next internal action/);
   assert.match(src, /Internal review date \(UTC\)/);
@@ -86,7 +86,7 @@ test('admin request URL is UUID-validated and normal access still mandatory', as
   assert.match(src, /new URLSearchParams\(location\.search\)\.get\('request'\)/);
   assert.match(src, /setActiveSearchField\('id'\)/);
   assert.match(src, /setActiveSearch\(selected\)/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(src, /const authorized = !!user && authorizedFor === user\.id/);
   assert.match(src, /navigator\.clipboard\.writeText/);
   assert.match(src, /encodeURIComponent\(id\)/);

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 import { getSupabaseSecretKey } from "../_shared/supabase.ts";
 import { isTrustedServiceRequest } from "../_shared/service-auth.ts";
+import { educationStagingExecutionLocked } from "../_shared/education-staging-execution-lock.mjs";
 import { buildTrustedGradingPlan } from "../_shared/cbt-grading.mjs";
 
 const headers = {
@@ -19,6 +20,10 @@ serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   // Only scheduled trusted workers can invoke the grading service.
   if (!isTrustedServiceRequest(req)) return reply({ error: "Forbidden" }, 403);
+  // Deny staging before reading a body, obtaining a key, or constructing a client.
+  if (educationStagingExecutionLocked(Deno.env.get("SUPABASE_URL"))) {
+    return reply({ error: "Education worker execution locked in staging" }, 423);
+  }
 
   try {
     const body = await req.json();

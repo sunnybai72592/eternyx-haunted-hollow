@@ -101,7 +101,7 @@ test('owner can submit immutable change; only a verified admin can acknowledge o
   assert.match(ui, /supabase\.auth\.getUser\(\)/);
   assert.match(ui, /verifiedActor|verifyActor/);
   assert.match(ui, /user\.id !== ownerId/);
-  assert.match(ui, /supabase\.rpc\('is_admin'\)/);
+  assert.match(ui, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(ui, /authorized !== true/);
   assert.match(ui, /cleanSummary\.length < 10/);
   assert.match(ui, /cleanDetails\.length < 30/);

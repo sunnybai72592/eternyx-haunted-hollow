@@ -579,6 +579,29 @@ def navigation_terminal(page):
     expect(prompt).to_have_count(0)
 
 
+def design_foundation(page):
+    page.goto(ORIGIN + "/")
+    shell = page.locator(".eternyx-app-shell")
+    expect(shell).to_be_visible()
+    dock = page.get_by_role("group", name="ETERNYX color palette")
+    expect(dock).to_be_visible()
+    gradients = set()
+    for name in ["Electric cyan", "Cosmic violet", "Blue-green", "Warm bronze", "Rose pink"]:
+        button = dock.get_by_role("button", name=name, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        gradients.add(shell.evaluate("(el) => getComputedStyle(el).backgroundImage"))
+    assert len(gradients) == 5, "The application atmosphere must follow all five palettes"
+    assert all("radial-gradient" in value for value in gradients)
+    dock.get_by_role("button", name="Electric cyan", exact=True).click()
+    assert page.evaluate("getComputedStyle(document.body).animationName") == "none"
+    for pseudo in ["::before", "::after"]:
+        assert page.evaluate("(pseudo) => getComputedStyle(document.body, pseudo).content", pseudo) in ("none", "normal")
+    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith("Inter")
+    expect(page.locator("html")).to_have_class(re.compile(r"\beternyx-reduced-motion\b"))
+    assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
+
+
 def home_task_finder(page):
     page.goto(ORIGIN + "/")
     expect(page.get_by_role("heading", name="Welcome to Eternyx")).to_be_visible()
@@ -655,6 +678,7 @@ try:
                     page = context.new_page()
                     exercise("homepage-presence-mocked", lambda: presence(page), width, height)
                     exercise("navigation-terminal", lambda: navigation_terminal(page), width, height)
+                    exercise("design-foundation", lambda: design_foundation(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
                     exercise("device-scratchpad", lambda: workspace(page), width, height)
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
@@ -669,7 +693,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 16 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 17 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

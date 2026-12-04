@@ -51,7 +51,7 @@ test('owner and admin expose a single lazy conversation per request', async () =
   assert.match(admin, /openConversation === item\.id && <ServiceRequestTimeline/);
   assert.match(owner, /aria-expanded=\{openConversation === item\.id\}/);
   assert.match(admin, /aria-expanded=\{openConversation === item\.id\}/);
-  assert.match(admin, /supabase\.rpc\('is_admin'\)/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
   assert.match(admin, /\.eq\('updated_at', item\.updated_at\)/);
   assert.match(admin, /setSearch/);
   assert.doesNotMatch(admin, /updated_at: new Date\(\)\.toISOString\(\)/);

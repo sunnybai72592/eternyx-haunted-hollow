@@ -1,0 +1,91 @@
+name: LABS restricted PostgreSQL TLS transport
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/labs-pg-tls-transport.yml'
+      - 'infrastructure/cyber-range/ingress/staging-pg-tls-transport.mjs'
+      - 'infrastructure/cyber-range/ingress/staging-credentialed-verifier.mjs'
+      - 'tests/labs-pg-tls-transport.test.mjs'
+      - 'tests/labs-pg-tls-loopback.mjs'
+      - 'infrastructure/cyber-range/ingress/staging-host-preflight.mjs'
+      - 'scripts/labs-staging-host-preflight.mjs'
+      - 'tests/labs-staging-host-preflight.test.mjs'
+      - 'tests/labs-staging-host-preflight-fixture.mjs'
+permissions:
+  contents: read
+jobs:
+  loopback-tls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Real loopback-only TLS with disposable restricted login
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/labs-pg-tls-transport.test.mjs tests/labs-staging-host-preflight.test.mjs
+          psql_bin="$(find /usr/lib/postgresql -path '*/bin/psql' -type f | sort -V | tail -1)"
+          test -n "$psql_bin"
+          "$psql_bin" --version
+          name="eternyx-labs-tls-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          dir="$(mktemp -d "$RUNNER_TEMP/labs-tls.XXXXXXXX")"
+          chmod 700 "$dir"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$dir/server.key" -out "$dir/root.crt" 2>/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=wrong-ca -keyout "$dir/wrong.key" -out "$dir/wrong.crt" 2>/dev/null
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
+          docker run --detach --name "$name" -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine
+          unset POSTGRES_PASSWORD
+          ready() {
+            for i in $(seq 1 45); do
+              if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          ready
+          docker cp "$dir/server.key" "$name:/tmp/labs-server.key"
+          docker cp "$dir/root.crt" "$name:/tmp/labs-server.crt"
+          docker exec -u root "$name" sh -c 'chown postgres:postgres /tmp/labs-server.key /tmp/labs-server.crt; chmod 600 /tmp/labs-server.key; chmod 644 /tmp/labs-server.crt'
+          sql() { docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+          sql -c "ALTER SYSTEM SET ssl = 'on'"
+          sql -c "ALTER SYSTEM SET ssl_cert_file = '/tmp/labs-server.crt'"
+          sql -c "ALTER SYSTEM SET ssl_key_file = '/tmp/labs-server.key'"
+          docker restart "$name"
+          ready
+          port="$(docker port "$name" 5432/tcp | sed -n 's/^127\.0\.0\.1://p')"
+          test -n "$port"
+          password="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$password"
+          # Exactly one runtime-generated credential; no static password or wildcard.
+          printf '%s:%s:%s:%s:%s\n' localhost "$port" postgres eternyx_labs_ingress_login "$password" > "$dir/pgpass"
+          chmod 600 "$dir/pgpass"
+          # Local synthetic function fixture: the actual deployed grant logic
+          # is independently exercised in the composed PG17 workflow.
+          {
+            printf "CREATE ROLE eternyx_labs_ingress_login LOGIN INHERIT PASSWORD '%s';\n" "$password"
+            cat <<'SQL'
+          CREATE ROLE eternyx_labs_ingress_call NOLOGIN NOINHERIT;
+          GRANT eternyx_labs_ingress_call TO eternyx_labs_ingress_login WITH ADMIN FALSE, INHERIT TRUE, SET FALSE;
+          CREATE SCHEMA eternyx_labs_assessment_private;
+          REVOKE ALL ON SCHEMA eternyx_labs_assessment_private FROM PUBLIC;
+          GRANT USAGE ON SCHEMA eternyx_labs_assessment_private TO eternyx_labs_ingress_call;
+          CREATE FUNCTION eternyx_labs_assessment_private.check_runtime_grant(uuid,uuid,text,text,uuid,text) RETURNS boolean
+          LANGUAGE sql STABLE SET search_path='' AS $$
+          SELECT $1='123e4567-e89b-42d3-a456-426614174001' AND $2='11111111-1111-4111-8111-111111111111'
+           AND $3=repeat('a',64) AND $4='operator-ci' AND $5='22222222-2222-4222-8222-222222222222'
+           AND $6='cr-123e4567e89b42d3a456426614174001' AND current_setting('transaction_read_only')='on';
+          $$;
+          REVOKE ALL ON FUNCTION eternyx_labs_assessment_private.check_runtime_grant(uuid,uuid,text,text,uuid,text) FROM PUBLIC;
+          GRANT EXECUTE ON FUNCTION eternyx_labs_assessment_private.check_runtime_grant(uuid,uuid,text,text,uuid,text) TO eternyx_labs_ingress_call;
+          SQL
+          } | sql
+          unset password
+          node tests/labs-pg-tls-loopback.mjs "$dir" "$port" "$psql_bin" "$dir/wrong.crt"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=offline-preflight-fixture -addext basicConstraints=critical,CA:TRUE -keyout "$dir/offline-ca.key" -out "$dir/offline-ca.crt" 2>/dev/null
+          node tests/labs-staging-host-preflight-fixture.mjs "$dir" "$dir/offline-ca.crt" "$psql_bin"

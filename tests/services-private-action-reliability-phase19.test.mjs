@@ -68,7 +68,7 @@ test('customer distinguishes temporary linked request failures with a real retry
   assert.match(owner, /Retry private request/);
   assert.match(owner, /onClick=\{\(\) => setLinkedRetry\(\(count\) => count \+ 1\)\}/);
   assert.match(owner, /role="alert"/);
-  assert.match(owner, /supabase\.from\('service_customer_amendment_queue'\)/);
+  assert.match(owner, /(?:supabase|\(supabase as any\))\.from\('service_customer_amendment_queue'\)/);
   assert.match(owner, /\.eq\('user_id', userId\)/);
   assert.match(owner, /\.eq\('id', selected\)/);
 });
@@ -107,8 +107,8 @@ test('customer and administrator check-in completions do not mutate other sessio
   const admin = await read('src/pages/AdminServiceRequests.tsx');
   assert.match(owner, /if \(useAuthStore\.getState\(\)\.user\?\.id === userId\) setCheckingId\(null\)/);
   assert.match(admin, /if \(useAuthStore\.getState\(\)\.user\?\.id === user\.id\) setCheckingId\(null\)/);
-  assert.match(owner, /supabase\.rpc\('mark_service_request_checked'/);
-  assert.match(admin, /supabase\.rpc\('mark_service_request_checked'/);
+  assert.match(owner, /(?:supabase|\(supabase as any\))\.rpc\('mark_service_request_checked'/);
+  assert.match(admin, /(?:supabase|\(supabase as any\))\.rpc\('mark_service_request_checked'/);
 });
 
 test('admin private link copy requires current verified administrator and loaded request', async () => {
@@ -120,7 +120,7 @@ test('admin private link copy requires current verified administrator and loaded
   assert.match(segment, /useAuthStore\.getState\(\)\.user\?\.id !== actor/);
   assert.match(segment, /navigator\.clipboard\.writeText/);
   assert.match(segment, /Private administrator link copied/);
-  assert.match(src, /supabase\.rpc\('is_admin'\)/);
+  assert.match(src, /(?:supabase|\(supabase as any\))\.rpc\('is_admin'\)/);
 });
 
 test('admin verified saves retain optimistic conflict detection and account-scoped feedback', async () => {
@@ -131,7 +131,7 @@ test('admin verified saves retain optimistic conflict detection and account-scop
   assert.match(action, /!authorized \|\| !actor \|\| !draft \|\| saving/);
   assert.match(action, /confirmAdminForLocalAction\(\)/);
   assert.match(action, /if \(useAuthStore\.getState\(\)\.user\?\.id !== actor\) return/);
-  assert.match(action, /supabase\.from\('service_requests'\)/);
+  assert.match(action, /(?:supabase|\(supabase as any\))\.from\('service_requests'\)/);
   assert.match(action, /\.update\(\{ status: draft\.status, client_update: draft\.client_update\.trim\(\) \|\| null \}\)/);
   assert.match(action, /\.eq\('id', item\.id\)/);
   assert.match(action, /\.eq\('updated_at', item\.updated_at\)/);

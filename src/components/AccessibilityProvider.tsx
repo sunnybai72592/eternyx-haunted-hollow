@@ -79,6 +79,7 @@ export const AccessibilityProvider: React.FC<AccessibilityProviderProps> = ({ ch
     // Apply accessibility settings to document
     const root = document.documentElement;
     
+    root.classList.toggle('eternyx-reduced-motion', settings.reducedMotion);
     if (settings.reducedMotion) {
       root.style.setProperty('--animation-duration', '0.01ms');
       root.style.setProperty('--transition-duration', '0.01ms');
