@@ -26,21 +26,47 @@ class FixedBootTest(unittest.TestCase):
         baseline=b.boot_argv(*paths,512)
         target=b.boot_argv(*paths,128)
         baseline[baseline.index("-m")+1]="128M"
-        baseline[baseline.index("-append")+1]+=" swiotlb=4096"
+        baseline[baseline.index("-append")+1]+=" swiotlb=4096 eternyx_fixed_lowmem=1"
         self.assertEqual(target,baseline)
         self.assertNotIn("swiotlb=noforce",target[target.index("-append")+1])
         for memory in (0,127,129,256,1024,128.0,"128",True):
             with self.assertRaises(RuntimeError): b.boot_argv(*paths,memory)
     def test_receipt_only_accepts_actual_profile(self):
-        result=b.verify_console(b.RESULT+b"\n"+b.PASS+b"\n"+b.POWER_DOWN+b"\n",0)
+        baseline=b.RESULT+b"\n"+b.PASS+b"\n"+b.POWER_DOWN+b"\n"
+        result=b.verify_console(baseline,0)
+        with self.assertRaises(RuntimeError): b.fixed_boot_receipt(result,128)
+        target=b.LOWMEM_PROFILE+b"\n"+b.RESULT+b"\nETERNYX_FIXED_CHILD_EXIT=0\n"+b.PASS+b"\n"+b.POWER_DOWN+b"\n"
         for memory in (128,512):
-            receipt=b.fixed_boot_receipt(result,memory)
+            accepted=b.verify_console(target if memory==128 else baseline,0,memory)
+            receipt=b.fixed_boot_receipt(accepted,memory)
             self.assertEqual(receipt["functionalBootMemoryMiB"],memory)
             self.assertEqual(receipt["target128MiBGuestVerified"],memory==128)
             for key in ("executionAllowed","firecrackerBootVerified","hardwareAcceptanceVerified","hostIsolationVerified","productionCertified","independentImageApprovalVerified"):
                 self.assertFalse(receipt[key])
         with self.assertRaises(RuntimeError): b.fixed_boot_receipt({},128)
         with self.assertRaises(RuntimeError): b.fixed_boot_receipt(result,256)
+    def test_lowmem_evidence_and_diagnostic_numbers(self):
+        raw=b.LOWMEM_PROFILE+b"\n"+b.RESULT+b"\nETERNYX_FIXED_CHILD_EXIT=0\n"+b.PASS+b"\n"+b.POWER_DOWN+b"\n"
+        self.assertTrue(b.verify_console(raw,0,128)["lowMemoryNodeProfileObserved"])
+        for bad in (raw.replace(b.LOWMEM_PROFILE,b"missing"),raw.replace(b"EXIT=0",b"EXIT=1"),
+                    raw.replace(b"EXIT=0",b"SIGNAL=9"),raw+b"ETERNYX_FIXED_CHILD_SIGNAL=bad\n",
+                    raw+b"ETERNYX_FIXED_CHILD_EXIT=0\n",raw+b"ETERNYX_FIXED_NODE_CHILD_FAILED\n"):
+            with self.assertRaises(RuntimeError): b.verify_console(bad,0,128)
+        diagnostics=b.console_diagnostics(b"private\nETERNYX_FIXED_CHILD_EXIT=134\r\nETERNYX_FIXED_CHILD_SIGNAL=6\nETERNYX_FIXED_CHILD_MAXRSS_KIB=12345\nETERNYX_FIXED_MEM_AVAILABLE_KIB=60000\n")
+        self.assertEqual(diagnostics["childExitCode"],134)
+        self.assertEqual(diagnostics["childSignal"],6)
+        self.assertEqual(diagnostics["childPeakRssKiB"],12345)
+        self.assertEqual(diagnostics["guestMemAvailableBeforeNodeKiB"],60000)
+        self.assertNotIn("private",str(diagnostics))
+        for data in (b"ETERNYX_FIXED_CHILD_EXIT=256",b"ETERNYX_FIXED_CHILD_EXIT=0\nETERNYX_FIXED_CHILD_EXIT=1",b"ETERNYX_FIXED_CHILD_EXIT=secret"):
+            self.assertIsNone(b.console_diagnostics(data)["childExitCode"])
+    def test_native_fixed_profile_contract(self):
+        src=(ROOT/"infrastructure/developer/guest-smoke/init.c").read_text()
+        for flag in ("--jitless","--max-old-space-size=16","--max-semi-space-size=1","--v8-pool-size=1"):
+            self.assertEqual(src.count('"'+flag+'"'),1)
+        self.assertIn('cpu={5,5}',src)
+        self.assertIn('setuid(65534)',src)
+        self.assertIn('wait4(child,&status,0,&usage)',src)
     def test_exact_fixed_result_and_poweroff(self):
         raw=b.RESULT+b"\r\n"+b.PASS+b"\r\n[  10.0] "+b.POWER_DOWN+b"\r\n"
         result=b.verify_console(raw,0)

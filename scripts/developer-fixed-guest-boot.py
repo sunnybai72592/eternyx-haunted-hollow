@@ -35,6 +35,7 @@ MAX_INITRD=64*1024*1024
 TARGET_MAX_INITRD=8*1024*1024
 INITRD=pathlib.Path("/tmp/eternyx-developer-fixed-initrd.img")
 POWER_DOWN=b"reboot: Power down"
+LOWMEM_PROFILE=b"ETERNYX_FIXED_LOWMEM_NODE_PROFILE"
 MILESTONES={
     "kernel_started":b"Linux version ",
     "minimal_init_started":b"ETERNYX_FIXED_MINIMAL_INIT_STARTED",
@@ -44,6 +45,11 @@ MILESTONES={
     "pid1_started":b"ETERNYX_FIXED_INIT_STARTED",
     "guest_devices_ready":b"ETERNYX_FIXED_DEVICES_READY",
     "node_launch_requested":b"ETERNYX_FIXED_NODE_LAUNCH",
+    "lowmem_node_profile":LOWMEM_PROFILE,
+    "node_profile_failed":b"ETERNYX_FIXED_PROFILE_FAILED",
+    "v8_heap_failure":b"JavaScript heap out of memory",
+    "v8_reservation_failure":b"Failed to reserve",
+    "thread_creation_failure":b"uv_thread_create",
     "node_result":RESULT,
     "pid1_pass":PASS,
     "pid1_fail":FAIL,
@@ -73,7 +79,7 @@ def boot_argv(kernel,initrd,rootfs,memory_mib=DIAGNOSTIC_MEMORY_MIB):
     if memory_mib==TARGET_MEMORY_MIB:
         # Bound guest DMA bounce-buffer reservation to 8 MiB (4096 2 KiB slots).
         # Keep DMA support enabled; never use swiotlb=noforce.
-        cmdline+=" swiotlb=4096"
+        cmdline+=" swiotlb=4096 eternyx_fixed_lowmem=1"
     return ["/usr/bin/qemu-system-x86_64","-no-user-config","-nodefaults","-machine","q35,accel=tcg",
             "-cpu","max","-smp","1","-m",str(memory_mib)+"M","-display","none","-monitor","none",
             "-serial","stdio","-nic","none","-no-reboot","-kernel",str(kernel),"-initrd",str(initrd),
@@ -81,23 +87,39 @@ def boot_argv(kernel,initrd,rootfs,memory_mib=DIAGNOSTIC_MEMORY_MIB):
             "-drive",f"file={rootfs},format=raw,if=none,id=rootfs,readonly=on",
             "-device","virtio-blk-pci,drive=rootfs"]
 
-def console_diagnostics(raw):
-    # Only fixed vocabulary, never print raw console, paths or environment.
-    return {"consoleBytes":len(raw),**{key:marker in raw for key,marker in MILESTONES.items()}}
+def bounded_number(raw,label,maximum):
+    lines=raw.replace(b"\r\n",b"\n").split(b"\n")
+    matches=[line[len(label):] for line in lines if line.startswith(label)]
+    if len(matches)!=1 or re.fullmatch(rb"[0-9]{1,7}",matches[0]) is None: return None
+    value=int(matches[0])
+    return value if value<=maximum else None
 
-def verify_console(raw,returncode):
+def console_diagnostics(raw):
+    # Only fixed vocabulary and bounded numeric child observations, never raw console.
+    return {"consoleBytes":len(raw),**{key:marker in raw for key,marker in MILESTONES.items()},
+            "childExitCode":bounded_number(raw,b"ETERNYX_FIXED_CHILD_EXIT=",255),
+            "childSignal":bounded_number(raw,b"ETERNYX_FIXED_CHILD_SIGNAL=",64),
+            "childPeakRssKiB":bounded_number(raw,b"ETERNYX_FIXED_CHILD_MAXRSS_KIB=",1048576),
+            "guestMemAvailableBeforeNodeKiB":bounded_number(raw,b"ETERNYX_FIXED_MEM_AVAILABLE_KIB=",1048576)}
+
+def verify_console(raw,returncode,memory_mib=DIAGNOSTIC_MEMORY_MIB):
     need(isinstance(raw,bytes) and len(raw)<=MAX_CONSOLE,"console limit exceeded")
     lines=raw.replace(b"\r\n",b"\n").split(b"\n")
     need(returncode==0 and lines.count(PASS)==1 and lines.count(RESULT)==1 and FAIL not in lines,
          "fixed guest result or clean poweroff not established")
     need(lines.index(RESULT)<lines.index(PASS),"guest result ordering refused")
+    if memory_mib==TARGET_MEMORY_MIB:
+        need(lines.count(LOWMEM_PROFILE)==1 and lines.index(LOWMEM_PROFILE)<lines.index(RESULT),"fixed low-memory Node profile not established")
+        need(bounded_number(raw,b"ETERNYX_FIXED_CHILD_EXIT=",255)==0 and
+             not any(line.startswith(b"ETERNYX_FIXED_CHILD_SIGNAL=") for line in lines),"fixed child clean exit not established")
     need(raw.count(POWER_DOWN)==1 and raw.index(POWER_DOWN)>raw.index(PASS),"guest poweroff marker not established")
-    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory",b"ETERNYX_FIXED_EARLY_INIT_FAILED")),"guest kernel failure")
+    need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory",b"ETERNYX_FIXED_EARLY_INIT_FAILED",b"ETERNYX_FIXED_PROFILE_FAILED",b"ETERNYX_FIXED_NODE_CHILD_FAILED")),"guest kernel failure")
     return {"fixedNodeGuestBootVerified":True,"fixedEsmAndJsonVerified":True,"guestPoweroffObserved":True,
             "arbitraryCodeExecuted":False,"firecrackerBootVerified":False,"hardwareAcceptanceVerified":False,
-            "hostIsolationVerified":False,"executionAllowed":False,"budgetMicros":0,"productionCertified":False}
+            "hostIsolationVerified":False,"executionAllowed":False,"budgetMicros":0,"productionCertified":False,
+            "lowMemoryNodeProfileObserved":memory_mib==TARGET_MEMORY_MIB}
 
-def execute_fixed(argv):
+def execute_fixed(argv,memory_mib=DIAGNOSTIC_MEMORY_MIB):
     raw=bytearray()
     p=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                        env=ENV,start_new_session=True)
@@ -115,7 +137,7 @@ def execute_fixed(argv):
                     raw.extend(data)
                     need(len(raw)<=MAX_CONSOLE,"fixed guest console exceeded bound")
         need(time.monotonic()<deadline,"fixed guest deadline exceeded")
-        return verify_console(bytes(raw),p.wait(timeout=max(0.1,deadline-time.monotonic())))
+        return verify_console(bytes(raw),p.wait(timeout=max(0.1,deadline-time.monotonic())),memory_mib)
     except Exception:
         print("Fixed guest diagnostics: "+json.dumps(console_diagnostics(bytes(raw)),sort_keys=True),file=sys.stderr,flush=True)
         raise
@@ -160,7 +182,7 @@ def run():
         # The fixed CI image is freshly built from this checkout; this is not
         # independent production image provenance.
         before=builder.digest(rootfs)
-        result=execute_fixed(boot_argv(kernel,initrd,rootfs,memory_mib))
+        result=execute_fixed(boot_argv(kernel,initrd,rootfs,memory_mib),memory_mib)
         need(before==builder.digest(rootfs)==build["rootfsSha256"],"read-only guest artifact changed")
         return fixed_boot_receipt(result,memory_mib)
 
@@ -168,6 +190,7 @@ def fixed_boot_receipt(result,memory_mib):
     # Called only after successful bounded boot and immutable rootfs verification.
     need(type(memory_mib) is int and memory_mib in (DIAGNOSTIC_MEMORY_MIB,TARGET_MEMORY_MIB),"unsupported fixed guest memory profile")
     need(result.get("fixedNodeGuestBootVerified") is True and result.get("fixedEsmAndJsonVerified") is True and result.get("guestPoweroffObserved") is True,"fixed guest acceptance missing")
+    need(memory_mib!=TARGET_MEMORY_MIB or result.get("lowMemoryNodeProfileObserved") is True,"low-memory Node profile evidence missing")
     return {**result,"readOnlyRootfsHashUnchanged":True,"syntheticOnly":True,"emulator":"qemu-tcg",
             "rootfsBuildVerified":True,"functionalBootMemoryMiB":memory_mib,"target128MiBGuestVerified":memory_mib==TARGET_MEMORY_MIB,"independentImageApprovalVerified":False}
 
