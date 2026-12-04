@@ -5,6 +5,8 @@ import {mkdtempSync,copyFileSync,readFileSync,writeFileSync,chmodSync,rmSync} fr
 import path from "node:path";
 import {preflightStagingHost,STAGING_PROJECT} from "../infrastructure/cyber-range/ingress/staging-host-preflight.mjs";
 import {STAGING_DB_HOST} from "../infrastructure/cyber-range/ingress/staging-pg-tls-transport.mjs";
+import {createRevocableStagingVerifier} from "../infrastructure/cyber-range/ingress/staging-credential-lifecycle.mjs";
+import {isRuntimeFencedVerifierFor} from "../infrastructure/cyber-range/ingress/runtime-fenced-verifier.mjs";
 import {INGRESS_LOGIN} from "../infrastructure/cyber-range/ingress/staging-credentialed-verifier.mjs";
 const [parent,caSource,psqlPath]=process.argv.slice(2);
 const dir=mkdtempSync(path.join(parent,"offline-preflight-"));
@@ -26,5 +28,24 @@ try{
  writeFileSync(pass,credential.replace(STAGING_DB_HOST,"localhost"));assert.equal(preflightStagingHost(config).ready,false);writeFileSync(pass,credential);
  writeFileSync(ca,"not a certificate");assert.equal(preflightStagingHost({...config,caSha256:hash()}).ready,false);
  copyFileSync(caSource,ca);assert.equal(preflightStagingHost(config).ready,true);
+ // No valid request is sent to the staging Auth or database adapters.
+ const S="123e4567-e89b-42d3-a456-426614174001";
+ const opts={preflight:config,binding:{sessionId:S,workerOwner:"operator-ci",workerFence:"22222222-2222-4222-8222-222222222222",instanceRef:"cr-"+S.replaceAll("-","")},publishableKey:"sb_publishable_"+randomBytes(24).toString("hex"),lifetimeSeconds:60};
+ const leased=createRevocableStagingVerifier(opts);
+ assert.equal(leased.status().current,true);
+ assert.equal(leased.status().activationAuthorized,false);
+ assert.equal(isRuntimeFencedVerifierFor(leased.verifier,S),true);
+ writeFileSync(pass,[STAGING_DB_HOST,5432,"postgres",INGRESS_LOGIN,randomBytes(32).toString("hex")].join(":")+"\n");
+ assert.equal(leased.status().current,false);
+ assert.equal(leased.status().reason,"credential-or-host-changed");
+ writeFileSync(pass,credential);
+ assert.equal(leased.status().current,false);
+ const next=createRevocableStagingVerifier(opts);next.revoke();next.revoke();
+ assert.deepEqual(next.status(),{current:false,reason:"operator-revoked",activationAuthorized:false});
+ const expiring=createRevocableStagingVerifier({...opts,lifetimeSeconds:1});
+ await new Promise(r=>setTimeout(r,1100));
+ assert.deepEqual(expiring.status(),{current:false,reason:"expired",activationAuthorized:false});
+ assert.equal(await expiring.verifier.check(S,"rx_"+"a".repeat(64),Array(3).fill("x".repeat(32)).join(".")),false);
+ console.log("PASS lifecycle rotation denial, irreversible revocation and expiry");
  console.log("PASS offline host preflight, file protections, CA validation, no activation or secret disclosure");
 }finally{rmSync(dir,{recursive:true,force:true});}
