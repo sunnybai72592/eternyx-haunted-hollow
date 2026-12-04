@@ -27,6 +27,7 @@ import RequireAuth from "@/components/auth/RequireAuth";
 const Index = lazy(() => import("./pages/Index"));
 const CybersecurityHub = lazy(() => import("./pages/CybersecurityHub"));
 const Explore = lazy(() => import("./pages/Explore"));
+const CosmosUniverse = lazy(() => import("./pages/CosmosUniverse"));
 const EcosystemPillarPage = lazy(() => import("./pages/EcosystemPillarPage"));
 const DigitalWorkspace = lazy(() => import("./pages/DigitalWorkspace"));
 const DockerEnrollment = lazy(() => import("./pages/DockerEnrollment"));
@@ -233,6 +234,7 @@ const AppContent = () => {
                         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
                         <Route path="/cybersecurity" element={<CybersecurityHub />} />
                         <Route path="/explore" element={<Explore />} />
+                        <Route path="/universe" element={<CosmosUniverse />} />
                         <Route path="/developer-studio" element={<DeveloperStudio />} />
                         <Route path="/developer-studio/project-lab" element={<DeveloperProjectLab />} />
                          <Route path="/labs" element={<EternyxLabs />} />

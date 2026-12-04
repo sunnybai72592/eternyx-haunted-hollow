@@ -31,6 +31,42 @@ static void finish(int ok) {
     (void)reboot(RB_POWER_OFF);
     for (;;) pause();
 }
+/* Only the fixed, host-selected kernel token enables the small Node profile. */
+static int low_memory_profile(void) {
+    char line[4096];
+    FILE *fp=fopen("/proc/cmdline","r");
+    if (!fp) return -1;
+    int ok=fgets(line,sizeof(line),fp)!=NULL && strchr(line,'\n')!=NULL;
+    fclose(fp);
+    if (!ok) return -1;
+    unsigned matches=0;
+    char *save=NULL;
+    for (char *word=strtok_r(line," \t\r\n",&save);word;word=strtok_r(NULL," \t\r\n",&save)) {
+        if (!strncmp(word,"eternyx_fixed_lowmem=",21)) {
+            if (strcmp(word,"eternyx_fixed_lowmem=1")) return -1;
+            matches++;
+        }
+    }
+    return matches>1 ? -1 : (int)matches;
+}
+static void report_number(const char *label, long value) {
+    char line[96];
+    int n=snprintf(line,sizeof(line),"%s%ld\n",label,value);
+    if (n>0 && (size_t)n<sizeof(line)) emit(line);
+}
+static void report_available_memory(void) {
+    FILE *fp=fopen("/proc/meminfo","r");
+    if (!fp) return;
+    char line[256];
+    long kib=0;
+    while (fgets(line,sizeof(line),fp)) {
+        if (sscanf(line,"MemAvailable: %ld kB",&kib)==1) {
+            if (kib>=0 && kib<=1048576) report_number("ETERNYX_FIXED_MEM_AVAILABLE_KIB=",kib);
+            break;
+        }
+    }
+    fclose(fp);
+}
 int main(void) {
     if (getpid()!=1 || geteuid()!=0) return 1;
     emit("ETERNYX_FIXED_INIT_STARTED\n");
@@ -49,6 +85,10 @@ int main(void) {
         emit("ETERNYX_FIXED_MOUNT_FAILED\n");finish(0);
     }
     emit("ETERNYX_FIXED_DEVICES_READY\n");
+    int lowmem=low_memory_profile();
+    if (lowmem<0) { emit("ETERNYX_FIXED_PROFILE_FAILED\n");finish(0); }
+    if (lowmem) emit("ETERNYX_FIXED_LOWMEM_NODE_PROFILE\n");
+    report_available_memory();
     pid_t child=fork();
     if (child<0) finish(0);
     if (child==0) {
@@ -56,7 +96,10 @@ int main(void) {
         if (setrlimit(RLIMIT_CPU,&cpu)||setrlimit(RLIMIT_NOFILE,&files)||
             setrlimit(RLIMIT_CORE,&core)||setgroups(0,NULL)||setgid(65534)||
             setuid(65534)||chdir("/opt/eternyx-smoke")) _exit(126);
-        char *const argv[]={"/usr/bin/node","/opt/eternyx-smoke/main.mjs",NULL};
+        char *const baseline_argv[]={"/usr/bin/node","/opt/eternyx-smoke/main.mjs",NULL};
+        char *const lowmem_argv[]={"/usr/bin/node","--jitless","--max-old-space-size=16",
+            "--max-semi-space-size=1","--v8-pool-size=1","/opt/eternyx-smoke/main.mjs",NULL};
+        char *const *argv=lowmem?lowmem_argv:baseline_argv;
         char *const envp[]={"PATH=/usr/bin","HOME=/nonexistent","LANG=C","UV_THREADPOOL_SIZE=1",NULL};
         emit("ETERNYX_FIXED_NODE_LAUNCH\n");
         execve(argv[0],argv,envp);
@@ -65,7 +108,14 @@ int main(void) {
     }
     int status=0;
     pid_t result;
-    do { result=waitpid(child,&status,0); } while(result<0&&errno==EINTR);
+    struct rusage usage={0};
+    do { result=wait4(child,&status,0,&usage); } while(result<0&&errno==EINTR);
+    if (result==child) {
+        if (WIFEXITED(status)) report_number("ETERNYX_FIXED_CHILD_EXIT=",WEXITSTATUS(status));
+        if (WIFSIGNALED(status)) report_number("ETERNYX_FIXED_CHILD_SIGNAL=",WTERMSIG(status));
+        if (usage.ru_maxrss>=0 && usage.ru_maxrss<=1048576)
+            report_number("ETERNYX_FIXED_CHILD_MAXRSS_KIB=",usage.ru_maxrss);
+    }
     int ok=result==child&&WIFEXITED(status)&&WEXITSTATUS(status)==0;
     if (!ok) emit("ETERNYX_FIXED_NODE_CHILD_FAILED\n");
     finish(ok);

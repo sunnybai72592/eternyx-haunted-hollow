@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { Orbit, Plus, Save, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/store/authStore";
+import { openOctadGateway, type OctadGateway } from "@/core/octad";
+import { createCosmosRepository } from "@/features/spatial-universe/repository";
+import { applyUniverseCommand, createUniverseWorld, screenToWorld, zoomAt, COSMOS_LIMITS, type UniverseWorld, type UniverseCommand, type CameraState, type NodeKind } from "@/features/spatial-universe/kernel";
+
+const WORLD_ID = "cosmos-world-v1";
+const initialCamera: CameraState = {x:24,y:24,zoom:1};
+const clamp = (n:number) => Math.max(-COSMOS_LIMITS.coordinate,Math.min(COSMOS_LIMITS.coordinate,n));
+const buttonClass = "min-h-10";
+type Drag = {pointer:number;id:string|null;startX:number;startY:number;x:number;y:number;zoom:number};
+
+function SpatialCanvas({scope,owner,guest}:{scope:string;owner:string;guest:boolean}) {
+  const [world,setWorld] = useState<UniverseWorld>(createUniverseWorld);
+  const [camera,setCamera] = useState(initialCamera);
+  const [selected,setSelected] = useState("");
+  const [target,setTarget] = useState("");
+  const [kind,setKind] = useState<NodeKind>("note");
+  const [reference,setReference] = useState("");
+  const [title,setTitle] = useState("");
+  const [content,setContent] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [ready,setReady] = useState(false);
+  const [dirty,setDirty] = useState(false);
+  const [status,setStatus] = useState("Open your local canvas to begin.");
+  const [preview,setPreview] = useState<{id:string;x:number;y:number}|null>(null);
+  const gate = useRef<OctadGateway|null>(null);
+  const digest = useRef<string|undefined>();
+  const alive = useRef(false);
+  const inFlight = useRef(false);
+  const drag = useRef<Drag|null>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const chosen = world.nodes.find(n=>n.id===selected);
+  const currentScope = () => {
+    const auth = useAuthStore.getState();
+    return !auth.isLoading && (auth.user ? "cosmos-account-"+auth.user.id : "cosmos-guest")===scope;
+  };
+  useEffect(()=>{
+    alive.current=true;
+    return ()=>{alive.current=false;gate.current?.close();gate.current=null;};
+  },[]);
+  useEffect(()=>{
+    if(!dirty)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[dirty]);
+  function select(id:string) {
+    const n=world.nodes.find(v=>v.id===id);
+    setSelected(id);setTarget("");setTitle(n?.title??"");setContent(n?.content??"");
+  }
+  function commit(command:UniverseCommand) {
+    if(!ready||inFlight.current||!currentScope())return;
+    try {setWorld(applyUniverseCommand(world,command));setDirty(true);setStatus("Unsaved changes.");}
+    catch {setStatus("Change rejected: invalid input or canvas capacity reached.");}
+  }
+  async function storage(action:"open"|"save"|"reload") {
+    if(inFlight.current||!currentScope()||!alive.current)return;
+    if(action==="reload"&&dirty&&!window.confirm("Discard unsaved canvas changes and reopen the last saved world?"))return;
+    inFlight.current=true;setBusy(true);
+    try{
+      let g=gate.current;
+      if(!g){g=await openOctadGateway(scope,owner);if(!alive.current||!currentScope()){g.close();return;}gate.current=g;}
+      const repo=createCosmosRepository(g.bind("cosmos-canvas","cosmos"));
+      const cap=g.issue({subject:"cosmos-canvas",engine:"cosmos",artifactId:WORLD_ID,actions:action==="save"?["write"]:["read"],ttlMs:60000});
+      try {
+        if(action==="save"){
+          const result=await repo.save(cap,{id:WORLD_ID,createdAt:new Date().toISOString(),parentIds:[]},world,digest.current);
+          if(alive.current&&currentScope()){digest.current=result.digest;setDirty(false);setStatus("Saved to this browser.");}
+        }else{
+          const result=await repo.load(cap,WORLD_ID);
+          if(alive.current&&currentScope()){
+            setWorld(result?.world??createUniverseWorld());digest.current=result?.digest;setDirty(false);
+            setSelected("");setTarget("");setTitle("");setContent("");setReady(true);
+            setStatus(result?"Saved canvas reopened.":"New local canvas. Save when ready.");
+          }
+        }
+      }finally{g.revoke(cap);}
+    }catch(error){
+      if(alive.current&&currentScope())setStatus(String(error).includes("conflict")||String(error).includes("already exists")?"Another tab changed the saved canvas. Your unsaved work is intact; reopen only when ready to discard it.":"Local storage operation failed. Your visible canvas has not been replaced.");
+    }finally{inFlight.current=false;if(alive.current&&currentScope())setBusy(false);}
+  }
+  function addNode(){
+    if(kind!=="note"&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(reference)){setStatus("Enter an inert reference ID, not a URL.");return;}
+    const id=crypto.randomUUID(), p=screenToWorld(camera,{x:24,y:24});
+    const n={id,kind,title:kind==="note"?"New note":kind==="portal"?"New portal":"New artifact",content:"",ref:kind==="note"?null:reference,x:clamp(p.x+world.nodes.length*24),y:clamp(p.y+world.nodes.length*24),width:200,height:128};
+    try{const next=applyUniverseCommand(world,{type:"add-node",node:n});setWorld(next);setSelected(id);setTarget("");setTitle(n.title);setContent("");setDirty(true);setStatus("Unsaved changes.");}catch{setStatus("Canvas capacity reached.");}
+  }
+  function moveCamera(dx:number,dy:number){setCamera(c=>({...c,x:clamp(c.x+dx),y:clamp(c.y+dy)}));}
+  function zoom(factor:number){try{const el=viewport.current;setCamera(c=>zoomAt(c,{x:(el?.clientWidth??300)/2,y:(el?.clientHeight??400)/2},c.zoom*factor));}catch{setStatus("Camera boundary reached.");}}
+  function start(event:PointerEvent<HTMLElement>,id:string|null){
+    if(busy||event.button!==0||!event.isPrimary)return;
+    event.stopPropagation();
+    const n=id?world.nodes.find(v=>v.id===id):null;
+    if(id&&!n)return;
+    if(id)select(id);
+    drag.current={pointer:event.pointerId,id,startX:event.clientX,startY:event.clientY,x:n?.x??camera.x,y:n?.y??camera.y,zoom:camera.zoom};
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function move(event:PointerEvent<HTMLElement>){
+    const d=drag.current;if(!d||d.pointer!==event.pointerId)return;
+    const dx=event.clientX-d.startX,dy=event.clientY-d.startY;
+    if(d.id)setPreview({id:d.id,x:clamp(d.x+dx/d.zoom),y:clamp(d.y+dy/d.zoom)});
+    else setCamera(c=>({...c,x:clamp(d.x+dx),y:clamp(d.y+dy)}));
+  }
+  function end(event:PointerEvent<HTMLElement>,cancel=false){
+    const d=drag.current;if(!d||d.pointer!==event.pointerId)return;
+    drag.current=null;setPreview(null);
+    if(d.id&&!cancel&&(Math.abs(event.clientX-d.startX)>2||Math.abs(event.clientY-d.startY)>2))commit({type:"move-node",id:d.id,x:clamp(d.x+(event.clientX-d.startX)/d.zoom),y:clamp(d.y+(event.clientY-d.startY)/d.zoom)});
+  }
+  const position=(id:string)=>{const n=world.nodes.find(v=>v.id===id)!;return preview?.id===id?{...n,x:preview.x,y:preview.y}:n;};
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{guest?"Guest canvas: shared by guests using this browser profile.":"Account-labelled canvas: stored only in this browser."} Local storage is not encrypted or an account security boundary. Do not store secrets. Save explicitly; unsaved edits can be lost when leaving.</p>
+    <div className="flex flex-wrap gap-2 items-center">
+      {!ready?<Button onClick={()=>void storage("open")} disabled={busy}>Open local canvas</Button>:<>
+        <Button onClick={()=>void storage("save")} disabled={busy||!dirty}><Save/>Save canvas</Button>
+        <Button variant="outline" onClick={()=>void storage("reload")} disabled={busy}>Reopen saved canvas</Button>
+        <span className="text-sm text-muted-foreground">{world.nodes.length}/128 nodes · {world.edges.length}/256 links</span>
+      </>}
+    </div>
+    <p role="status" className="text-sm min-h-6 text-foreground">{status}</p>
+    {ready&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <section className="min-w-0 space-y-2" aria-label="Spatial canvas">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="icon" variant="outline" aria-label="Zoom in" onClick={()=>zoom(1.25)} disabled={busy}><ZoomIn/></Button>
+          <Button size="icon" variant="outline" aria-label="Zoom out" onClick={()=>zoom(.8)} disabled={busy}><ZoomOut/></Button>
+          <Button variant="outline" onClick={()=>setCamera(initialCamera)} disabled={busy}><RotateCcw/>Reset view</Button>
+          <span aria-live="polite" className="text-sm">{Math.round(camera.zoom*100)}%</span>
+          <div className="flex gap-1" aria-label="Pan controls">{[[ArrowLeft,-80,0,"Pan left"],[ArrowRight,80,0,"Pan right"],[ArrowUp,0,-80,"Pan up"],[ArrowDown,0,80,"Pan down"]].map(([Icon,dx,dy,label])=>{
+            const Glyph=Icon as typeof ArrowLeft;
+            return <Button key={String(label)} variant="outline" size="icon" aria-label={String(label)} onClick={()=>moveCamera(Number(dx),Number(dy))} disabled={busy}><Glyph/></Button>;
+          })}</div>
+        </div>
+        <div ref={viewport} data-testid="cosmos-canvas" className="relative isolate h-[440px] sm:h-[560px] overflow-hidden rounded-xl border bg-card touch-none" style={{backgroundImage:"radial-gradient(hsl(var(--muted-foreground) / .25) 1px, transparent 1px)",backgroundSize:"24px 24px",backgroundPosition:camera.x+"px "+camera.y+"px"}}
+          onPointerDown={e=>start(e,null)} onPointerMove={move} onPointerUp={e=>end(e)} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)}>
+          <div className="absolute left-0 top-0 origin-top-left pointer-events-none" style={{transform:"translate("+camera.x+"px,"+camera.y+"px) scale("+camera.zoom+")"}}>
+            <svg aria-hidden="true" className="absolute left-0 top-0 overflow-visible pointer-events-none" width="1" height="1">
+              {world.edges.map(e=>{const a=position(e.from),b=position(e.to);return <line key={e.id} x1={a.x+a.width/2} y1={a.y+a.height/2} x2={b.x+b.width/2} y2={b.y+b.height/2} stroke="hsl(var(--primary))" strokeWidth="2" strokeOpacity=".65"/>;})}
+            </svg>
+            {world.nodes.map(n=>{const p=position(n.id);return <button key={n.id} type="button" aria-label={"Select "+n.title} aria-pressed={selected===n.id} disabled={busy}
+              className={"pointer-events-auto absolute overflow-hidden rounded-lg border bg-background p-3 text-left shadow-md select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary "+(selected===n.id?"border-primary ring-2 ring-primary/40":"border-border")}
+              style={{left:p.x,top:p.y,width:n.width,height:n.height}} onPointerDown={e=>start(e,n.id)} onPointerMove={e=>{e.stopPropagation();move(e);}} onPointerUp={e=>{e.stopPropagation();end(e);}} onPointerCancel={e=>end(e,true)} onClick={()=>select(n.id)}>
+              <span className="block text-xs uppercase tracking-wider text-primary">{n.kind}</span><span className="block truncate font-semibold">{n.title}</span><span className="block whitespace-pre-wrap break-words text-xs text-muted-foreground line-clamp-3">{n.content||n.ref||"Empty note"}</span>
+            </button>;})}
+          </div>
+          {!world.nodes.length&&<p className="pointer-events-none absolute inset-x-4 top-8 text-center text-muted-foreground">Add a node to start your universe.</p>}
+        </div>
+        <p className="text-xs text-muted-foreground">Drag the background to pan; drag a card to move it. Buttons and the inspector provide non-drag alternatives.</p>
+      </section>
+      <aside className="space-y-4 rounded-xl border bg-card p-4" aria-label="Canvas inspector">
+        <div className="space-y-2"><h2 className="font-semibold">Add node</h2>
+          <label className="block text-sm">Node kind<select className="block w-full rounded border bg-background p-2" value={kind} onChange={e=>setKind(e.target.value as NodeKind)} disabled={busy}><option value="note">Note</option><option value="portal">Portal</option><option value="artifact">Artifact</option></select></label>
+          {kind!=="note"&&<label className="block text-sm">Reference ID<input className="block w-full rounded border bg-background p-2" value={reference} maxLength={128} onChange={e=>setReference(e.target.value)} disabled={busy}/></label>}
+          <Button className={"w-full "+buttonClass} onClick={addNode} disabled={busy||world.nodes.length>=128}><Plus/>Add node</Button>
+        </div>
+        <div className="space-y-2"><h2 className="font-semibold">Nodes</h2>
+          <label className="block text-sm">Select node<select className="block w-full rounded border bg-background p-2" value={selected} onChange={e=>select(e.target.value)} disabled={busy}><option value="">Choose a node</option>{world.nodes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
+          {chosen&&<>
+            <label className="block text-sm">Node title<input className="block w-full rounded border bg-background p-2" value={title} maxLength={120} onChange={e=>setTitle(e.target.value)} disabled={busy}/></label>
+            <label className="block text-sm">Node content<textarea className="block w-full rounded border bg-background p-2" rows={3} value={content} maxLength={2048} onChange={e=>setContent(e.target.value)} disabled={busy}/></label>
+            <Button variant="outline" onClick={()=>commit({type:"edit-node",id:chosen.id,title:title.trim(),content})} disabled={busy||!title.trim()}>Apply node edit</Button>
+            <div className="grid grid-cols-2 gap-1">{[["Move left",-24,0],["Move right",24,0],["Move up",0,-24],["Move down",0,24]].map(([label,dx,dy])=><Button key={String(label)} variant="outline" size="sm" onClick={()=>commit({type:"move-node",id:chosen.id,x:clamp(chosen.x+Number(dx)),y:clamp(chosen.y+Number(dy))})} disabled={busy}>{label}</Button>)}</div>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.min(4096,chosen.width+24),height:Math.min(4096,chosen.height+24)})}>Enlarge</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>commit({type:"resize-node",id:chosen.id,width:Math.max(48,chosen.width-24),height:Math.max(48,chosen.height-24)})}>Shrink</Button><Button size="sm" variant="outline" onClick={()=>setCamera(c=>({...c,x:clamp(24-chosen.x*c.zoom),y:clamp(24-chosen.y*c.zoom)}))}>Locate</Button></div>
+            <label className="block text-sm">Connect to<select className="block w-full rounded border bg-background p-2" value={target} onChange={e=>setTarget(e.target.value)} disabled={busy}><option value="">Choose target</option>{world.nodes.filter(n=>n.id!==chosen.id).map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
+            <Button variant="outline" disabled={busy||!target} onClick={()=>commit({type:"connect",edge:{id:crypto.randomUUID(),from:chosen.id,to:target}})}>Connect nodes</Button>
+            <Button variant="destructive" disabled={busy} onClick={()=>{if(window.confirm("Remove this node and its connections?")){commit({type:"remove-node",id:chosen.id});setSelected("");setTarget("");}}}>Remove node</Button>
+          </>}
+        </div>
+        <div className="space-y-2"><h2 className="font-semibold">Connections</h2>{world.edges.map(e=><div key={e.id} className="flex flex-wrap items-center gap-2 text-xs break-all"><span>{world.nodes.find(n=>n.id===e.from)?.title} → {world.nodes.find(n=>n.id===e.to)?.title}</span><Button size="sm" variant="ghost" disabled={busy} onClick={()=>commit({type:"disconnect",id:e.id})}>Disconnect</Button></div>)}</div>
+      </aside>
+    </div>}
+  </div>;
+}
+export default function CosmosUniverse(){
+  const user=useAuthStore(s=>s.user);
+  const loading=useAuthStore(s=>s.isLoading);
+  const scope=user?"cosmos-account-"+user.id:"cosmos-guest";
+  return <section className="mx-auto max-w-7xl space-y-5 pb-12 text-foreground">
+    <header className="rounded-2xl border bg-card p-5 sm:p-8"><div className="flex items-center gap-2 text-primary text-sm tracking-widest uppercase"><Orbit size={20}/> Octad · Space</div><h1 className="mt-2 text-3xl sm:text-4xl font-bold">Eternyx Cosmos</h1><p className="mt-2 text-muted-foreground">Arrange ideas and inert references in your local spatial universe.</p></header>
+    {loading?<p role="status">Preparing local session…</p>:<SpatialCanvas key={scope} scope={scope} owner={user?.id??"guest"} guest={!user}/>}
+  </section>;
+}
