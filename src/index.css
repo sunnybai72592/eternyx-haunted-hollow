@@ -61,6 +61,9 @@ All colors MUST be HSL.
 
     /* Animation timing */
     --transition-duration: 0.3s;
+    --eternyx-font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --eternyx-font-code: 'Fira Code', ui-monospace, SFMono-Regular, Consolas, monospace;
+    --eternyx-atmosphere-strength: 0.10;
   }
 
   .dark {
@@ -129,54 +132,16 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Fira Code', 'Courier New', monospace;
-    background: 
-      radial-gradient(circle at 20% 20%, hsl(var(--cyber-cyan) / 0.15) 0%, transparent 50%),
-      radial-gradient(circle at 80% 80%, hsl(var(--cyber-pink) / 0.15) 0%, transparent 50%),
-      radial-gradient(circle at 40% 60%, hsl(var(--cyber-green) / 0.1) 0%, transparent 50%),
-      linear-gradient(45deg, transparent 49%, hsl(var(--cyber-cyan) / 0.03) 50%, transparent 51%),
-      hsl(var(--background));
-    background-size: 400px 400px, 500px 500px, 300px 300px, 30px 30px;
-    background-attachment: fixed;
-    animation: cosmicDrift 40s ease-in-out infinite;
+    font-family: var(--eternyx-font-ui);
+    font-size: 1rem;
+    line-height: 1.5;
     overflow-x: hidden;
     position: relative;
   }
-  
-  /* Matrix rain background */
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: 
-      linear-gradient(0deg, transparent 24%, hsl(var(--cyber-green) / 0.03) 25%, hsl(var(--cyber-green) / 0.03) 26%, transparent 27%),
-      linear-gradient(90deg, transparent 24%, hsl(var(--cyber-cyan) / 0.02) 25%, hsl(var(--cyber-cyan) / 0.02) 26%, transparent 27%);
-    background-size: 60px 60px, 80px 80px;
-    opacity: 0.3;
-    z-index: -2;
-    animation: matrixFlow 25s linear infinite;
-    pointer-events: none;
-  }
-  
-  /* Scan lines overlay */
-  body::after {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      transparent 50%,
-      hsl(var(--cyber-cyan) / 0.02) 50%
-    );
-    background-size: 100% 4px;
-    pointer-events: none;
-    z-index: 1000;
-    animation: scanlines 0.1s linear infinite;
+
+  /* Technical content retains a dedicated monospace face. */
+  pre, code, kbd, samp {
+    font-family: var(--eternyx-font-code);
   }
 
   /* Accessibility: Respect user's motion preferences */
@@ -768,37 +733,33 @@ html[data-eter-theme="matrix"] {
 }
 
 
-html.dark body {
-  background:
-    radial-gradient(circle at 18% 12%, hsl(215 28% 32% / 0.12), transparent 42%),
-    radial-gradient(circle at 82% 78%, hsl(235 24% 35% / 0.10), transparent 46%),
-    hsl(var(--background));
-  animation: none;
+/* Design Evolution 2.0: one static, palette-aware atmosphere on the
+   application shell, behind content rather than across dialogs and text. */
+.eternyx-app-shell {
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(ellipse 70rem 32rem at 50% 0,
+    hsl(var(--primary) / var(--eternyx-atmosphere-strength)), transparent 75%);
 }
 
-html.dark body::before,
-html.dark body::after {
-  opacity: 0.035;
-  animation: none;
+html[data-eter-theme="dark"] {
+  --eternyx-atmosphere-strength: 0.045;
 }
 
-html[data-eter-theme="matrix"] body {
-  background:
-    radial-gradient(circle at 18% 12%, hsl(142 71% 45% / 0.13), transparent 42%),
-    radial-gradient(circle at 82% 78%, hsl(155 55% 28% / 0.10), transparent 46%),
-    hsl(var(--background));
-  animation: none;
+html[data-eter-theme="matrix"] {
+  --eternyx-atmosphere-strength: 0.075;
 }
 
-html[data-eter-theme="matrix"] body::before {
-  background-image:
-    linear-gradient(0deg, transparent 24%, hsl(142 71% 45% / 0.05) 25%, hsl(142 71% 45% / 0.05) 26%, transparent 27%),
-    linear-gradient(90deg, transparent 24%, hsl(142 71% 45% / 0.04) 25%, hsl(142 71% 45% / 0.04) 26%, transparent 27%);
-  opacity: 0.16;
-  animation: none;
+html.high-contrast {
+  --eternyx-atmosphere-strength: 0;
 }
 
-html[data-eter-theme="matrix"] body::after {
-  opacity: 0.025;
-  animation: none;
+/* The in-app setting must work independently of the operating system. */
+html.eternyx-reduced-motion,
+html.eternyx-reduced-motion *,
+html.eternyx-reduced-motion *::before,
+html.eternyx-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
