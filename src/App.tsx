@@ -216,16 +216,13 @@ const AppContent = () => {
               <PWAInstallPrompt />
               
               {!isAuthPage && <MobileResponsiveNavigation />}
-              {!isAuthPage && <EternyxPaletteDock floating />}
-              
-              {/* Back Button Placement */}
-              {showBackButton && (
-                <div className="fixed top-[5.5rem] left-3 right-3 z-40 sm:left-5 sm:right-auto">
-                  <BackButton />
-                </div>
-              )}
-
-              <main id="main-content" tabIndex={-1} className={isAuthPage ? "flex-1 outline-none" : "flex-1 p-4 pt-36 outline-none transition-[padding] duration-300 sm:pt-32"}>
+              <main id="main-content" tabIndex={-1} className={isAuthPage ? "flex-1 outline-none" : "flex-1 p-4 pt-24 outline-none"}>
+                {!isAuthPage && (
+                  <div className="eternyx-page-toolbar">
+                    {showBackButton && <BackButton />}
+                    <EternyxPaletteDock site />
+                  </div>
+                )}
                 <Suspense fallback={<RouteTerminal key={location.key} />}>
                     <PageTransitionWrapper>
                       <Routes>

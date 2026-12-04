@@ -590,6 +590,8 @@ def design_foundation(page):
         button = dock.get_by_role("button", name=name, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
+        bounds = button.bounding_box()
+        assert bounds["width"] >= 44 and bounds["height"] >= 44
         gradients.add(shell.evaluate("(el) => getComputedStyle(el).backgroundImage"))
     assert len(gradients) == 5, "The application atmosphere must follow all five palettes"
     assert all("radial-gradient" in value for value in gradients)
@@ -600,6 +602,70 @@ def design_foundation(page):
     assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith("Inter")
     expect(page.locator("html")).to_have_class(re.compile(r"\beternyx-reduced-motion\b"))
     assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
+    # Test the actual computed root cascade across the five accents and all
+    # three saved surface modes, then restore the untouched guest state.
+    assert page.evaluate("""() => {
+      const root = document.documentElement;
+      const original = {palette: root.dataset.eternyxPalette, mode: root.dataset.eterTheme,
+        dark: root.classList.contains('dark'), contrast: root.classList.contains('high-contrast')};
+      const token = name => getComputedStyle(root).getPropertyValue(name).trim();
+      const restore = (key, value) => value === undefined ? delete root.dataset[key] : root.dataset[key] = value;
+      try {
+        const colors = new Set();
+        for (const palette of ['cyan','violet','emerald','bronze','rose',undefined]) {
+          restore('eternyxPalette', palette);
+          root.classList.remove('high-contrast');
+          root.dataset.eterTheme = 'cyberpunk';
+          root.classList.remove('dark');
+          const primary = token('--primary');
+          if (palette !== undefined) colors.add(primary);
+          else if (primary !== '181 79% 64%') throw new Error(`Cyan fallback: ${primary}`);
+          const surfaces = new Set();
+          for (const mode of ['cyberpunk','dark','matrix']) {
+            root.dataset.eterTheme = mode;
+            root.classList.toggle('dark', mode === 'dark');
+            const check = (name, expected) => {
+              const actual = token(name);
+              if (actual !== expected) throw new Error(`${palette ?? 'fallback'}/${mode}/contrast=${root.classList.contains('high-contrast')}: ${name} expected ${expected}, got ${actual}`);
+            };
+            check('--primary', primary);
+            check('--popover', token('--card'));
+            check('--secondary', token('--muted'));
+            surfaces.add(token('--background'));
+            root.classList.add('high-contrast');
+            check('--background', '0 0% 0%');
+            check('--foreground', '0 0% 100%');
+            check('--card', '0 0% 4%');
+            check('--popover', '0 0% 4%');
+            check('--muted', '0 0% 12%');
+            check('--secondary', '0 0% 12%');
+            check('--input', '0 0% 40%');
+            check('--border', '0 0% 68%');
+            check('--primary', primary);
+            root.classList.remove('high-contrast');
+          }
+          if (surfaces.size !== 3) throw new Error(`${palette ?? 'fallback'}: expected three distinct account surfaces, got ${[...surfaces]}`);
+        }
+        delete root.dataset.eternyxPalette;
+        root.dataset.eterTheme = 'cyberpunk';
+        root.classList.remove('dark');
+        return colors.size === 5 && token('--primary') === '181 79% 64%';
+      } finally {
+        restore('eternyxPalette', original.palette);
+        restore('eterTheme', original.mode);
+        root.classList.toggle('dark', original.dark);
+        root.classList.toggle('high-contrast', original.contrast);
+      }
+    }""")
+    page.goto(ORIGIN + "/developer-studio")
+    toolbar = page.locator(".eternyx-page-toolbar")
+    expect(toolbar.get_by_role("navigation", name="Page navigation")).to_be_visible()
+    expect(toolbar.get_by_role("group", name="ETERNYX color palette")).to_be_visible()
+    assert toolbar.evaluate("(el) => getComputedStyle(el).position") != "fixed"
+    back = toolbar.get_by_role("navigation", name="Page navigation").bounding_box()
+    colors = toolbar.get_by_role("group", name="ETERNYX color palette").bounding_box()
+    assert back["x"] + back["width"] <= colors["x"] + 1 or back["y"] + back["height"] <= colors["y"] + 1
+    assert colors["x"] >= 0 and colors["x"] + colors["width"] <= page.viewport_size["width"] + 1
 
 
 def home_task_finder(page):
