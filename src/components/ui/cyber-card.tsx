@@ -18,8 +18,8 @@ export const CyberCard: React.FC<CyberCardProps> = ({
   className,
   children,
   variant = 'default',
-  glowColor = 'cyan',
-  animated = true,
+  glowColor: _glowColor = 'cyan',
+  animated: _animated = true,
   interactive = true,
   title,
   subtitle,
@@ -27,88 +27,12 @@ export const CyberCard: React.FC<CyberCardProps> = ({
   onClick,
   ...props
 }) => {
-  const getVariantClasses = () => {
-    const baseClasses = `
-      relative overflow-hidden rounded-lg backdrop-blur-md
-      border transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background
-    `;
-
-    switch (variant) {
-      case 'neon':
-        return `
-          ${baseClasses}
-          bg-black/80 border-primary/50
-          hover:border-primary hover:shadow-lg hover:shadow-primary/25
-          ${animated ? 'motion-safe:hover:animate-pulse' : ''}
-          ${interactive ? 'hover:scale-105 cursor-pointer' : ''}
-        `;
-      case 'glitch':
-        return `
-          ${baseClasses}
-          bg-gradient-to-br from-primary/15 to-accent/10 
-          border-primary/50 hover:border-primary
-          hover:shadow-lg hover:shadow-primary/25
-          ${interactive ? 'hover:scale-105 cursor-pointer' : ''}
-        `;
-      case 'matrix':
-        return `
-          ${baseClasses}
-          bg-gradient-to-br from-primary/15 to-accent/10 
-          border-primary/50 hover:border-primary
-          hover:shadow-lg hover:shadow-primary/25
-          ${animated ? 'motion-safe:hover:animate-pulse' : ''}
-          ${interactive ? 'hover:scale-105 cursor-pointer' : ''}
-        `;
-      case 'hologram':
-        return `
-          ${baseClasses}
-          bg-gradient-to-br from-primary/15 via-accent/10 to-primary/5 
-          border-primary/50 hover:border-primary
-          hover:shadow-lg hover:shadow-primary/25
-          ${animated ? 'motion-safe:hover:animate-pulse' : ''}
-          ${interactive ? 'hover:scale-105 cursor-pointer' : ''}
-        `;
-      default:
-        return `
-          ${baseClasses}
-          bg-card/80 border-border/50
-          hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10
-          ${interactive ? 'hover:scale-105 cursor-pointer' : ''}
-        `;
-    }
-  };
-
-  const getGlowEffect = () => {
-    if (variant === 'neon') {
-      return (
-        <div className={`absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0 opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none`} />
-      );
-    }
-    return null;
-  };
-
-  const getScanlineEffect = () => {
-    if (animated && (variant === 'neon' || variant === 'matrix')) {
-      return (
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent h-full w-full motion-safe:animate-scan-line" />
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const getGlitchEffect = () => {
-    if (variant === 'glitch') {
-      return (
-        <>
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5 motion-safe:animate-pulse pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-l from-primary/[.03] to-accent/[.03] motion-safe:animate-ping pointer-events-none" />
-        </>
-      );
-    }
-    return null;
-  };
+  const getVariantClasses = () => cn(
+    'relative min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm transition-colors',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+    variant === 'default' ? 'border-border' : 'border-primary/30',
+    onClick && interactive && 'cursor-pointer hover:border-primary'
+  );
 
   return (
     <div
@@ -124,9 +48,6 @@ export const CyberCard: React.FC<CyberCardProps> = ({
       } : undefined}
       {...props}
     >
-      {getGlowEffect()}
-      {getScanlineEffect()}
-      {getGlitchEffect()}
       
       {/* Header */}
       {(title || subtitle || icon) && (
@@ -139,12 +60,12 @@ export const CyberCard: React.FC<CyberCardProps> = ({
             )}
             <div className="flex-1 min-w-0">
               {title && (
-                <h3 className={`font-semibold text-lg text-foreground truncate`}>
+                <h3 className={`font-semibold text-lg text-foreground break-words`}>
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="text-sm text-gray-400 truncate mt-1">
+                <p className="text-sm leading-relaxed text-muted-foreground break-words mt-1">
                   {subtitle}
                 </p>
               )}

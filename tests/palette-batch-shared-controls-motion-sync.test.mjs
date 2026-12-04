@@ -3,30 +3,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('1: EnhancedButton variants use statically detectable global palette classes', () => {
+test('1: EnhancedButton legacy variants use calm semantic surfaces and visible focus', () => {
   const c = read('src/components/ui/enhanced-button.tsx');
-  assert.match(c, /from-primary\/20 to-accent\/20/);
-  assert.match(c, /border-primary\/60/);
-  assert.match(c, /before:via-primary\/20/);
-  for (const x of ['border-', 'text-', 'bg-', 'shadow-', 'from-', 'via-', 'to-']) {
-    assert.ok(!c.includes(x + '${glowColor}'), x + ' dynamically generated');
-  }
+  assert.match(c, /border-primary\/60 bg-card text-primary hover:bg-muted/);
+  assert.match(c, /border-primary\/40 bg-card text-primary hover:bg-muted/);
+  assert.match(c, /focus-visible:ring-ring/);
+  assert.doesNotMatch(c, /animate-(?:pulse|ping)|before:blur|shadow-primary|bg-gradient/);
 });
 
-test('2: EnhancedButton glow/glitch animations respect reduced motion', () => {
+test('2: EnhancedButton keeps its public variant and responsive size contracts', () => {
   const c = read('src/components/ui/enhanced-button.tsx');
-  assert.match(c, /motion-safe:animate-pulse/);
-  assert.match(c, /motion-safe:animate-ping/);
-  assert.match(c, /motion-safe:hover:animate-pulse/);
+  assert.match(c, /'cyber' \| 'neon' \| 'glitch' \| 'hologram'/);
+  assert.match(c, /min-h-\[44px\] sm:min-h-\[48px\]/);
+  assert.match(c, /\{\.\.\.props\}/);
 });
 
-test('3: all CyberCard variants use stable palette utilities', () => {
+test('3: CyberCard uses stable neutral surfaces and no decorative motion', () => {
   const c = read('src/components/ui/cyber-card.tsx');
-  assert.match(c, /bg-card\/80 border-border\/50/);
-  assert.match(c, /from-primary\/15 via-accent\/10 to-primary\/5/);
-  assert.match(c, /border-primary\/50 hover:border-primary/);
-  assert.match(c, /from-primary\/0 via-primary\/10 to-primary\/0/);
-  assert.doesNotMatch(c, /(?:border|text|bg|shadow|via|from)-\$\{glowColor\}/);
+  assert.match(c, /border bg-card text-card-foreground/);
+  assert.match(c, /variant === 'default' \? 'border-border' : 'border-primary\/30'/);
+  assert.match(c, /onClick && interactive && 'cursor-pointer hover:border-primary'/);
+  assert.doesNotMatch(c, /animate-|backdrop-blur|hover:scale|bg-gradient/);
 });
 
 test('4: interactive CyberCards are keyboard accessible; passive cards stay passive', () => {

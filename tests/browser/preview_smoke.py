@@ -787,6 +787,30 @@ def design_foundation(page):
     assert search["x"] >= 0 and search["x"] + search["width"] <= page.viewport_size["width"] + 1
 
 
+def shared_readability(page):
+    # Read-only presentation test; never submit a real enquiry.
+    page.goto(ORIGIN + "/contact")
+    fields = [("Name", "contact-name"), ("Email", "contact-email"), ("Phone", "contact-phone"),
+              ("Company", "contact-company"), ("Service Interest", "contact-service"),
+              ("Subject", "contact-subject"), ("Message", "contact-message")]
+    for name, field_id in fields:
+        control = page.locator("#" + field_id)
+        expect(control).to_be_visible()
+        expect(page.locator('label[for="' + field_id + '"]')).to_contain_text(name)
+        metrics = control.evaluate("""el => ({
+          size: parseFloat(getComputedStyle(el).fontSize),
+          height: el.offsetHeight, left: el.getBoundingClientRect().left,
+          right: el.getBoundingClientRect().right
+        })""")
+        assert metrics["size"] >= 16 and metrics["height"] >= 44, (name, metrics)
+        assert metrics["left"] >= -1 and metrics["right"] <= page.viewport_size["width"] + 1, (name, metrics)
+    name = page.get_by_label("Name *", exact=True)
+    name.fill("Preview only")
+    expect(name).to_have_value("Preview only")
+    name.clear()
+    assert page.get_by_role("button", name="Send Message").evaluate("el => el.offsetHeight") >= 44
+
+
 def auth_presentation(page):
     page.goto(ORIGIN + "/auth")
     scene = page.locator(".lamp-auth-page")
@@ -1006,6 +1030,7 @@ try:
                     exercise("homepage-presence-mocked", lambda: presence(page), width, height)
                     exercise("navigation-terminal", lambda: navigation_terminal(page), width, height)
                     exercise("design-foundation", lambda: design_foundation(page), width, height)
+                    exercise("shared-readability", lambda: shared_readability(page), width, height)
                     exercise("auth-presentation", lambda: auth_presentation(page), width, height)
                     exercise("universe-command-search", lambda: universe_command_search(page), width, height)
                     exercise("home-task-finder", lambda: home_task_finder(page), width, height)
@@ -1024,7 +1049,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 21 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 22 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:

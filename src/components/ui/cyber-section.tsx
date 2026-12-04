@@ -39,16 +39,16 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
 
     const backgroundClasses = {
       transparent: '',
-      dark: 'bg-background/50 backdrop-blur-sm',
-      gradient: 'bg-gradient-to-br from-primary/10 to-accent/5',
-      matrix: 'bg-gradient-to-br from-primary/10 to-accent/5'
+      dark: 'bg-card',
+      gradient: 'bg-card/60',
+      matrix: 'bg-card/60'
     };
 
     const variantClasses = {
       default: '',
-      hero: 'min-h-screen flex items-center justify-center',
+      hero: 'flex items-center justify-center',
       feature: 'relative overflow-hidden',
-      tools: 'border-t border-primary/20',
+      tools: 'border-t border-border',
       footer: 'border-t border-border/50 bg-background/80'
     };
 
@@ -62,7 +62,7 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
 
   const getHeaderClasses = () => {
     if (variant === 'hero') {
-      return 'text-center mb-12';
+      return 'text-center mb-8 sm:mb-10';
     }
     return 'mb-8';
   };
@@ -85,17 +85,6 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
       className={cn(getSectionClasses(), className)}
       {...props}
     >
-      {/* Background Effects */}
-      {variant === 'hero' && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/10 to-primary/10" />
-          <div className="absolute inset-0 opacity-30">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-pulse" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_transparent_1px,_rgba(255,255,255,0.02)_1px)] bg-[length:60px_60px]" />
-          </div>
-        </div>
-      )}
-
       {/* Content Container */}
       <div className="relative z-10 max-w-7xl mx-auto">
         {/* Header */}
@@ -121,8 +110,8 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
             {title && (
               <ResponsiveText
                 variant={getTitleVariant()}
-                className="text-white font-bold mb-4"
-                cyberpunk={variant === 'hero'}
+                className="text-foreground font-bold mb-4"
+                cyberpunk={false}
                 glowColor={glowColor}
               >
                 {title}
@@ -132,7 +121,7 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
             {description && (
               <ResponsiveText
                 variant="body"
-                className="text-gray-300 max-w-3xl mx-auto"
+                className="text-muted-foreground max-w-[68ch] mx-auto"
               >
                 {description}
               </ResponsiveText>
@@ -148,7 +137,7 @@ export const CyberSection: React.FC<CyberSectionProps> = ({
 
       {/* Decorative Elements */}
       {variant === 'feature' && (
-        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+        <div className="absolute top-0 left-0 w-full h-px bg-border" />
       )}
     </section>
   );

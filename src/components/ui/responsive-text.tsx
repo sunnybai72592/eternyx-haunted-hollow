@@ -14,34 +14,27 @@ export const ResponsiveText: React.FC<ResponsiveTextProps> = ({
   className,
   children,
   cyberpunk = false,
-  glowColor = 'cyan',
+  glowColor: _glowColor = 'cyan',
   ...props
 }) => {
   const getVariantClasses = () => {
     const baseClasses = {
-      h1: 'text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight',
-      h2: 'text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold leading-tight',
-      h3: 'text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-semibold leading-tight',
-      h4: 'text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-semibold leading-tight',
-      h5: 'text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-medium leading-tight',
-      h6: 'text-xs sm:text-sm md:text-base lg:text-lg xl:text-xl font-medium leading-tight',
-      body: 'text-sm sm:text-base md:text-lg leading-relaxed',
-      caption: 'text-xs sm:text-sm md:text-base leading-relaxed',
-      code: 'text-xs sm:text-sm md:text-base font-mono leading-relaxed'
+      h1: 'text-[length:var(--eternyx-type-display)] font-bold leading-tight tracking-tight',
+      h2: 'text-[length:var(--eternyx-type-h1)] font-semibold leading-tight tracking-tight',
+      h3: 'text-[length:var(--eternyx-type-h2)] font-semibold leading-snug',
+      h4: 'text-xl font-semibold leading-snug',
+      h5: 'text-lg font-medium leading-snug',
+      h6: 'text-base font-medium leading-snug',
+      body: 'text-base leading-relaxed',
+      caption: 'text-sm leading-relaxed text-muted-foreground',
+      code: 'text-sm font-mono leading-relaxed'
     };
 
     return baseClasses[variant];
   };
 
-  const getCyberpunkClasses = () => {
-    if (!cyberpunk) return '';
-    
-    return `
-      bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent
-      drop-shadow-lg
-      motion-safe:animate-pulse
-    `;
-  };
+  // Legacy opt-in now means a static accent, not animated or transparent text.
+  const getCyberpunkClasses = () => cyberpunk ? 'text-primary' : '';
 
   const Component = variant.startsWith('h') ? variant as keyof JSX.IntrinsicElements : 'p';
 
@@ -51,7 +44,7 @@ export const ResponsiveText: React.FC<ResponsiveTextProps> = ({
       className: cn(
         getVariantClasses(),
         getCyberpunkClasses(),
-        'transition-all duration-300',
+        'break-words',
         className
       ),
       ...props

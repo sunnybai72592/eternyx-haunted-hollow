@@ -77,7 +77,7 @@ export default function Contact() {
         {/* Hero Section */}
         <section className="py-12 sm:py-16 md:py-20 px-4 max-w-6xl mx-auto responsive-container">
           <div className="text-center mb-8 sm:mb-12">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 text-primary neon-text responsive-text-5xl">
+            <h1 className="text-[length:var(--eternyx-type-display)] font-bold mb-4 sm:mb-6 text-foreground">
               ./contact_us
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto responsive-text-lg">
@@ -98,65 +98,70 @@ export default function Contact() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                    <label htmlFor="contact-name" className="block text-sm font-medium text-muted-foreground mb-2">
                       <User className="h-4 w-4 inline mr-1" />
                       Name *
                     </label>
                     <Input
+                      id="contact-name"
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
                       required
-                      className="bg-background/50"
+                      className="bg-background"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                    <label htmlFor="contact-email" className="block text-sm font-medium text-muted-foreground mb-2">
                       <Mail className="h-4 w-4 inline mr-1" />
                       Email *
                     </label>
                     <Input
                       type="email"
+                      id="contact-email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
                       required
-                      className="bg-background/50"
+                      className="bg-background"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                    <label htmlFor="contact-phone" className="block text-sm font-medium text-muted-foreground mb-2">
                       <Phone className="h-4 w-4 inline mr-1" />
                       Phone
                     </label>
                     <Input
+                      id="contact-phone"
                       value={formData.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className="bg-background/50"
+                      className="bg-background"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                    <label htmlFor="contact-company" className="block text-sm font-medium text-muted-foreground mb-2">
                       <Building className="h-4 w-4 inline mr-1" />
                       Company
                     </label>
                     <Input
+                      id="contact-company"
                       value={formData.company}
                       onChange={(e) => handleInputChange('company', e.target.value)}
-                      className="bg-background/50"
+                      className="bg-background"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                  <label htmlFor="contact-service" className="block text-sm font-medium text-muted-foreground mb-2">
                     Service Interest
                   </label>
                   <select
-                    value={formData.service}
+                    id="contact-service"
+                      value={formData.service}
                     onChange={(e) => handleInputChange('service', e.target.value)}
-                    className="w-full p-3 bg-background/50 border border-input rounded-md text-foreground"
+                    className="w-full min-h-11 p-3 bg-background border border-input rounded-md text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="">Select a service</option>
                     <option value="cybersecurity">Cybersecurity</option>
@@ -169,34 +174,36 @@ export default function Contact() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                  <label htmlFor="contact-subject" className="block text-sm font-medium text-muted-foreground mb-2">
                     Subject *
                   </label>
                   <Input
-                    value={formData.subject}
+                    id="contact-subject"
+                      value={formData.subject}
                     onChange={(e) => handleInputChange('subject', e.target.value)}
                     required
-                    className="bg-background/50"
+                    className="bg-background"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                  <label htmlFor="contact-message" className="block text-sm font-medium text-muted-foreground mb-2">
                     Message *
                   </label>
                   <Textarea
-                    value={formData.message}
+                    id="contact-message"
+                      value={formData.message}
                     onChange={(e) => handleInputChange('message', e.target.value)}
                     required
                     rows={5}
-                    className="bg-background/50 resize-none"
+                    className="bg-background resize-y"
                   />
                 </div>
 
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="w-full min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   {isSubmitting ? (
                     <>Processing...</>
