@@ -1,0 +1,9 @@
+# Octad Phase 04 — Local Identity and Governance
+
+The trusted session creates an in-memory authority with an explicit local scope and owner identifier. It retains the controller, sharing only the verifier and individual opaque capability objects. Every grant binds an exact subject, engine, artifact identifier and explicit read/write/delete actions. No wildcards, implicit owner bypass, serialized authority or delegation API. Maximum 64 active grants and 15 minutes per grant. Expired grants are reclaimed. Revocation, revoke-all and close immediately deny subsequent checks. Invalid or backwards monotonic time closes the controller. No grants survive reload.
+
+The verifier receives scope and subject from trusted application code, not imported JSON. It is a local policy primitive, not authentication, cryptographic identity, process isolation, or enforcement against other same-origin code. A capability is an in-process object reference and can be passed by its holder; it is not proof of a human identity. The controller itself must never be given to an untrusted engine. Call the verifier before each action; a previous decision is not reusable authorization. Revocation does not undo an already-started asynchronous operation. Cross-tab coordination and authenticated server permissions are not implemented.
+
+Phase 05 must put these checks at the actual vault/engine adapter boundary, including atomic resource identity checks and revocation semantics for in-flight work. The raw vault remains a trusted internal API, not a protected public gateway. No existing routes are wired in this phase. No backend, credentials, network, paid infrastructure, persistence of capabilities or provider calls.
+
+Regression tests cover default denial, identity/resource/action matching, forged/cross-controller capability rejection, immutable grants, expiry, capacity and revocation. Run: node --test tests/octad-governance.test.mjs.
