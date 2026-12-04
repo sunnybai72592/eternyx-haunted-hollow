@@ -1,9 +1,10 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Compass, LockKeyhole, Sparkles, Workflow, Zap } from "lucide-react";
 import "./eternal-constellation.css";
 
 /**
- * Eternal Constellation V4.
- * A static orbital illustration with no continuous decorative movement.
+ * Eternal Constellation V4 — continuous motion, no local playback button.
+ * The core remains stable while slow orbital layers resonate around it.
  * The six original ecosystem labels are intentionally decorative: navigation
  * belongs to the accessible pillar cards immediately below this illustration.
  */
@@ -17,14 +18,41 @@ const nodes = [
 ] as const;
 
 export function EternalConstellation() {
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === "undefined" || !document.hidden
+  );
+
+  // Freeze the expensive repeating transforms when the illustration is offscreen.
+  useEffect(() => {
+    const element = sceneRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.01 }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // No needless animation while the browser tab is hidden.
+  useEffect(() => {
+    const update = () => setPageVisible(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
   return (
     <div
+      ref={sceneRef}
+      data-motion={inView && pageVisible ? "running" : "paused"}
       className="eternyx-constellation relative mx-auto w-full max-w-[500px] lg:ml-auto"
     >
       <div
         className="eternyx-constellation__scene"
         role="img"
-        aria-label="ETERNYX connected by design: six ecosystem nodes named Security, Develop, AI, Workspace, Cloud, and Automate surround a central ETERNYX mark"
+        aria-label="ETERNYX connected by design: six ecosystem nodes named Security, Develop, AI, Workspace, Cloud, and Automate orbit a stable central ETERNYX mark"
       >
         <div className="eternyx-constellation__ambient" aria-hidden="true" />
       <div className="eternyx-constellation__orbit-layers" aria-hidden="true">

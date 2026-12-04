@@ -26,10 +26,14 @@ test('2: the original central identity and all six ecosystem labels remain', () 
   assert.match(scene, /aria-hidden="true"/);
 });
 
-test('3: static rings, ellipses and particles do not continuously move', () => {
-  assert.match(css, /transform: rotate\(-21deg\)/);
-  assert.match(css, /transform: rotate\(19deg\)/);
-  assert.doesNotMatch(css, /@keyframes|\banimation(?:-[\w-]+)?:/);
+test('3: original rings, ellipses and particles move continuously', () => {
+  for (const motion of ['eternyx-resonance-tide','eternyx-resonance-tilt','eternyx-resonance-countertilt','eternyx-resonance-orbit','eternyx-resonance-glow','eternyx-resonance-drift']) {
+    assert.match(css, new RegExp('@keyframes ' + motion));
+  }
+  assert.match(css, /74s linear infinite/);
+  assert.match(css, /97s/);
+  assert.match(css, /39s ease-in-out infinite/);
+  assert.doesNotMatch(scene, /<button\b/);
 });
 test('4: the ETERNYX core and both tracks remain in the artwork', () => {
   const core = css.split('.eternyx-constellation__core {')[1]?.split('}')[0];
@@ -49,9 +53,9 @@ test('5: the orbital scene respects all five swatches via root tokens', () => {
   assert.doesNotMatch(css, /#[a-f0-9]{6}\b/i);
 });
 
-test('6: mobile layout and static artwork remain usable', () => {
+test('6: mobile layout and reduced-motion safeguards remain usable', () => {
   assert.match(css, /@media \(max-width: 639px\)/);
-  assert.doesNotMatch(css, /\banimation(?:-[\w-]+)?:/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /contain: layout paint/);
 });

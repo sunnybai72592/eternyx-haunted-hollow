@@ -1,6 +1,6 @@
 /*
  * ETERNYX Eternal Constellation V4.
- * Static orbital composition; no continuous movement or playback controls.
+ * Continuous orbital motion around a stable core; no local playback controls.
  * All visible lighting derives from the five-color root palette tokens.
  */
 .eternyx-constellation {
@@ -205,7 +205,7 @@
   .eternyx-constellation__tagline { font-size: .625rem; letter-spacing: .02em; white-space: normal; }
   .eternyx-constellation__particle { width: 5px; height: 5px; }
 }
-/* Decorative artwork stays static for every motion preference. */
+/* Compact icons preserve the handset legend. */
 @media (max-width: 390px) {
   .eternyx-constellation__node-icon { width: 11px; height: 11px; }
 }
@@ -220,4 +220,61 @@
   .eternyx-constellation__tagline { color: CanvasText; }
   .eternyx-constellation__aura,
   .eternyx-constellation__ambient { display: none; }
+}
+
+/* Original slow, continuous orbital rhythms. */
+.eternyx-constellation__aura,
+.eternyx-constellation__core::before { animation: eternyx-resonance-glow 19s ease-in-out infinite; }
+.eternyx-constellation__ring { animation: eternyx-resonance-tide 23s ease-in-out infinite; }
+.eternyx-constellation__ring--dashed { animation-duration: 34s; animation-delay: -8s; animation-direction: reverse; }
+.eternyx-constellation__ring--inner { animation-duration: 27s; animation-delay: -12s; }
+.eternyx-constellation__ellipse { animation: eternyx-resonance-tilt 30s ease-in-out infinite; }
+.eternyx-constellation__ellipse--back { animation: eternyx-resonance-countertilt 39s ease-in-out infinite; }
+.eternyx-constellation__track { animation: eternyx-resonance-orbit 74s linear infinite; }
+.eternyx-constellation__track--inner { animation-duration: 97s; animation-direction: reverse; }
+.eternyx-constellation__node { animation: eternyx-resonance-drift 16s ease-in-out infinite; }
+.eternyx-constellation__node--security { animation-delay: -4s; }
+.eternyx-constellation__node--develop { animation-delay: -10s; }
+.eternyx-constellation__node--ai { animation-delay: -13s; }
+.eternyx-constellation__node--workspace { animation-delay: -6s; }
+.eternyx-constellation__node--cloud { animation-delay: -2s; }
+.eternyx-constellation__node--automate { animation-delay: -8s; }
+.eternyx-constellation__ring,
+.eternyx-constellation__ellipse,
+.eternyx-constellation__track { backface-visibility: hidden; transform-origin: center center; }
+@keyframes eternyx-resonance-tide {
+  0%, 100% { transform: scale(.975) rotate(-2deg); opacity: .53; }
+  50% { transform: scale(1.035) rotate(2deg); opacity: .98; }
+}
+@keyframes eternyx-resonance-tilt {
+  0%, 100% { transform: rotate(-21deg) scaleX(.95); }
+  50% { transform: rotate(17deg) scaleX(1.04); }
+}
+@keyframes eternyx-resonance-countertilt {
+  0%, 100% { transform: rotate(19deg); }
+  50% { transform: rotate(-17deg); }
+}
+@keyframes eternyx-resonance-orbit { to { transform: rotate(360deg); } }
+@keyframes eternyx-resonance-glow {
+  0%, 100% { opacity: .35; transform: scale(.97); }
+  50% { opacity: .95; transform: scale(1.07); }
+}
+@keyframes eternyx-resonance-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+/* Suspend work outside the viewport or in a hidden tab. */
+.eternyx-constellation[data-motion="paused"] *,
+.eternyx-constellation[data-motion="paused"] *::before { animation-play-state: paused !important; }
+/* Keep the narrow-screen legend stable; the orbital layers still move. */
+@media (max-width: 639px) {
+  .eternyx-constellation__node { animation: none; }
+}
+/* The existing global accessibility preference remains the motion control. */
+html.eternyx-reduced-motion .eternyx-constellation *,
+html.eternyx-reduced-motion .eternyx-constellation *::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce), (forced-colors: active) {
+  .eternyx-constellation *,
+  .eternyx-constellation *::before { animation: none !important; }
 }

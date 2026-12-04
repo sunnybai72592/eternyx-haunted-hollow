@@ -978,13 +978,35 @@ def home_task_finder(page):
     expect(scene).to_be_visible()
     expect(page.locator(".eternyx-constellation button")).to_have_count(0)
     expect(scene.locator(".eternyx-constellation__node")).to_have_count(6)
-    # Check actual artwork with normal motion enabled as well as the suite default.
+    # The default suite requests reduced motion. Test the real artwork in both modes,
+    # reloading so the accessibility provider reads the emulated OS preference.
+    track = scene.locator(".eternyx-constellation__track--outer")
+    assert track.evaluate("el => getComputedStyle(el).animationName") == "none"
     page.emulate_media(reduced_motion="no-preference")
     try:
-        assert scene.evaluate("""el => [el, ...el.querySelectorAll("*")].every(node =>
-          [null, "::before", "::after"].every(pseudo => getComputedStyle(node, pseudo).animationName === "none"))""")
+        page.reload()
+        expect(scene).to_be_visible()
+        scene.scroll_into_view_if_needed()
+        expect(page.locator(".eternyx-constellation")).to_have_attribute("data-motion", "running")
+        page.wait_for_function("""() => {
+          const track = document.querySelector('.eternyx-constellation__track--outer');
+          if (!track) return false;
+          const style = getComputedStyle(track);
+          return style.animationName === 'eternyx-resonance-orbit' &&
+            style.animationIterationCount === 'infinite' && style.animationPlayState === 'running' &&
+            parseFloat(style.animationDuration) >= 74;
+        }""")
+        expect(page.locator(".eternyx-constellation button")).to_have_count(0)
+        assert track.evaluate("""async el => {
+          const first = getComputedStyle(el).transform;
+          await new Promise(resolve => setTimeout(resolve, 160));
+          return getComputedStyle(el).transform !== first;
+        }"""), "Orbital motion must actually advance"
     finally:
         page.emulate_media(reduced_motion="reduce")
+        page.reload()
+    expect(scene).to_be_visible()
+    assert track.evaluate("el => getComputedStyle(el).animationName") == "none"
     assert scene.evaluate("""el => {
       const bounds = el.getBoundingClientRect();
       return [...el.querySelectorAll('.eternyx-constellation__node')].every(node => {
