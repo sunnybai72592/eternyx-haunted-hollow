@@ -17,11 +17,11 @@ def main():
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-for (const name of ['artifacts','communication','vault','governance','gateway']) {
+for (const name of ['artifacts','communication','vault','governance','gateway','index']) {
   const source = fs.readFileSync('src/core/octad/'+name+'.ts','utf8');
   const out = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
   if(out.diagnostics?.some(d=>d.category===ts.DiagnosticCategory.Error)) throw Error('TS syntax failure: '+name);
-  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
+  fs.writeFileSync(path.join(process.argv[1],name+'.js'),out.outputText.replace(/from (['"])\\.\\/(artifacts|communication|vault|governance|gateway|index)\\1/g,(_,q,n)=>'from '+q+'./'+n+'.js'+q));
 }
 """.replace("\\\\", "\\"), str(root)], cwd=ROOT, check=True)
         (root / "index.html").write_text("<!doctype html><title>Disposable Octad Vault acceptance</title>", encoding="utf-8")
@@ -135,9 +135,55 @@ for (const name of ['artifacts','communication','vault','governance','gateway'])
                     return await denied(()=>mnemos.get(fresh,'note'));
                   } finally {off();offOther();g.close();}
                 }""")
+                assert a.evaluate("""async () => {
+                  const sdk=await import('/index.js');
+                  if('openOctadVault' in sdk || 'createOctadAuthority' in sdk || 'createOctadChannel' in sdk)return false;
+                  const order=['cosmos','mnemos','axiom','nexus','nomos','apeiron','genesis','regnum'];
+                  if(order.length!==sdk.engines.length || !order.every(e=>sdk.engines.includes(e)))return false;
+                  const g=await sdk.openOctadGateway('foundation','owner');
+                  try {
+                    let parent=null, lastDigest=null;
+                    for(let i=0;i<order.length;i++){
+                      const engine=order[i], subject='fixture-'+engine, id='step-'+i;
+                      const client=g.bind(subject,engine);
+                      if(parent){
+                        const read=g.issue({subject,engine,artifactId:parent,actions:['read'],ttlMs:60000});
+                        const prev=await client.get(read,parent);
+                        if(prev?.digest!==lastDigest || prev.artifact.payload.step!==i-1)return false;
+                        g.revoke(read);
+                      }
+                      const write=g.issue({subject,engine,artifactId:id,actions:['write'],ttlMs:60000});
+                      const value=sdk.serializeArtifact({version:1,id,engine,kind:'acceptance-fixture',createdAt:'2026-12-04T00:00:00.000Z',parentIds:parent?[parent]:[],payload:{step:i}});
+                      const result=await client.put(write,value);
+                      if(!result.changed || !await sdk.verifyArtifactDigest(value,result.digest))return false;
+                      g.revoke(write);
+                      parent=id;lastDigest=result.digest;
+                    }
+                    window.foundationDigest=lastDigest;
+                    return true;
+                  }finally{g.close();}
+                }""")
+                expected = a.evaluate("foundationDigest")
+                a.reload()
+                assert a.evaluate("""async digest => {
+                  const sdk=await import('/index.js');
+                  const g=await sdk.openOctadGateway('foundation','owner');
+                  const client=g.bind('review','axiom');
+                  const cap=g.issue({subject:'review',engine:'axiom',artifactId:'step-7',actions:['read'],ttlMs:60000});
+                  try{
+                    const end=await client.get(cap,'step-7');
+                    if(end?.digest!==digest || end.artifact.engine!=='regnum' || end.artifact.parentIds[0]!=='step-6')return false;
+                    const foreign=await sdk.openOctadGateway('foundation-other','owner');
+                    try{
+                      const isolated=foreign.bind('review','axiom');
+                      const permit=foreign.issue({subject:'review',engine:'axiom',artifactId:'step-7',actions:['read'],ttlMs:60000});
+                      return await isolated.get(permit,'step-7')===null;
+                    }finally{foreign.close();}
+                  }finally{g.close();}
+                }""", expected)
                 context.close()
                 browser.close()
-                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True}))
+                print(json.dumps({"octad_local_vault":"passed","network":"loopback fixture only","persistent_reload":True,"scope_isolation":True,"cross_tab_cas":True,"quota":True,"tamper":True,"closed":True,"gateway_interoperability":True,"eight_engine_identity_chain":True}))
         finally:
             server.shutdown()
             server.server_close()
