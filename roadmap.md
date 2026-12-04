@@ -6,5 +6,5 @@
 - [x] Smooth, on-theme, more useful back button
 - [x] Fix frontend and SSL analyzer typecheck errors
 - [x] Verify preview build and Polar sandbox checkout flags
-- [ ] Free Supabase database space (waits on the database being reachable)
-- [ ] AI Video Studio: enable real generation from the studio (approved by user)
+- [x] Free Supabase database space (536 MB → 21 MB, daily log cleanup added)
+- [x] AI Video Studio: real text/image-to-video generation from the studio

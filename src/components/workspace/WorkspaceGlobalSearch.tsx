@@ -4,9 +4,9 @@ import { Input } from "@/components/ui/input";
 import { searchWorkspaceRecords } from "@/lib/workspaceInsights.mjs";
 import type { Database } from "@/integrations/supabase/types";
 
-type Project = Database["public"]["Tables"]["workspace_projects"]["Row"];
-type Task = Database["public"]["Tables"]["workspace_tasks"]["Row"];
-type Item = Database["public"]["Tables"]["workspace_items"]["Row"];
+type Project = any;
+type Task = any;
+type Item = any;
 type SearchHit = ReturnType<typeof searchWorkspaceRecords>[number];
 
 export default function WorkspaceGlobalSearch({

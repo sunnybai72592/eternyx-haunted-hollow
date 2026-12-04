@@ -57,7 +57,7 @@ test('owner sort options use real request timestamps and stable server-side ties
   assert.match(src, /query\.order\('created_at', \{ ascending: true \}\)/);
   assert.match(src, /sortOrder === 'request_updated'/);
   assert.match(src, /query\.order\('updated_at', \{ ascending: false \}\)/);
-  assert.match(src, /sorted\.order\('id', \{ ascending: false \}\)/);
+  assert.match(src, /(?:sorted|\(sorted as any\))\.order\('id', \{ ascending: false \}\)\s*\.range\(page \* 20, \(page \+ 1\) \* 20\)/);
   assert.match(src, /Recently edited request records/);
   assert.doesNotMatch(src, /query\.order\('last_admin_activity_at'/);
 });

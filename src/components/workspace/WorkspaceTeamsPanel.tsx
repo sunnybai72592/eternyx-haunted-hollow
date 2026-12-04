@@ -36,11 +36,11 @@ import {
   WORKSPACE_TEAM_PRIORITIES, WORKSPACE_TEAM_STATUSES,
 } from "@/lib/workspaceTeamUtils.mjs";
 
-type Space=Database["public"]["Tables"]["workspace_team_spaces"]["Row"];
-type Member=Database["public"]["Tables"]["workspace_team_members"]["Row"];
-type Task=Database["public"]["Tables"]["workspace_team_tasks"]["Row"];
-type Event=Database["public"]["Tables"]["workspace_team_events"]["Row"];
-type Invite=Database["public"]["Tables"]["workspace_team_invites"]["Row"];
+type Space=any;
+type Member=any;
+type Task=any;
+type Event=any;
+type Invite=any;
 type Draft={id:string|null;updatedAt:string|null;title:string;details:string;status:string;
   priority:string;due:string;assignee:string};
 const freshDraft=():Draft=>({

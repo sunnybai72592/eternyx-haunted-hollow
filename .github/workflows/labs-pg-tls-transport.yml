@@ -34,6 +34,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$dir/server.key" -out "$dir/root.crt" 2>/dev/null
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=wrong-ca -keyout "$dir/wrong.key" -out "$dir/wrong.crt" 2>/dev/null
           export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
           docker run --detach --name "$name" -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine
           unset POSTGRES_PASSWORD
           ready() {
@@ -56,7 +57,10 @@ jobs:
           port="$(docker port "$name" 5432/tcp | sed -n 's/^127\.0\.0\.1://p')"
           test -n "$port"
           password="$(openssl rand -hex 32)"
-          printf 'localhost:%s:postgres:eternyx_labs_ingress_login:%s\n' "$port" "$password" > "$dir/pgpass"
+          printf '::add-mask::%s\n' "$password"
+          # Exactly one runtime-generated credential; no static password or wildcard.
+          printf '%s:%s:%s:%s:%s\n' localhost "$port" postgres eternyx_labs_ingress_login "$password" > "$dir/pgpass"
+          chmod 600 "$dir/pgpass"
           # Local synthetic function fixture: the actual deployed grant logic
           # is independently exercised in the composed PG17 workflow.
           {

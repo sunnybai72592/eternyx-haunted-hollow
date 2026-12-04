@@ -7,8 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { validWorkspaceLink } from "@/lib/workspaceRules.mjs";
 import type { Database } from "@/integrations/supabase/types";
 
-type Item = Database["public"]["Tables"]["workspace_items"]["Row"];
-type Revision = Database["public"]["Tables"]["workspace_item_revisions"]["Row"];
+type Item = any;
+type Revision = any;
 type Props = {
   item: Item;
   owner: string;
@@ -48,7 +48,7 @@ export default function WorkspaceItemEditor({ item, owner, readOnly, busy, onRun
   const loadHistory = async () => {
     setHistoryLoading(true);
     setHistoryError("");
-    const { data, error } = await supabase.from("workspace_item_revisions")
+    const { data, error } = await (supabase as any).from("workspace_item_revisions")
       .select("*").eq("owner_id", owner).eq("item_id", item.id)
       .order("revision", { ascending: false }).limit(20);
     if (error) setHistoryError(error.message);
@@ -68,7 +68,7 @@ export default function WorkspaceItemEditor({ item, owner, readOnly, busy, onRun
     setFormError("");
     onRun(async () => {
       // Optimistic concurrency: a stale tab must not overwrite a newer edit.
-      const { data, error } = await supabase.from("workspace_items").update({
+      const { data, error } = await (supabase as any).from("workspace_items").update({
         title: nextTitle.trim(),
         note_text: item.kind === "note" ? nextBody.trim() : null,
         target_url: item.kind === "link" ? nextBody.trim() : null,

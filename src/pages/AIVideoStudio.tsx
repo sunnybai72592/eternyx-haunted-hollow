@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import VideoStoryboard from "@/components/VideoStoryboard";
 import LocalVideoEditor from "@/components/LocalVideoEditor";
+import PrivateVideoDownload from "@/components/PrivateVideoDownload";
+import { useAuthStore } from "@/store/authStore";
 import CpuDurationPlan from "@/components/CpuDurationPlan";
 import { Link } from "react-router-dom";
 import {
@@ -65,6 +67,7 @@ function describeApiError(error: unknown): string {
 }
 
 const AIVideoStudio = () => {
+  const ownerId = useAuthStore(state => state.user?.id);
   const [jobId, setJobId] = useState("");
   const requestVersion = useRef(0);
   const [pageVisible, setPageVisible] = useState(() => typeof document === "undefined" || !document.hidden);
@@ -189,7 +192,7 @@ const AIVideoStudio = () => {
             <Link to="/ai-arsenal"><ArrowLeft className="mr-2 h-4 w-4" />AI Arsenal</Link>
           </Button>
           <Badge variant="outline" className="border-amber-400/30 text-amber-200">
-            Provider not configured
+            Hosted generation pending review
           </Badge>
         </div>
 
@@ -208,16 +211,13 @@ const AIVideoStudio = () => {
               <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Local CPU project export available</Badge>
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Async job architecture prepared</Badge>
               <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">Multi-provider ready</Badge>
-              <Badge variant="outline" className="border-slate-600 text-slate-300">Generation disabled</Badge>
+              <Badge variant="outline" className="border-emerald-400/40 bg-emerald-900/20 text-emerald-200">Hosted generation pending review</Badge>
             </div>
           </div>
         </section>
 
-        <Alert className="border-amber-400/30 bg-amber-950/20 text-amber-100">
-          <ShieldCheck className="h-4 w-4" />
-          <AlertDescription>
-            Generation is intentionally unavailable while provider selection, credentials, backend deployment and cost approval are pending. This page does not submit prompts or make paid provider calls.
-          </AlertDescription>
+        <Alert className="border-amber-400/30 bg-amber-950/20">
+          <AlertDescription>Generation is intentionally unavailable through the hosted provider until account-bound job admission and billing safeguards are reviewed. This studio does not submit prompts or make paid provider calls. Local CPU editing and existing job tracking remain available.</AlertDescription>
         </Alert>
 
         <CpuDurationPlan />
@@ -300,6 +300,9 @@ const AIVideoStudio = () => {
                     <div><dt className="text-slate-500">Updated</dt><dd className="mt-1 text-slate-200">{new Date(job.updatedAt).toLocaleString()}</dd></div>
                     {job.failureCode && <div className="sm:col-span-2"><dt className="text-slate-500">Failure code</dt><dd className="mt-1 text-rose-200">{job.failureCode}</dd></div>}
                   </dl>
+                  {ownerId && job.id === jobId.trim() && job.status === "succeeded" && videoFeatures.some(feature => feature.id === job.featureKey) && (
+                    <PrivateVideoDownload key={ownerId + job.id} ownerId={ownerId} jobId={job.id} />
+                  )}
                   {job.status === "cancel_requested" && (
                     <p className="text-sm text-amber-200">Cancellation is pending confirmation. A request does not prove the provider stopped processing.</p>
                   )}

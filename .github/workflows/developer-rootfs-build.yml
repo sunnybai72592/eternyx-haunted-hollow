@@ -1,0 +1,23 @@
+name: Developer offline Node rootfs build
+on:
+  pull_request:
+    paths:
+      - 'infrastructure/developer/guest-smoke/**'
+      - 'scripts/developer-build-rootfs.py'
+      - 'tests/developer-rootfs-build-test.py'
+      - '.github/workflows/developer-rootfs-build.yml'
+permissions:
+  contents: read
+jobs:
+  build-and-inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and inspect dedicated ext4 without KVM
+        run: python3 -B tests/developer-rootfs-build-test.py
