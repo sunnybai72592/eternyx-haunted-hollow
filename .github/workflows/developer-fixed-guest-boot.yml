@@ -35,7 +35,7 @@ jobs:
           python3 -B tests/developer-fixed-guest-boot-test.py
           python3 -B tests/developer-minimal-initramfs-test.py
           cc -Wall -Wextra -Werror -fsyntax-only infrastructure/developer/guest-smoke/init.c
-          actual="$(node --jitless --max-old-space-size=16 --max-semi-space-size=1 --v8-pool-size=1 infrastructure/developer/guest-smoke/main.mjs)"
+          actual="$(node --jitless --lite-mode --max-old-space-size=16 --max-semi-space-size=1 --v8-pool-size=1 infrastructure/developer/guest-smoke/main.mjs)"
           test "$actual" = '{"schema":"eternyx-developer-fixed-smoke-v1","esm":true,"json":true,"answer":42}'
   fixed-boot:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.approval == 'I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST' || inputs.approval == 'I_APPROVE_ONE_EPHEMERAL_FIXED_NODE_GUEST_128MIB') }}
