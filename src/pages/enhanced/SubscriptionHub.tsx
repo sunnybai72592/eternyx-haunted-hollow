@@ -113,33 +113,32 @@ export default function SubscriptionHub() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="border-b border-primary/20 bg-card/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <h1 className="text-4xl font-bold text-primary glitch mb-2" data-text="SUBSCRIPTION HUB">
-            SUBSCRIPTION HUB
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your ETERNYX plan and explore subscription options
-          </p>
-        </div>
-      </div>
+      <header className="mx-auto max-w-7xl rounded-3xl border border-border bg-card/50 p-5 sm:p-10">
+        <p className="mb-3 text-sm font-semibold tracking-wide text-primary">Your Eternyx account</p>
+        <h1 className="text-[length:var(--eternyx-type-display)] font-bold tracking-tight">
+          Subscription hub
+        </h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Manage your ETERNYX plan and explore subscription options
+        </p>
+      </header>
 
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="max-w-7xl mx-auto py-6 sm:px-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 bg-card/50 border border-primary/20">
-            <TabsTrigger value="plans">
+          <TabsList aria-label="Subscription sections" className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 sm:grid-cols-4">
+            <TabsTrigger value="plans" className="min-h-11 min-w-0 rounded-lg whitespace-normal text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Crown className="h-4 w-4 mr-2" />
               Plans
             </TabsTrigger>
-            <TabsTrigger value="current">
+            <TabsTrigger value="current" className="min-h-11 min-w-0 rounded-lg whitespace-normal text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Shield className="h-4 w-4 mr-2" />
               Current
             </TabsTrigger>
-            <TabsTrigger value="usage">
+            <TabsTrigger value="usage" className="min-h-11 min-w-0 rounded-lg whitespace-normal text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Activity className="h-4 w-4 mr-2" />
               Usage
             </TabsTrigger>
-            <TabsTrigger value="billing">
+            <TabsTrigger value="billing" className="min-h-11 min-w-0 rounded-lg whitespace-normal text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <CreditCard className="h-4 w-4 mr-2" />
               Billing
             </TabsTrigger>
@@ -155,14 +154,14 @@ export default function SubscriptionHub() {
 
           <TabsContent value="usage" className="space-y-6">
             {snapshotState === 'loading' && (
-              <Card className="p-6 bg-card/50 border-primary/20" aria-live="polite">
+              <Card className="p-4 sm:p-6 bg-card border-border" aria-live="polite">
                 <p className="text-muted-foreground">Verifying your plan and credit balance…</p>
               </Card>
             )}
 
             {snapshotState === 'error' && (
-              <Card className="p-6 bg-card/50 border-primary/20 space-y-4">
-                <h2 className="text-xl font-semibold">Usage and credits</h2>
+              <Card className="p-4 sm:p-6 bg-card border-border space-y-4">
+                <h2 className="text-[length:var(--eternyx-type-h3)] font-semibold">Usage and credits</h2>
                 <p className="text-muted-foreground">
                   Credit information is not available for verification yet. Usage reporting is not available yet because the ledger migration and snapshot service must be
                   installed before balances or feature access can be displayed. No plan,
@@ -177,15 +176,15 @@ export default function SubscriptionHub() {
 
             {snapshotState === 'ready' && snapshot && (
               <>
-                <Card className="p-6 bg-card/50 border-primary/20 space-y-3">
-                  <h2 className="text-xl font-semibold">Verified credit balance</h2>
+                <Card className="p-4 sm:p-6 bg-card border-border space-y-3">
+                  <h2 className="text-[length:var(--eternyx-type-h3)] font-semibold">Verified credit balance</h2>
                   <p className="text-3xl font-bold tabular-nums">{snapshot.balance.toLocaleString()}</p>
                   <p className="text-sm text-muted-foreground">
                     Plan: {snapshot.planId === 'free' ? 'Ghost Access' : snapshot.planId === 'premium' ? 'Shadow Operative' : 'Cyber Overlord'}
                   </p>
                 </Card>
-                <Card className="p-6 bg-card/50 border-primary/20 space-y-3">
-                  <h2 className="text-xl font-semibold">Enabled features</h2>
+                <Card className="p-4 sm:p-6 bg-card border-border space-y-3">
+                  <h2 className="text-[length:var(--eternyx-type-h3)] font-semibold">Enabled features</h2>
                   {snapshot.features.length === 0 ? (
                     <p className="text-muted-foreground">
                       No feature entitlements have been configured for this plan yet.
@@ -209,8 +208,8 @@ export default function SubscriptionHub() {
           </TabsContent>
 
           <TabsContent value="billing" className="space-y-6">
-            <Card className="p-6 bg-card/50 border-primary/20">
-              <h2 className="text-xl font-semibold mb-2">Billing history and payment methods</h2>
+            <Card className="p-4 sm:p-6 bg-card border-border">
+              <h2 className="text-[length:var(--eternyx-type-h3)] font-semibold mb-2">Billing history and payment methods</h2>
               <p className="text-muted-foreground">
                 Billing history and saved payment-method details are not connected yet.
                 If you already have a billing account, use the customer-portal action in

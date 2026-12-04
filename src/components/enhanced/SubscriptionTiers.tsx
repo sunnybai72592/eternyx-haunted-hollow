@@ -47,19 +47,19 @@ const SubscriptionTiers = ({ onSubscribe, isLoading, testCheckoutEnabled = false
       {tierPreviews.map(tier => {
         const Icon = tier.icon;
         return (
-          <Card key={tier.id} className="flex flex-col border-slate-800 bg-slate-900/60 text-slate-100">
+          <Card key={tier.id} className="flex min-w-0 flex-col border-border bg-card text-foreground">
             <CardHeader>
-              <Icon aria-hidden="true" className="h-7 w-7 text-cyan-300" />
-              <CardTitle className="pt-3 text-white">{tier.name}</CardTitle>
-              <CardDescription className="text-slate-400">{tier.description}</CardDescription>
+              <Icon aria-hidden="true" className="h-7 w-7 text-primary" />
+              <CardTitle className="pt-3 text-[length:var(--eternyx-type-h3)] text-foreground">{tier.name}</CardTitle>
+              <CardDescription className="text-base leading-relaxed text-muted-foreground">{tier.description}</CardDescription>
             </CardHeader>
             <CardContent className="mt-auto space-y-3">
               <Badge variant="outline">{tier.status}</Badge>
-              <p className="text-xs text-slate-400">{PUBLIC_SAAS_PLANS[tier.id].priceNote}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">{PUBLIC_SAAS_PLANS[tier.id].priceNote}</p>
               {tier.id === "free" ? (
-                <p className="text-xs text-slate-400">No Stripe payment required for browser-only utilities.</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">No Stripe payment required for browser-only utilities.</p>
               ) : testCheckoutEnabled ? (
-                <Button type="button" variant="outline" className="w-full"
+                <Button type="button" variant="outline" className="w-full min-h-11 whitespace-normal"
                   disabled={isLoading}
                   onClick={() => void onSubscribe(tier.id)}>
                   {isLoading ? "Preparing sandbox checkout…" : "Open sandbox test checkout"}

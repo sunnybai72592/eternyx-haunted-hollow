@@ -466,6 +466,19 @@ def developer_jwt(page):
 def explore_filters(page):
     page.goto(ORIGIN + "/explore")
     expect(page.get_by_role("heading", name="Master tool registry")).to_be_visible()
+    expect(page.get_by_role("heading", name="Explore ETERNYX")).to_be_visible()
+    root = page.locator("html")
+    catalogue = page.get_by_role("region", name="Explore ETERNYX")
+    assert catalogue.evaluate("(el) => getComputedStyle(el).backgroundColor") != "rgba(0, 0, 0, 0)"
+    dock = page.get_by_role("group", name="ETERNYX color palette")
+    colors = set()
+    for name in ["Electric cyan", "Cosmic violet", "Blue-green", "Warm bronze", "Rose pink"]:
+        dock.get_by_role("button", name=name, exact=True).click()
+        colors.add(catalogue.evaluate("(el) => getComputedStyle(el).backgroundImage + '|' + getComputedStyle(el.querySelector('h1 span')).color"))
+    assert len(colors) == 5, "Catalogue accents must respond to all five palettes"
+    dock.get_by_role("button", name="Electric cyan", exact=True).click()
+    for label in ["Filter tools by pillar", "Filter tools by readiness"]:
+        assert page.get_by_label(label).bounding_box()["height"] >= 44
     expect(page.get_by_text("0 production-verified", exact=False)).to_be_visible()
     pillar = page.get_by_label("Filter tools by pillar")
     readiness = page.get_by_label("Filter tools by readiness")
@@ -488,6 +501,23 @@ def explore_filters(page):
     readiness.select_option("local-foundation")
     page.get_by_role("button", name="Clear", exact=True).click()
     expect(page.get_by_text("JSON formatter", exact=False).first).to_be_visible()
+
+
+def subscription_presentation(page):
+    page.goto(ORIGIN + "/subscriptions")
+    expect(page.get_by_role("heading", name="Subscription hub")).to_be_visible()
+    expect(page.get_by_text("Live subscriptions are not for sale.", exact=False)).to_be_visible()
+    tabs = page.get_by_role("tablist", name="Subscription sections")
+    expect(tabs.get_by_role("tab")).to_have_count(4)
+    for label in ["Plans", "Current", "Usage", "Billing"]:
+        tab = tabs.get_by_role("tab", name=label, exact=True)
+        bounds = tab.bounding_box()
+        assert bounds["height"] >= 44
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
+    tabs.get_by_role("tab", name="Billing", exact=True).click()
+    expect(page.get_by_text("Billing history and saved payment-method details are not connected yet.", exact=False)).to_be_visible()
+    tabs.get_by_role("tab", name="Plans", exact=True).click()
+    expect(page.get_by_text("Live subscriptions are not for sale.", exact=False)).to_be_visible()
 
 
 # Every entry records a real local-preview Chrome journey, never a production
@@ -815,6 +845,7 @@ try:
                     exercise("clean-list", lambda: automation(page, width < 768), width, height)
                     exercise("explore-github-mocked", lambda: explore_and_inspect(page), width, height)
                     exercise("explore-registry-filters", lambda: explore_filters(page), width, height)
+                    exercise("subscription-presentation", lambda: subscription_presentation(page), width, height)
                     exercise("json-format", lambda: developer_json(page), width, height)
                     exercise("utf8-base64", lambda: developer_base64(page), width, height)
                     exercise("uri-encoding", lambda: developer_url(page), width, height)
@@ -824,7 +855,7 @@ try:
                     exercise("home-domain-check-mocked", lambda: domain_check(page), width, height)
                     exercise("document-search", lambda: document_search(page), width, height)
                     exercise("chat-mocked-backend", lambda: chat(page), width, height)
-                    print(f"Passed 18 preview journeys at {width} × {height}", flush=True)
+                    print(f"Passed 19 preview journeys at {width} × {height}", flush=True)
                 finally:
                     context.close()
         finally:
