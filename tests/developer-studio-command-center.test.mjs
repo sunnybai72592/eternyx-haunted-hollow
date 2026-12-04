@@ -68,3 +68,17 @@ test("public API and local analysis execution labels do not imply authenticated 
   assert.equal(developerTools.find((tool) => tool.id === "api-workbench")?.mode, "browser-request");
   assert.equal(developerTools.find((tool) => tool.id === "deployment")?.mode, "local");
 });
+
+test("developer studio uses calm semantic surfaces and accessible workbench controls", () => {
+  for (const source of [studio, command]) {
+    assert.doesNotMatch(source, /bg-gradient|blur-3xl|(?:bg|border|text|ring)-(?:cyan|violet|slate)-\d/);
+    assert.match(source, /--eternyx-type-/);
+    assert.match(source, /min-h-11/);
+  }
+  assert.match(studio, /aria-label="Local developer utilities"/);
+  assert.equal((studio.match(/<TabsTrigger value="[^"]+" className="min-h-11/g) || []).length, 5);
+  assert.match(command, /h-11 w-11 shrink-0/);
+  assert.match(command, /grid gap-4 md:grid-cols-2/);
+  assert.match(command, /Execution: /);
+  assert.match(command, /No code or tool inputs are stored by this catalog/);
+});
