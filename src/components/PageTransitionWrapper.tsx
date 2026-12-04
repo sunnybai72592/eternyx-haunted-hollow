@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { useAccessibility } from "@/components/AccessibilityProvider";
 
 interface PageTransitionWrapperProps {
   children: React.ReactNode;
@@ -9,7 +10,9 @@ interface PageTransitionWrapperProps {
 export const PageTransitionWrapper: React.FC<PageTransitionWrapperProps> = ({ children }) => {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const prefersReducedMotion = useReducedMotion();
+  const systemReducedMotion = useReducedMotion();
+  const { settings } = useAccessibility();
+  const prefersReducedMotion = Boolean(systemReducedMotion || settings.reducedMotion);
 
   const isExplore = location.pathname === "/explore";
   const scrollSearch = isExplore ? "" : location.search;
