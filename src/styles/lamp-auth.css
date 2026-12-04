@@ -28,18 +28,18 @@
 .lamp-auth-header { position: relative; z-index: 5; max-width: 1440px; margin: auto; padding: 30px 48px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .lamp-auth-brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: hsl(var(--foreground)); }
 .lamp-auth-brand svg { width: 24px; height: 24px; color: hsl(var(--primary)); }
-.auth-palette-dock { display: flex; gap: 2px; padding: 4px 8px; border: 1px solid hsl(var(--border)); border-radius: 30px; background: hsl(var(--card)/.8); box-shadow: 0 8px 24px hsl(var(--scene-shadow)/.15); }
-.auth-palette-button { padding: 8px; width: 40px; height: 40px; border-radius: 50%; background: transparent !important; }
-.auth-palette-button[data-swatch='cyan'] { --swatch: var(--swatch-cyan); }
-.auth-palette-button[data-swatch='violet'] { --swatch: var(--swatch-violet); }
-.auth-palette-button[data-swatch='emerald'] { --swatch: var(--swatch-emerald); }
-.auth-palette-button[data-swatch='bronze'] { --swatch: var(--swatch-bronze); }
-.auth-palette-button[data-swatch='rose'] { --swatch: var(--swatch-rose); }
-.auth-liquid-swatch { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: hsl(var(--scene-shadow)); background: radial-gradient(ellipse at 30% 20%, hsl(var(--foreground)/.75), transparent 48%), hsl(var(--swatch)); box-shadow: inset 0 -3px 4px hsl(var(--scene-shadow)/.3), 0 3px 6px hsl(var(--scene-shadow)/.3); transition: transform .3s; }
-.auth-palette-button[aria-pressed='true'] { box-shadow: 0 0 0 1px hsl(var(--swatch)/.65); }
-.auth-palette-button:hover .auth-liquid-swatch { transform: translateY(-2px); }
-.auth-palette-button:active .auth-liquid-swatch { transform: scale(.85, 1.08); }
-.auth-liquid-swatch svg { width: 13px; height: 13px; }
+.lamp-auth-page .auth-palette-dock { display: flex; gap: 2px; padding: 4px 8px; border: 1px solid hsl(var(--border)); border-radius: 30px; background: hsl(var(--card)/.8); box-shadow: 0 8px 24px hsl(var(--scene-shadow)/.15); }
+.lamp-auth-page .auth-palette-button { padding: 8px; width: 40px; height: 40px; flex-basis: 40px; border-radius: 50%; background: transparent !important; }
+.lamp-auth-page .auth-palette-button[data-swatch='cyan'] { --swatch: var(--swatch-cyan); }
+.lamp-auth-page .auth-palette-button[data-swatch='violet'] { --swatch: var(--swatch-violet); }
+.lamp-auth-page .auth-palette-button[data-swatch='emerald'] { --swatch: var(--swatch-emerald); }
+.lamp-auth-page .auth-palette-button[data-swatch='bronze'] { --swatch: var(--swatch-bronze); }
+.lamp-auth-page .auth-palette-button[data-swatch='rose'] { --swatch: var(--swatch-rose); }
+.lamp-auth-page .auth-liquid-swatch { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: hsl(var(--scene-shadow)); background: radial-gradient(ellipse at 30% 20%, hsl(var(--foreground)/.75), transparent 48%), hsl(var(--swatch)); box-shadow: inset 0 -3px 4px hsl(var(--scene-shadow)/.3), 0 3px 6px hsl(var(--scene-shadow)/.3); transition: transform .3s; }
+.lamp-auth-page .auth-palette-button[aria-pressed='true'] { box-shadow: 0 0 0 1px hsl(var(--swatch)/.65); }
+.lamp-auth-page .auth-palette-button:hover .auth-liquid-swatch { transform: translateY(-2px); }
+.lamp-auth-page .auth-palette-button:active .auth-liquid-swatch { transform: scale(.85, 1.08); }
+.lamp-auth-page .auth-liquid-swatch svg { width: 13px; height: 13px; }
 .lamp-auth-main { position: relative; max-width: 1100px; margin: 0 auto; padding: 24px 40px 40px; min-height: calc(100dvh - 180px); display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 70px; }
 .lamp-auth-scene { position: relative; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 .lamp-auth-intro { position: relative; z-index: 2; }
@@ -92,9 +92,9 @@
   .lamp-auth-header { padding: 18px 16px; gap: 8px; }
   .lamp-auth-brand { font-size: 14px; gap: 6px; }
   .lamp-auth-brand svg { width: 20px; }
-  .auth-palette-dock { padding: 3px; gap: 0; }
-  .auth-palette-button { width: 32px; height: 36px; padding: 6px; }
-  .auth-liquid-swatch { width: 21px; height: 21px; }
+  .lamp-auth-page .auth-palette-dock { padding: 3px; gap: 0; }
+  .lamp-auth-page .auth-palette-button { width: 32px; height: 36px; flex-basis: 32px; padding: 6px; }
+  .lamp-auth-page .auth-liquid-swatch { width: 21px; height: 21px; }
   .lamp-auth-main { display: flex; flex-direction: column; padding: 12px 24px 24px; gap: 0; min-height: auto; }
   .lamp-auth-scene { align-self: auto; width: 100%; display: grid; grid-template-columns: 1fr 124px; align-items: center; }
   .lamp-auth-intro h1 { font-size: 31px; margin: 12px 0; }

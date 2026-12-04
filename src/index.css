@@ -8,108 +8,35 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Hacker/Cyberpunk Theme - Enhanced */
-    --background: 0 0% 2%; /* Deeper black */
-    --foreground: 180 100% 75%; /* Electric cyan */
-
-    --card: 0 0% 5%; /* Darker gray */
-    --card-foreground: 180 100% 85%;
-
-    --popover: 0 0% 3%;
-    --popover-foreground: 180 100% 85%;
-
-    /* Electric Cyan Primary */
-    --primary: 180 100% 50%; /* Electric cyan #00FFFF */
-    --primary-foreground: 0 0% 0%;
-
-    /* Hot Pink Secondary */
-    --secondary: 320 100% 50%; /* Hot pink #FF0080 */
-    --secondary-foreground: 0 0% 0%;
-
-    --muted: 0 0% 8%;
-    --muted-foreground: 180 30% 70%;
-
-    /* Acid Green Accent */
-    --accent: 120 100% 50%; /* Acid green #00FF00 */
-    --accent-foreground: 0 0% 0%;
-
-    --destructive: 0 100% 50%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 180 100% 15%;
-    --input: 0 0% 6%;
-    --ring: 180 100% 50%;
-
+    /* Fixed semantic status colors and non-palette compatibility tokens.
+       The palette stylesheet owns all ordinary semantic surface colors. */
+    --destructive: 0 85% 65%;
+    --destructive-foreground: 0 0% 8%;
     --radius: 0.5rem;
-
-    /* Custom Cyberpunk Colors */
-    --cyber-cyan: 180 100% 50%;
-    --cyber-pink: 320 100% 50%;
-    --cyber-green: 120 100% 50%;
     --cyber-orange: 30 100% 50%;
     --cyber-purple: 270 100% 50%;
     --cyber-gray: 0 0% 15%;
-
-    /* Neon Colors */
-    --neon-green: 120 100% 50%;
-    --neon-blue: 200 100% 50%;
-    --neon-purple: 280 100% 50%;
-
-    /* Gradients */
-    --gradient-cyber: linear-gradient(135deg, hsl(var(--cyber-cyan)), hsl(var(--cyber-pink)));
-    --gradient-hologram: linear-gradient(45deg, hsl(var(--cyber-green)), hsl(var(--cyber-cyan)), hsl(var(--cyber-purple)));
+    --eternyx-space-1: 0.25rem;
+    --eternyx-space-2: 0.5rem;
+    --eternyx-space-3: 0.75rem;
+    --eternyx-space-4: 1rem;
+    --eternyx-space-6: 1.5rem;
+    --eternyx-type-display: clamp(2.5rem, 5vw, 4rem);
+    --eternyx-type-h1: clamp(1.875rem, 3vw, 2.5rem);
+    --eternyx-type-h2: clamp(1.375rem, 2vw, 1.75rem);
+    --eternyx-type-h3: 1.25rem;
+    --eternyx-type-body: 1rem;
+    --eternyx-type-support: 0.875rem;
+    --eternyx-elevation-1: 0 4px 14px hsl(0 0% 0% / .18);
+    --eternyx-elevation-2: 0 12px 32px hsl(0 0% 0% / .24);
+    --eternyx-motion-fast: 150ms;
+    --eternyx-motion-normal: 220ms;
 
     /* Animation timing */
     --transition-duration: 0.3s;
     --eternyx-font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --eternyx-font-code: 'Fira Code', ui-monospace, SFMono-Regular, Consolas, monospace;
     --eternyx-atmosphere-strength: 0.10;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  /* Accessibility: High contrast mode */
-  .high-contrast {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 100%;
-    --border: 0 0% 50%;
-    --primary: 180 100% 75%;
   }
 
   /* Accessibility: Keyboard navigation focus styles */
@@ -133,7 +60,7 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
     font-family: var(--eternyx-font-ui);
-    font-size: 1rem;
+    font-size: var(--eternyx-type-body);
     line-height: 1.5;
     overflow-x: hidden;
     position: relative;
@@ -293,19 +220,27 @@ All colors MUST be HSL.
 
   /* Professional typography scale */
   .text-display {
-    @apply text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight;
+    font-size: var(--eternyx-type-display);
+    line-height: 1.1;
+    @apply font-bold tracking-tight;
   }
 
   .text-heading-1 {
-    @apply text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight;
+    font-size: var(--eternyx-type-h1);
+    line-height: 1.2;
+    @apply font-bold tracking-tight;
   }
 
   .text-heading-2 {
-    @apply text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight;
+    font-size: var(--eternyx-type-h2);
+    line-height: 1.3;
+    @apply font-semibold tracking-tight;
   }
 
   .text-heading-3 {
-    @apply text-lg sm:text-xl md:text-2xl font-semibold;
+    font-size: var(--eternyx-type-h3);
+    line-height: 1.4;
+    @apply font-semibold;
   }
 
   .text-body-large {
@@ -313,11 +248,13 @@ All colors MUST be HSL.
   }
 
   .text-body {
-    @apply text-sm sm:text-base leading-normal;
+    font-size: var(--eternyx-type-body);
+    line-height: 1.5;
   }
 
   .text-body-small {
-    @apply text-xs sm:text-sm leading-normal;
+    font-size: var(--eternyx-type-support);
+    line-height: 1.5;
   }
 
   /* Skip link for screen readers */
@@ -706,31 +643,6 @@ All colors MUST be HSL.
   }
 }
 
-
-
-/* ETERNYX account appearance: the selected theme is applied at the document root. */
-html[data-eter-theme="matrix"] {
-  --background: 145 45% 4%;
-  --foreground: 142 70% 88%;
-  --card: 145 40% 7%;
-  --card-foreground: 142 70% 88%;
-  --popover: 145 40% 6%;
-  --popover-foreground: 142 70% 88%;
-  --primary: 142 71% 45%;
-  --primary-foreground: 145 50% 4%;
-  --secondary: 155 38% 15%;
-  --secondary-foreground: 142 70% 88%;
-  --muted: 145 28% 12%;
-  --muted-foreground: 142 22% 62%;
-  --accent: 142 71% 35%;
-  --accent-foreground: 145 50% 4%;
-  --border: 145 38% 18%;
-  --input: 145 38% 9%;
-  --ring: 142 71% 45%;
-  --cyber-cyan: 142 71% 45%;
-  --cyber-pink: 160 55% 35%;
-  --cyber-green: 142 71% 45%;
-}
 
 
 /* Design Evolution 2.0: one static, palette-aware atmosphere on the

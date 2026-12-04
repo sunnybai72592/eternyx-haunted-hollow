@@ -32,9 +32,14 @@ test("the palette choice survives refresh and updates across tabs", () => {
 
 test("one dock is used on auth and one global mount serves all other routes", () => {
   assert.match(atmosphere, /<EternyxPaletteDock\s*\/>/);
-  assert.match(app, /!isAuthPage && <EternyxPaletteDock floating\s*\/>/);
+  assert.match(app, /!isAuthPage && \(\s*<div className="eternyx-page-toolbar">\s*\{showBackButton && <BackButton \/>\}\s*<EternyxPaletteDock site\s*\/>/);
   assert.match(app, /applyEternyxPalette\(readEternyxPalette\(\)\)/);
-  assert.match(styles, /position: fixed; z-index: 65/);
+  const toolbar = styles.match(/\.eternyx-page-toolbar\s*\{([^}]*)\}/)?.[1];
+  assert.ok(toolbar);
+  assert.match(toolbar, /display: flex/);
+  assert.match(toolbar, /flex-wrap: wrap/);
+  assert.doesNotMatch(toolbar, /position:\s*fixed/);
+  assert.match(styles, /width: 44px; height: 44px/);
   assert.match(app, /applyAccountTheme\(profile\?\.preferences\?\.theme\)/);
 });
 

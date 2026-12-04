@@ -2,12 +2,12 @@ import { Check } from 'lucide-react';
 import { ETERNYX_PALETTES, useEternyxPalette } from '@/lib/eternyxPalette';
 import '@/styles/eternyx-palettes.css';
 
-/** Reusable swatch controls for /auth and the global upper-right corner. */
-export function EternyxPaletteDock({ floating = false }: { floating?: boolean }) {
+/** Reusable swatch controls for /auth and the shared in-flow page toolbar. */
+export function EternyxPaletteDock({ site = false }: { site?: boolean }) {
   const { palette, choosePalette } = useEternyxPalette();
   return (
     <div
-      className={floating ? 'eternyx-palette-floating auth-palette-dock' : 'auth-palette-dock'}
+      className={site ? 'eternyx-palette-site auth-palette-dock' : 'auth-palette-dock'}
       role="group"
       aria-label="ETERNYX color palette"
     >

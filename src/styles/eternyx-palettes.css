@@ -1,6 +1,7 @@
 /* Shared ETERNYX color engine: the /auth swatches apply to EVERY route.
    Palette variables are semantic. Account environment (dark/matrix/cyberpunk)
    remains a separate existing preference. */
+:root,
 :root[data-eternyx-palette] {
   --eternyx-color-hue: 181;
   --eternyx-color-saturation: 79%;
@@ -11,6 +12,7 @@
   --swatch-rose: 336 74% 74%;
   --scene-shadow: 0 0% 0%;
 }
+:root,
 :root[data-eternyx-palette='cyan'] {
   --eternyx-color-hue: 181;
   --eternyx-color-saturation: 79%;
@@ -51,14 +53,15 @@
   --neon-blue: 336 74% 74%; --neon-green: 270 64% 72%; --neon-purple: 315 62% 69%;
   --border: 336 15% 24%; --primary-foreground: 336 35% 7%;
 }
-/* Preserve readable neutral surface and text contrast even for saturated
-   accents; visual emphasis changes immediately on all semantic components. */
+/* Ordinary semantic colors have one authority, including the first paint
+   before React restores a saved palette. */
+:root,
 :root[data-eternyx-palette] {
   --foreground: 180 13% 93%;
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
   --secondary-foreground: var(--foreground);
-  --muted-foreground: 190 12% 69%;
+  --muted-foreground: 190 12% 73%;
   --background: var(--eternyx-color-hue) 17% 5%;
   --card: var(--eternyx-color-hue) 15% 9%;
   --popover: var(--eternyx-color-hue) 15% 9%;
@@ -80,20 +83,24 @@
   color-scheme: dark;
 }
 /* Account modes still affect surface tone, independently of accent palette. */
+:root[data-eter-theme='matrix'],
 :root[data-eternyx-palette][data-eter-theme='matrix'] {
   --background: 156 25% 4%; --card: 157 21% 8%; --muted: 155 16% 13%;
+  --popover: var(--card); --secondary: var(--muted); --input: 155 16% 20%;
 }
+:root[data-eter-theme='dark'],
 :root[data-eternyx-palette][data-eter-theme='dark'] {
   --background: 222 27% 5%; --card: 220 22% 9%; --muted: 219 14% 16%;
+  --popover: var(--card); --secondary: var(--muted); --input: 219 14% 22%;
 }
 .auth-palette-dock {
   display: flex; align-items: center; gap: 2px; padding: 4px 8px;
   border: 1px solid hsl(var(--border)); border-radius: 30px;
-  background: hsl(var(--card) / .94); box-shadow: 0 10px 36px hsl(0 0% 0% / .3);
+  background: hsl(var(--card) / .94); box-shadow: var(--eternyx-elevation-1);
   backdrop-filter: blur(18px);
 }
 .auth-palette-button {
-  display: grid; place-items: center; padding: 8px; width: 40px; height: 40px;
+  display: grid; place-items: center; padding: 8px; width: 44px; height: 44px; flex: 0 0 44px;
   border: 0; border-radius: 50%; background: transparent;
   cursor: pointer; touch-action: manipulation;
 }
@@ -106,20 +113,22 @@
   width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   color: hsl(0 0% 6%); background: radial-gradient(ellipse at 30% 20%, hsl(0 0% 100% / .55), transparent 48%), hsl(var(--swatch));
   box-shadow: inset 0 -3px 4px hsl(0 0% 0% / .3), 0 3px 6px hsl(0 0% 0% / .3);
-  transition: transform .25s;
+  transition: transform var(--eternyx-motion-fast);
 }
 .auth-liquid-swatch svg { width: 13px; height: 13px; }
 .auth-palette-button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px hsl(var(--swatch) / .85); }
 .auth-palette-button:hover .auth-liquid-swatch { transform: translateY(-2px); }
 .auth-palette-button:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
-.eternyx-palette-floating {
-  position: fixed; z-index: 65; right: max(1rem, env(safe-area-inset-right)); top: 94px;
+.eternyx-page-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: flex-end; gap: var(--eternyx-space-3);
+  margin: 0 auto var(--eternyx-space-4); max-width: 80rem;
 }
+.eternyx-page-toolbar > nav { margin-inline-end: auto; }
+.eternyx-palette-site { flex: 0 0 auto; max-width: 100%; }
 @media (max-width: 700px) {
   .auth-palette-dock { padding: 3px; gap: 0; }
-  .auth-palette-button { width: 32px; height: 36px; padding: 6px; }
   .auth-liquid-swatch { width: 21px; height: 21px; }
-  .eternyx-palette-floating { top: 91px; right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-liquid-swatch { transition: none; }
@@ -152,7 +161,7 @@
 .eternyx-settings-hero-glow {
   background:
     radial-gradient(ellipse at 80% 5%, hsl(var(--primary) / .14), transparent 35%),
-    linear-gradient(115deg, rgba(7,15,30,.98), rgba(9,18,34,.94) 58%, rgba(13,20,43,.92));
+    linear-gradient(115deg, hsl(var(--card) / .98), hsl(var(--background) / .94) 58%, hsl(var(--accent) / .065));
 }
 .eternyx-theme-gradient {
   background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--primary)));
@@ -164,14 +173,18 @@
 
 /* Accessibility preference is not a decorative hue: preserve legible foreground,
    background and border contrast while leaving the chosen accent available. */
+html.high-contrast,
 html.high-contrast[data-eternyx-palette] {
   --background: 0 0% 0%;
   --card: 0 0% 4%;
+  --popover: var(--card);
+  --muted: 0 0% 12%;
+  --secondary: var(--muted);
   --foreground: 0 0% 100%;
   --card-foreground: 0 0% 100%;
   --muted-foreground: 0 0% 85%;
   --border: 0 0% 68%;
-  --input: 0 0% 68%;
+  --input: 0 0% 40%;
 }
 
 /* Account hero treatment responds to all five choices, with legible dark
