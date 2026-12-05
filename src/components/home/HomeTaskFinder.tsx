@@ -14,7 +14,8 @@ export default function HomeTaskFinder() {
 
   function submit(value: string) {
     setQuery(value);
-    setChoices(findHomeTaskChoices(value, tools));
+    const found = findHomeTaskChoices(value, tools);
+    setChoices(found);
   }
 
   const resultCount = choices?.length ?? 0;
@@ -39,20 +40,20 @@ export default function HomeTaskFinder() {
             placeholder="For example: turn this image into a video"
             className="min-h-12 min-w-0 flex-1 rounded-lg bg-transparent pl-10 pr-10 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none sm:pr-3"
           />
-          {query && <button type="button" onClick={clearSearch} aria-label="Clear task search" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:right-[8.6rem]"><X className="h-4 w-4" /></button>}
+          {query && <button type="button" onClick={clearSearch} aria-label="Clear task search and suggestions" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:right-[8.6rem]"><X className="h-4 w-4" /></button>}
           <button type="submit" disabled={!canSearch} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40">
             Find my tool <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span id="home-task-hint" className="text-xs text-muted-foreground">Try:</span>
+        <span id="home-task-hint" className="text-xs text-muted-foreground"><span className="sr-only">Results are suggestions, not executed tools. </span>Try:</span>
         {examples.map(example => <button key={example} type="button" onClick={() => submit(example)} className="min-h-9 rounded-md text-xs font-medium text-muted-foreground underline decoration-border underline-offset-4 transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{example}</button>)}
       </div>
       <div id="home-task-results" role="status" aria-live="polite" aria-atomic="true">
         {choices && (
           <div className="mt-4 rounded-xl border border-border bg-card/70 p-4">
-            <p className="text-xs font-medium text-muted-foreground">{resultCount ? `${resultCount} suggested ${resultCount === 1 ? "destination" : "destinations"}` : "No suggestions found"}</p>
+            <p className="text-xs font-medium text-muted-foreground">{resultCount ? `${resultCount} suggested ${resultCount === 1 ? "tool" : "tools"}` : "No matching tool found"}</p>
             {choices.length ? (
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {choices.map(choice => (

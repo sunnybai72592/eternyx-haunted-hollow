@@ -8,7 +8,7 @@ const gridScreens = [
   "src/pages/Profile.tsx",
   "src/pages/Settings.tsx",
   "src/pages/BlackHatPentesting.tsx",
-  "src/components/home/SectionSelector.tsx",
+  "src/styles/home-universe.css",
 ];
 
 test("remaining decorative grids and glow dots follow the active palette", () => {
@@ -17,7 +17,7 @@ test("remaining decorative grids and glow dots follow the active palette", () =>
     assert.doesNotMatch(source, /rgba\(148,163,184,\.12\)/, file);
     assert.doesNotMatch(source, /rgba\(103,232,249,\.9\)/, file);
     assert.doesNotMatch(source, /rgba\(196,181,253,\.9\)/, file);
-    assert.match(source, /hsl\(var\(--(?:primary|accent)\)\//, file);
+    assert.match(source, /hsl\(var\(--(?:primary|accent)\) ?\//, file);
   }
 });
 

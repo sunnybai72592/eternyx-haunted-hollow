@@ -10,7 +10,7 @@ const store = read('src/lib/eternyxPalette.ts');
 const app = read('src/App.tsx');
 
 test('all five refined accent options drive the same root hue and semantic tokens', () => {
-  const hues = {cyan: 226, violet: 270, emerald: 157, bronze: 28, rose: 336};
+  const hues = {cyan: 185, violet: 270, emerald: 157, bronze: 28, rose: 336};
   for (const [name, hue] of Object.entries(hues)) {
     const section = palette.split(":root[data-eternyx-palette='" + name + "'] {")[1]?.split('}')[0];
     assert.ok(section, name + ' palette definition missing');
@@ -52,7 +52,7 @@ test('errors, statuses and security alerts retain their explicit semantic colors
 
 test('formerly fixed core neon glows now derive from palette variables', () => {
   for (const path of [
-    'src/components/home/SectionSelector.tsx',
+    'src/styles/home-universe.css',
     'src/pages/AccountCenter.tsx',
     'src/pages/Profile.tsx',
     'src/components/AuthModal.tsx',

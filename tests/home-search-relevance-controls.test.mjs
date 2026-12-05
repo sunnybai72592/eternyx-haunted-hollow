@@ -68,7 +68,7 @@ test("7: accessible control and status are keyboard-friendly", () => {
 });
 
 test("8: result lists have stable keys even when two tools have identical names", () => {
-  assert.ok(source.includes('choices.map(choice => <div key={choice.route}>'));
+  assert.match(source, /choices\.map\(choice => \(?\s*<Link key=\{choice\.route\}/);
   assert.match(helper,/seen\.has\(tool\.route\)/);
 });
 

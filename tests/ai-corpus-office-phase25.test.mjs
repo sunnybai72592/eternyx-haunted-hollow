@@ -11,7 +11,7 @@ const core=url(compile(await read("src/lib/ai/document-corpus-tools.ts")));
 const zipUrl=url(compile(await read("src/lib/ai/document-corpus-office-zip.ts")));
 const zipApi=await import(zipUrl);
 const api=await import(url(compile(await read("src/lib/ai/document-corpus-office.ts")).replace('"./document-corpus-office-zip"',JSON.stringify(zipUrl)).replace('"./document-corpus-tools"',JSON.stringify(core))));
-const parse=text=>new DOMParser({errorHandler:{warning:()=>{throw Error("XML warning")},error:()=>{throw Error("XML error")},fatalError:()=>{throw Error("XML fatal")}}}).parseFromString(text,"application/xml");
+const parse=text=>new DOMParser({onError:(level)=>{throw Error("XML "+level)}}).parseFromString(text,"application/xml");
 function crc(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
 function zip(entries,deflate=false){
  const local=[],central=[];let offset=0;

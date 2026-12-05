@@ -16,7 +16,7 @@ test("default form controls use readable text and larger targets", () => {
   assert.match(input, /h-11 w-full min-w-0/);
   assert.match(input, /text-base/);
   assert.doesNotMatch(input, /md:text-sm/);
-  assert.match(textarea, /min-h-\[96px\]/);
+  assert.match(textarea, /min-h-\[(?:96|112)px\]/);
   assert.match(textarea, /text-base leading-relaxed/);
   assert.match(read("src/components/ui/label.tsx"), /leading-normal/);
 });

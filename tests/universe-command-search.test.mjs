@@ -39,7 +39,7 @@ test("multiword search ranks exact titles, retains distinct tools sharing routes
 });
 test("command shell preserves auth route exclusion and uses the existing accessible dialog", () => {
   const component = read("src/components/UniverseCommandSearch.tsx");
-  assert.match(app, /location\.pathname !== '\/reset-password' && <UniverseCommandSearch \/>/);
+  assert.match(read("src/components/MobileResponsiveNavigation.tsx"), /location\.pathname !== '\/reset-password' && <UniverseCommandSearch \/>/);
   assert.match(component, /<DialogTitle/);
   assert.match(component, /<DialogDescription/);
   assert.match(component, /event\.isComposing/);

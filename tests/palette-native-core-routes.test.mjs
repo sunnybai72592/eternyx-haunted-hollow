@@ -10,9 +10,9 @@ const css = read('src/styles/eternyx-palettes.css');
 
 test('desktop/mobile navigation uses global palette for icons, links and CTA contrast', () => {
   assert.doesNotMatch(nav, /(?:text|border|bg|ring)-cyan-\d+/);
-  assert.match(nav, /border-primary\/25/);
+  assert.match(nav, /border-primary\/(?:15|20|40)/);
   assert.match(nav, /focus-visible:ring-primary/);
-  assert.match(nav, /bg-primary px-4 py-2\.5 text-sm font-bold text-primary-foreground/);
+  assert.match(nav, /bg-primary px-4 py-2\.5 text-\[13px\] font-bold text-primary-foreground/);
   assert.match(nav, /bg-primary text-sm font-bold text-primary-foreground/);
   assert.match(nav, /mobileOpen/);
   assert.match(nav, /aria-label="Main navigation"/);

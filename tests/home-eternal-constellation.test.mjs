@@ -7,9 +7,9 @@ const scene = read('src/components/home/EternalConstellation.tsx');
 const css = read('src/components/home/eternal-constellation.css');
 const home = read('src/components/home/SectionSelector.tsx');
 
-test('1: homepage retains the constellation and six-pillar links', () => {
-  assert.match(home, /import EternalConstellation from "\.\/EternalConstellation"/);
-  assert.match(home, /<EternalConstellation \/>/);
+test('1: homepage shows the interactive universe map and six-pillar links', () => {
+  assert.match(home, /import UniverseMap from "\.\/UniverseMap"/);
+  assert.match(home, /<UniverseMap \/>/);
   assert.doesNotMatch(home, /Abstract illustration of the connected ETERNYX ecosystem/);
   assert.match(home, /ecosystemPillars\.map/);
   assert.match(home, /id="pillars"/);

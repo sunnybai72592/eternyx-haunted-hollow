@@ -30,8 +30,8 @@ test('accent selections do not tint ordinary surfaces', () => {
     assert.match(rule, /--primary:/);
     assert.doesNotMatch(rule, /--(?:background|card|popover|muted|input|secondary):/);
   }
-  assert.match(palette, /--background: 226 49% 8%/);
-  assert.match(palette, /--card: 224 41% 12%/);
+  assert.match(palette, /--background: 222 34% 6%/);
+  assert.match(palette, /--card: 220 26% 9%/);
   assert.match(palette, /--sidebar-primary: var\(--primary\)/);
 });
 
@@ -44,8 +44,8 @@ test('core pillars and account pages use shared palette surfaces rather than rig
     'src/pages/AIImageStudio.tsx',
     'src/pages/Profile.tsx',
     'src/pages/AccountCenter.tsx',
-    'src/components/home/SectionSelector.tsx',
   ];
+  assert.match(read('src/styles/home-universe.css'), /hsl\(var\(--(?:background|card)\)/);
   for (const path of routes) {
     const content = read(path);
     assert.match(content, /bg-(?:background|card)(?:\b|\/)/, path);

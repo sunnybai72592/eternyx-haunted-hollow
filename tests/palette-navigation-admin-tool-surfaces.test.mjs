@@ -26,8 +26,8 @@ test('main navigation, mobile menu, footer and account surfaces honor the global
     assert.doesNotMatch(source, /bg-\[#[a-f0-9]{6}\]/i, path);
   }
   assert.match(read('src/components/MobileResponsiveNavigation.tsx'), /bg-background\/95/);
-  assert.match(read('src/components/MobileResponsiveNavigation.tsx'), /bg-card\/\[\.98\]/);
-  assert.match(read('src/components/Footer.tsx'), /hsl\(var\(--primary\)\/\.8\)/);
+  assert.match(read('src/components/MobileResponsiveNavigation.tsx'), /bg-card p-4 shadow-2xl/);
+  assert.match(read('src/components/Footer.tsx'), /border-primary\/25 bg-primary\/\[0\.06\] text-primary/);
   assert.match(read('src/components/ProfileAvatarUploader.tsx'), /hsl\(var\(--primary\)\/\.045\)/);
 });
 
