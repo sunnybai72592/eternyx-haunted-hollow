@@ -26,7 +26,7 @@ class FixedBootTest(unittest.TestCase):
         baseline=b.boot_argv(*paths,512)
         target=b.boot_argv(*paths,128)
         baseline[baseline.index("-m")+1]="128M"
-        baseline[baseline.index("-append")+1]+=" swiotlb=4096 eternyx_fixed_lowmem=1"
+        baseline[baseline.index("-append")+1]+=" swiotlb=2048 eternyx_fixed_lowmem=1"
         self.assertEqual(target,baseline)
         self.assertNotIn("swiotlb=noforce",target[target.index("-append")+1])
         for memory in (0,127,129,256,1024,128.0,"128",True):
@@ -60,9 +60,29 @@ class FixedBootTest(unittest.TestCase):
         self.assertNotIn("private",str(diagnostics))
         for data in (b"ETERNYX_FIXED_CHILD_EXIT=256",b"ETERNYX_FIXED_CHILD_EXIT=0\nETERNYX_FIXED_CHILD_EXIT=1",b"ETERNYX_FIXED_CHILD_EXIT=secret"):
             self.assertIsNone(b.console_diagnostics(data)["childExitCode"])
+    def test_distinguish_resource_termination_evidence(self):
+        raw=(b"Failed to reserve memory for crashkernel\n"
+             b"ETERNYX_FIXED_NODE_LAUNCH\n"
+             b"ETERNYX_FIXED_CHILD_SIGNAL=9\n"
+             b"ETERNYX_FIXED_CHILD_CPU_MS=5001\n"
+             b"ETERNYX_FIXED_GUEST_OOM_KILL_DELTA=0\n")
+        d=b.console_diagnostics(raw)
+        self.assertFalse(d["v8_reservation_failure"])
+        self.assertTrue(d["cpuHardLimitConsistent"])
+        self.assertFalse(d["kernelOomEvidence"])
+        d=b.console_diagnostics(raw.replace(b"5001",b"100").replace(b"DELTA=0",b"DELTA=1"))
+        self.assertFalse(d["cpuHardLimitConsistent"])
+        self.assertTrue(d["kernelOomEvidence"])
+        self.assertTrue(b.console_diagnostics(raw+b"Failed to reserve virtual memory for CodeRange\n")["v8_reservation_failure"])
+        self.assertFalse(b.console_diagnostics(b"Failed to reserve virtual memory for CodeRange\n")["v8_reservation_failure"])
+        self.assertTrue(b.console_diagnostics(b"oom-kill:constraint=CONSTRAINT_NONE")["kernelOomEvidence"])
+        self.assertIsNone(b.console_diagnostics(b"private value")["guestOomKillDelta"])
+        success=b.RESULT+b"\n"+b.PASS+b"\n"+b.POWER_DOWN+b"\n"
+        for failure in (b"oom-kill:constraint=CONSTRAINT_NONE\n",b"ETERNYX_FIXED_GUEST_OOM_KILL_DELTA=1\n"):
+            with self.assertRaises(RuntimeError): b.verify_console(success+failure,0)
     def test_native_fixed_profile_contract(self):
         src=(ROOT/"infrastructure/developer/guest-smoke/init.c").read_text()
-        for flag in ("--jitless","--max-old-space-size=16","--max-semi-space-size=1","--v8-pool-size=1"):
+        for flag in ("--jitless","--lite-mode","--max-old-space-size=16","--max-semi-space-size=1","--v8-pool-size=1"):
             self.assertEqual(src.count('"'+flag+'"'),1)
         self.assertIn('cpu={5,5}',src)
         self.assertIn('setuid(65534)',src)
