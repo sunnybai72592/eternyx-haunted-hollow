@@ -10,3 +10,9 @@
 - [x] AI Video Studio: real text/image-to-video generation from the studio
 - [x] Full visual redesign: design tokens, navigation, homepage, shared components and responsive verification
 - [ ] Update legacy source-structural test expectations for the redesigned homepage/navigation; full suite has 44 failures (browser flows and typecheck pass) — paused for available credits
+- [x] Phase 1a: Cybersecurity Hub workbenches grouped into four clear clusters with quick-jump links
+- [ ] Phase 1b: Same tidy grouping for Developer Studio, AI and other worlds
+- [ ] Phase 2: Cybersecurity & Dev Labs interactivity (CTF, range, XP)
+- [ ] Phase 3: Data & runtime stability (missing service/team tables)
+- [ ] Phase 4: AI Video Studio polish (clip vault, presets)
+- [ ] Phase 5: Guided user journeys / missions
