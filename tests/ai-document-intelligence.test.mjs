@@ -19,8 +19,10 @@ const file = (name, text, type = "text/plain") => ({
 test("AI Document Intelligence has an authenticated route and Arsenal link", () => {
   assert.ok(app.includes('const AIDocumentIntelligence = lazy(() => import("./pages/AIDocumentIntelligence"));'));
   assert.ok(app.includes('path="/ai-arsenal/documents" element={<RequireAuth><AIDocumentIntelligence /></RequireAuth>}'));
-  assert.ok(hub.includes('to="/ai-arsenal/documents"'));
-  assert.ok(hub.includes("Local workspace ready · AI disabled"));
+  assert.ok(hub.includes('"AI Document Intelligence": "/ai-arsenal/documents"'));
+  assert.ok(hub.includes("route: studioRoutes[studio.name]"));
+  assert.ok(hub.includes("<Link to={studio.route}>"));
+  assert.ok(hub.includes("Local tools + opt-in AI Chat"));
 });
 
 test("supported local text files are loaded with bounded sizes and distinct types", async () => {

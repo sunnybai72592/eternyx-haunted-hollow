@@ -327,7 +327,7 @@ def settings_palette(page):
     page.on("request", observe)
     surfaces = set()
     accent = root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()")
-    for name, mode in [("Midnight Indigo", "cyberpunk"), ("Graphite", "dark"), ("Forest Slate", "matrix")]:
+    for name, mode in [("Deep Space", "cyberpunk"), ("Graphite", "dark"), ("Verdant", "matrix")]:
         button = page.get_by_role("button", name=name, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
@@ -337,13 +337,13 @@ def settings_palette(page):
     assert len(surfaces) == 3, "Each surface theme must change actual semantic colors"
     assert not profile_writes, "Cosmetic theme choices must not write profile records"
     page.reload()
-    expect(page.get_by_role("button", name="Forest Slate", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="Verdant", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
     page.goto(ORIGIN + "/developer-studio")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
-    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "145"
+    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "150"
     page.goto(ORIGIN + "/settings")
-    page.get_by_role("button", name="Midnight Indigo", exact=True).click()
+    page.get_by_role("button", name="Deep Space", exact=True).click()
     expect(root).to_have_attribute("data-eter-theme", "cyberpunk")
     page.remove_listener("request", observe)
 
@@ -710,7 +710,27 @@ def design_foundation(page):
     assert page.evaluate("getComputedStyle(document.body).animationName") == "none"
     for pseudo in ["::before", "::after"]:
         assert page.evaluate("(pseudo) => getComputedStyle(document.body, pseudo).content", pseudo) in ("none", "normal")
-    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith("Inter")
+    # Design Evolution 3.0 intentionally replaced Inter with Manrope for UI,
+    # Space Grotesk for headings and Fira Code for technical content.
+    # Inspect the computed cascade, not merely the declared CSS variables.
+    families = page.evaluate("""() => {
+      const firstFamily = el => getComputedStyle(el).fontFamily.split(',')[0]
+        .trim().replace(/^["']|["']$/g, '');
+      const heading = document.createElement('h2');
+      const code = document.createElement('code');
+      const probe = document.createElement('div');
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.append(heading, code);
+      document.body.append(probe);
+      try {
+        return {body: firstFamily(document.body), heading: firstFamily(heading),
+          code: firstFamily(code)};
+      } finally {
+        probe.remove();
+      }
+    }""")
+    assert families == {"body": "Manrope", "heading": "Space Grotesk", "code": "Fira Code"}, families
     expect(page.locator("html")).to_have_class(re.compile(r"\beternyx-reduced-motion\b"))
     assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
     # Test the actual computed root cascade across the five accents and all
@@ -744,8 +764,12 @@ def design_foundation(page):
           root.dataset.eterTheme = 'cyberpunk';
           root.classList.remove('dark');
           const primary = token('--primary');
+          // Deep Space (Design Evolution 3.0) retains the five stored IDs.
+          // The unset first-paint palette must match the explicit cyan option.
+          const expectedPrimary = {"cyan":"185 88% 65%","violet":"270 43% 77%","emerald":"157 36% 72%","bronze":"28 42% 74%","rose":"336 42% 77%"};
+          const expected = expectedPrimary[palette ?? 'cyan'];
+          if (primary !== expected) throw new Error(`Palette ${palette ?? 'fallback'}: expected ${expected}, got ${primary}`);
           if (palette !== undefined) colors.add(primary);
-          else if (primary !== '226 100% 74%') throw new Error(`Indigo fallback: ${primary}`);
           const surfaces = new Set();
           for (const mode of ['cyberpunk','dark','matrix']) {
             root.dataset.eterTheme = mode;
@@ -784,7 +808,7 @@ def design_foundation(page):
         delete root.dataset.eternyxPalette;
         root.dataset.eterTheme = 'cyberpunk';
         root.classList.remove('dark');
-        return colors.size === 5 && token('--primary') === '226 100% 74%';
+        return colors.size === 5 && token('--primary') === '185 88% 65%';
       } finally {
         restore('eternyxPalette', original.palette);
         restore('eterTheme', original.mode);
@@ -797,10 +821,26 @@ def design_foundation(page):
     expect(toolbar.get_by_role("navigation", name="Page navigation")).to_be_visible()
     expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     assert toolbar.evaluate("(el) => getComputedStyle(el).position") != "fixed"
-    back = toolbar.get_by_role("navigation", name="Page navigation").bounding_box()
-    search = toolbar.get_by_role("button", name="Search Eternyx").bounding_box()
-    assert back["x"] + back["width"] <= search["x"] + 1 or back["y"] + back["height"] <= search["y"] + 1
-    assert search["x"] >= 0 and search["x"] + search["width"] <= page.viewport_size["width"] + 1
+    # Design Evolution 3.0 moved global search to the shared header.
+    # Keep checking both real controls for visibility, containment and overlap.
+    back_nav = toolbar.get_by_role("navigation", name="Page navigation")
+    main_nav = page.get_by_role("navigation", name="Main navigation", exact=True)
+    trigger = main_nav.get_by_role("button", name="Search Eternyx", exact=True)
+    expect(main_nav).to_be_visible()
+    expect(trigger).to_be_visible()
+    expect(page.get_by_role("button", name="Search Eternyx", exact=True)).to_have_count(1)
+    expect(toolbar.get_by_role("button", name="Search Eternyx", exact=True)).to_have_count(0)
+    back = back_nav.bounding_box()
+    search = trigger.bounding_box()
+    header = main_nav.bounding_box()
+    assert back and search and header, (back, search, header)
+    for bounds in (back, search):
+        assert bounds["width"] > 0 and bounds["height"] > 0, bounds
+        assert bounds["x"] >= -1 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1, bounds
+        assert bounds["y"] >= -1 and bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1, bounds
+    assert search["x"] >= header["x"] - 1 and search["x"] + search["width"] <= header["x"] + header["width"] + 1
+    assert search["y"] >= header["y"] - 1 and search["y"] + search["height"] <= header["y"] + header["height"] + 1
+    assert back["y"] >= header["y"] + header["height"] - 1, (back, header)
 
 
 def shared_readability(page):
@@ -876,8 +916,10 @@ def universe_command_search(page):
     page.goto(ORIGIN + "/")
     trigger = page.get_by_role("button", name="Search Eternyx", exact=True)
     expect(trigger).to_be_visible()
-    field = page.get_by_label("What would you like to do?")
+    field = page.get_by_role("searchbox", name="Describe your task", exact=True)
+    expect(field).to_be_visible()
     field.focus()
+    expect(field).to_be_focused()
     page.keyboard.press("Control+k")
     expect(page.get_by_role("dialog", name="Search Eternyx")).to_have_count(0)
     trigger.click()
@@ -958,24 +1000,28 @@ def cybersecurity_presentation(page):
     expect(page.locator("main")).to_have_count(1)
     domains = page.get_by_role("region", name="Six connected security domains")
     tools = page.get_by_role("region", name="Security workbenches")
+    # Count destination cards separately from in-page group navigation.
+    cards = tools.get_by_role("link").and_(tools.locator('a[href^="/"]'))
+    group_navigation = tools.get_by_role("navigation", name="Jump to a workbench group", exact=True)
+    expect(group_navigation.get_by_role("link")).to_have_count(4)
     expect(domains.get_by_role("link")).to_have_count(6)
-    expect(tools.get_by_role("link")).to_have_count(28)
+    expect(cards).to_have_count(28)
     expect(tools.get_by_text("28 of 28 destinations", exact=True)).to_be_visible()
     expect(page.get_by_text("Responsible testing boundary", exact=True)).to_be_visible()
-    assert tools.locator("a p").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 14
+    assert cards.first.locator("p").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 14
     search = page.get_by_role("textbox", name="Search cybersecurity domains and tools")
     assert search.evaluate("el => el.offsetHeight") >= 44
     search.fill("AWS IAM policy review")
-    expect(tools.get_by_role("link")).to_have_count(1)
+    expect(cards).to_have_count(1)
     expect(tools.get_by_role("link", name=re.compile("AWS IAM policy review"))).to_have_attribute("href", "/cybersecurity/aws-iam-policy")
     mode = page.get_by_role("combobox", name="Filter security workbenches by execution type")
     assert mode.evaluate("el => el.offsetHeight") >= 44
     mode.select_option("Deployment-gated")
-    expect(tools.get_by_role("link")).to_have_count(0)
+    expect(cards).to_have_count(0)
     search.clear()
-    expect(tools.get_by_role("link")).to_have_count(2)
+    expect(cards).to_have_count(2)
     mode.select_option("All execution types")
-    expect(tools.get_by_role("link")).to_have_count(28)
+    expect(cards).to_have_count(28)
     for region in [domains, tools]:
         assert region.evaluate("""el => [...el.querySelectorAll('a')].every(link => {
           const r = link.getBoundingClientRect();
@@ -1028,23 +1074,24 @@ def home_task_finder(page):
     }"""), "Universe navigation nodes must fit inside the map"
     if page.viewport_size["width"] < 640:
         assert scene.locator(".universe-map__node").first.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") >= 12
-    field = page.get_by_label("Describe your task")
+    field = page.get_by_role("searchbox", name="Describe your task", exact=True)
+    suggestions = page.locator("#home-task-results")
     field.fill("Can you check my domain please?")
     field.press("Enter")
-    expect(page.get_by_role("link", name="Check a domain’s DNS")).to_have_attribute("href", "/cybersecurity/dns")
+    expect(suggestions.get_by_role("link", name="Check a domain’s DNS")).to_have_attribute("href", "/cybersecurity/dns")
     page.get_by_role("button", name="Make a video", exact=True).click()
-    expect(page.get_by_text("browser-based V33 model", exact=False)).to_be_visible()
-    expect(page.get_by_role("link", name=re.compile("Open Video Studio"))).to_have_attribute("href", "/ai-arsenal/video")
+    expect(suggestions.get_by_text("browser-based V33 model", exact=False)).to_be_visible()
+    expect(suggestions.get_by_role("link", name=re.compile("Open Video Studio"))).to_have_attribute("href", "/ai-arsenal/video")
     field.fill("zzzqqq")
     field.press("Enter")
-    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_be_visible()
-    page.get_by_role("button", name="Clear task search", exact=True).click()
+    expect(suggestions.get_by_role("link", name=re.compile("Browse all worlds"))).to_be_visible()
+    page.get_by_role("button", name="Clear task search and suggestions", exact=True).click()
     expect(field).to_have_value("")
-    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_have_count(0)
+    expect(suggestions.get_by_role("link", name=re.compile("Browse all worlds"))).to_have_count(0)
     expect(page.locator("#pillars h3")).to_have_count(6)
     page.get_by_role("button", name="Learn something").click()
     expect(page).to_have_url(ORIGIN + "/")
-    education_link = page.get_by_role("link", name="Explore education")
+    education_link = suggestions.get_by_role("link", name="Explore education")
     expect(education_link).to_have_attribute("href", "/education")
     education_link.click()
     expect(page).to_have_url(ORIGIN + "/education")
@@ -1062,14 +1109,14 @@ def ai_arsenal_presentation(page):
     }
     for title, path in routes.items():
         expect(directory.get_by_role("heading", name=title, exact=True)).to_be_visible()
-        link = directory.get_by_role("link", name="Review " + title, exact=True)
+        link = directory.get_by_role("link", name="Open " + title, exact=True)
         expect(link).to_have_attribute("href", "/ai-arsenal/" + path)
         assert link.evaluate("el => el.offsetHeight >= 44")
         assert link.evaluate("""el => {
             const r = el.getBoundingClientRect();
             return r.left >= -1 && r.right <= innerWidth + 1;
         }""")
-    expect(directory.get_by_text("No video is generated yet.", exact=False)).to_be_visible()
+    expect(directory.get_by_text("in-browser Eternyx V33 model", exact=False)).to_be_visible()
     expect(directory.get_by_text("Planned · not available", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Open ETERNYX AI")).to_have_attribute("href", "/eternyx-ai")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

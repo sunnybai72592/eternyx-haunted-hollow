@@ -17,8 +17,10 @@ const writing = await import("data:text/javascript;base64," + Buffer.from(compil
 test("writing workspace is reachable through an authenticated lazy-loaded route and hub", () => {
   assert.match(app, /const AIWritingStudio = lazy\(\(\) => import\("\.\/pages\/AIWritingStudio"\)\)/);
   assert.match(app, /path="\/ai-arsenal\/writing" element={<RequireAuth><AIWritingStudio \/><\/RequireAuth>}/);
-  assert.match(hub, /to="\/ai-arsenal\/writing"/);
-  assert.match(hub, /Local workspace ready · AI disabled/);
+  assert.ok(hub.includes('"AI Writing Studio": "/ai-arsenal/writing"'));
+  assert.ok(hub.includes("route: studioRoutes[studio.name]"));
+  assert.ok(hub.includes("<Link to={studio.route}>"));
+  assert.ok(hub.includes("Local tools + opt-in AI Chat"));
 });
 
 test("prepare four task modes without executing AI requests", () => {

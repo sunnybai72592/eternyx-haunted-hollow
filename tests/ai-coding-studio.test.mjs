@@ -16,8 +16,10 @@ const local = await import("data:text/javascript;base64," + Buffer.from(output).
 test("Coding Studio has a protected lazy route and explicit directory link", () => {
   assert.ok(app.includes('const AICodingStudio = lazy(() => import("./pages/AICodingStudio"));'));
   assert.ok(app.includes('path="/ai-arsenal/coding" element={<RequireAuth><AICodingStudio /></RequireAuth>}'));
-  assert.ok(hub.includes('to="/ai-arsenal/coding"'));
-  assert.ok(hub.includes('Local workspace ready · AI disabled'));
+  assert.ok(hub.includes('"AI Coding Studio": "/ai-arsenal/coding"'));
+  assert.ok(hub.includes("route: studioRoutes[studio.name]"));
+  assert.ok(hub.includes("<Link to={studio.route}>"));
+  assert.ok(hub.includes('Local tools + opt-in AI Chat'));
 });
 
 test("source inspection reports exact line and character metrics and tracked patterns", () => {
