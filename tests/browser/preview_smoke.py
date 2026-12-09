@@ -764,8 +764,12 @@ def design_foundation(page):
           root.dataset.eterTheme = 'cyberpunk';
           root.classList.remove('dark');
           const primary = token('--primary');
+          // Deep Space (Design Evolution 3.0) retains the five stored IDs.
+          // The unset first-paint palette must match the explicit cyan option.
+          const expectedPrimary = {"cyan":"185 88% 65%","violet":"270 43% 77%","emerald":"157 36% 72%","bronze":"28 42% 74%","rose":"336 42% 77%"};
+          const expected = expectedPrimary[palette ?? 'cyan'];
+          if (primary !== expected) throw new Error(`Palette ${palette ?? 'fallback'}: expected ${expected}, got ${primary}`);
           if (palette !== undefined) colors.add(primary);
-          else if (primary !== '226 100% 74%') throw new Error(`Indigo fallback: ${primary}`);
           const surfaces = new Set();
           for (const mode of ['cyberpunk','dark','matrix']) {
             root.dataset.eterTheme = mode;
@@ -804,7 +808,7 @@ def design_foundation(page):
         delete root.dataset.eternyxPalette;
         root.dataset.eterTheme = 'cyberpunk';
         root.classList.remove('dark');
-        return colors.size === 5 && token('--primary') === '226 100% 74%';
+        return colors.size === 5 && token('--primary') === '185 88% 65%';
       } finally {
         restore('eternyxPalette', original.palette);
         restore('eterTheme', original.mode);
