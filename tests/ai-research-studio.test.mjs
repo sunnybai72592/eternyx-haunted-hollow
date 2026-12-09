@@ -20,8 +20,10 @@ const entry = (sourceId = "s1", id = "e1", stance = "supports") => ({
 test("Research Studio has an authenticated route and explicit Arsenal link", () => {
   assert.ok(app.includes('const AIResearchStudio = lazy(() => import("./pages/AIResearchStudio"));'));
   assert.ok(app.includes('path="/ai-arsenal/research" element={<RequireAuth><AIResearchStudio /></RequireAuth>}'));
-  assert.ok(hub.includes('to="/ai-arsenal/research"'));
-  assert.ok(hub.includes("Local workspace ready · AI disabled"));
+  assert.ok(hub.includes('"AI Research Studio": "/ai-arsenal/research"'));
+  assert.ok(hub.includes("route: studioRoutes[studio.name]"));
+  assert.ok(hub.includes("<Link to={studio.route}>"));
+  assert.ok(hub.includes("Local tools + opt-in AI Chat"));
 });
 
 test("URL normalization requires HTTPS without embedded credentials", () => {

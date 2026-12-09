@@ -17,7 +17,9 @@ const external = { id: "s2", title: "Send update", details: "Ask the owner befor
 test("Agent Studio has protected lazy-loaded route and explicit navigation link", () => {
   assert.ok(app.includes('const AIAgentsStudio = lazy(() => import("./pages/AIAgentsStudio"));'));
   assert.ok(app.includes('path="/ai-arsenal/agents" element={<RequireAuth><AIAgentsStudio /></RequireAuth>}'));
-  assert.ok(hub.includes('to="/ai-arsenal/agents"'));
+  assert.ok(hub.includes('"AI Agents Studio": "/ai-arsenal/agents"'));
+  assert.ok(hub.includes("route: studioRoutes[studio.name]"));
+  assert.ok(hub.includes("<Link to={studio.route}>"));
   assert.ok(hub.includes("optional AI Chat step suggestions"));
 });
 test("steps are proposed, bounded and external actions always require approval", () => {

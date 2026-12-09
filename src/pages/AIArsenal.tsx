@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import ToolGroupDirectory from "@/components/tools/ToolGroupNav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const plannedStudios = [
@@ -56,6 +57,29 @@ const plannedStudios = [
     description: "Create and review local agent plans with optional AI Chat step suggestions and safety critiques; no autonomous agent or external execution.",
     icon: Bot,
   },
+];
+
+const studioRoutes: Record<string, string> = {
+  "AI Image Studio": "/ai-arsenal/image", "AI Writing Studio": "/ai-arsenal/writing", "AI Audio Studio": "/ai-arsenal/audio",
+  "AI Coding Studio": "/ai-arsenal/coding", "AI Document Intelligence": "/ai-arsenal/documents", "AI Research Studio": "/ai-arsenal/research", "AI Agents Studio": "/ai-arsenal/agents",
+};
+const studioGroupOf: Record<string, string> = {
+  "AI Image Studio": "create", "AI Writing Studio": "create", "AI Audio Studio": "create",
+  "AI Coding Studio": "think", "AI Document Intelligence": "think", "AI Research Studio": "think", "AI Agents Studio": "automate",
+};
+const studioGroups = [
+  { id: "create", title: "Create", summary: "Video, images, writing and audio." },
+  { id: "think", title: "Understand & build", summary: "Code, documents and research." },
+  { id: "automate", title: "Plan & automate", summary: "Agent plans with human approval." },
+];
+const directory = [
+  { name: "AI Video Studio", description: "Text-to-video and image-to-video generation, plus the in-browser Eternyx V33 model that runs on your device.", icon: Film, route: "/ai-arsenal/video", group: "create", status: "Generation live" },
+  ...plannedStudios.map((studio) => ({
+    ...studio,
+    route: studioRoutes[studio.name],
+    group: studioGroupOf[studio.name],
+    status: studio.name === "AI Image Studio" ? "Planned · not available" : "Local tools + opt-in AI Chat",
+  })),
 ];
 
 const AIArsenal = () => {
@@ -129,91 +153,32 @@ const AIArsenal = () => {
             <Badge variant="outline" className="max-w-full whitespace-normal border-primary/30 text-primary">8 studios · multi-provider architecture</Badge>
           </div>
 
-          <div className="mb-5 grid gap-5 lg:grid-cols-2">
-            <Card className="min-w-0 flex flex-col border-border bg-card text-foreground">
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
-                    <Film className="h-6 w-6" />
-                  </div>
-                  <Badge variant="outline" className="max-w-full whitespace-normal border-amber-400/30 text-amber-200">Planned · provider not configured</Badge>
-                </div>
-                <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">AI Video Studio</CardTitle>
-                <CardDescription className="text-base leading-relaxed text-muted-foreground">
-                  The flagship text-to-video and image-to-video workspace, designed for generation history, durable job status, and controlled outputs.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="mt-auto space-y-4">
-                <p className="rounded-lg border border-border bg-background p-3 text-sm leading-relaxed text-muted-foreground">
-                  No video is generated yet. A generation provider has not been selected or configured, and no paid provider calls are made.
-                </p>
-                <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
-                  <Link to="/ai-arsenal/video">Review AI Video Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                </Button>
-              </CardContent>
-            </Card>
-            {plannedStudios.slice(0, 1).map((studio) => {
+          <ToolGroupDirectory
+            label="Jump to an AI studio group"
+            idPrefix="ai-group"
+            groups={studioGroups.map((group) => ({ ...group, items: directory.filter((studio) => studio.group === group.id) }))}
+            getKey={(studio) => studio.route}
+            renderItem={(studio) => {
               const Icon = studio.icon;
               return (
-                <Card key={studio.name} className="min-w-0 flex flex-col border-border bg-card text-foreground">
+                <Card className="flex w-full min-w-0 flex-col border-border bg-card/80 text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50">
                   <CardHeader>
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <Badge variant="outline" className="max-w-full whitespace-normal border-border text-muted-foreground">Planned · not available</Badge>
+                      <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary"><Icon className="h-6 w-6" /></div>
+                      <Badge variant="outline" className={"max-w-full whitespace-normal " + (studio.status === "Planned · not available" ? "border-border text-muted-foreground" : "border-primary/30 text-primary")}>{studio.status}</Badge>
                     </div>
-                    <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">{studio.name}</CardTitle>
-                    <CardDescription className="text-base leading-relaxed text-muted-foreground">{studio.description}</CardDescription>
+                    <CardTitle className="pt-3 text-[length:var(--eternyx-type-h3)] font-semibold text-foreground">{studio.name}</CardTitle>
+                    <CardDescription className="line-clamp-4 text-sm leading-relaxed text-muted-foreground" title={studio.description}>{studio.description}</CardDescription>
                   </CardHeader>
                   <CardContent className="mt-auto">
                     <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
-                      <Link to="/ai-arsenal/image">Review AI Image Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
+                      <Link to={studio.route}>Open {studio.name} <ArrowRight className="h-4 w-4 shrink-0" /></Link>
                     </Button>
                   </CardContent>
                 </Card>
               );
-            })}
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            {plannedStudios.slice(1).map((studio) => {
-              const Icon = studio.icon;
-              return (
-                <Card key={studio.name} className="min-w-0 flex flex-col border-border bg-card text-foreground">
-                  <CardHeader>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-primary">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <Badge variant="outline" className="max-w-full whitespace-normal border-border text-muted-foreground">{["AI Writing Studio", "AI Coding Studio", "AI Document Intelligence", "AI Research Studio", "AI Audio Studio", "AI Agents Studio"].includes(studio.name) ? "Local tools + opt-in AI Chat" : ["AI Audio Studio", "AI Document Intelligence", "AI Research Studio", "AI Agents Studio"].includes(studio.name) ? "Local workspace ready · AI disabled" : "Planned · not available"}</Badge>
-                    </div>
-                    <CardTitle className="pt-3 text-[length:var(--eternyx-type-h2)] font-semibold text-foreground">{studio.name}</CardTitle>
-                    <CardDescription className="text-base leading-relaxed text-muted-foreground">{studio.description}</CardDescription>
-                  </CardHeader>
-                  {["AI Writing Studio", "AI Audio Studio", "AI Coding Studio", "AI Document Intelligence", "AI Research Studio", "AI Agents Studio"].includes(studio.name) && (
-                    <CardContent className="mt-auto">
-                      <Button asChild variant="outline" className="min-h-11 h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left border-primary/30 bg-transparent text-primary hover:bg-primary/10">
-                        {studio.name === "AI Agents Studio" ? (
-                          <Link to="/ai-arsenal/agents">Review AI Agents Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        ) : studio.name === "AI Research Studio" ? (
-                          <Link to="/ai-arsenal/research">Review AI Research Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        ) : studio.name === "AI Document Intelligence" ? (
-                          <Link to="/ai-arsenal/documents">Review AI Document Intelligence <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        ) : studio.name === "AI Coding Studio" ? (
-                          <Link to="/ai-arsenal/coding">Review AI Coding Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        ) : studio.name === "AI Audio Studio" ? (
-                          <Link to="/ai-arsenal/audio">Review AI Audio Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        ) : (
-                          <Link to="/ai-arsenal/writing">Review AI Writing Studio <ArrowRight className="h-4 w-4 shrink-0" /></Link>
-                        )}
-                      </Button>
-                    </CardContent>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
+            }}
+          />
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">

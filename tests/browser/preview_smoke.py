@@ -1105,14 +1105,14 @@ def ai_arsenal_presentation(page):
     }
     for title, path in routes.items():
         expect(directory.get_by_role("heading", name=title, exact=True)).to_be_visible()
-        link = directory.get_by_role("link", name="Review " + title, exact=True)
+        link = directory.get_by_role("link", name="Open " + title, exact=True)
         expect(link).to_have_attribute("href", "/ai-arsenal/" + path)
         assert link.evaluate("el => el.offsetHeight >= 44")
         assert link.evaluate("""el => {
             const r = el.getBoundingClientRect();
             return r.left >= -1 && r.right <= innerWidth + 1;
         }""")
-    expect(directory.get_by_text("No video is generated yet.", exact=False)).to_be_visible()
+    expect(directory.get_by_text("in-browser Eternyx V33 model", exact=False)).to_be_visible()
     expect(directory.get_by_text("Planned · not available", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Open ETERNYX AI")).to_have_attribute("href", "/eternyx-ai")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
