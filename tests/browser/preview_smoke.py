@@ -327,7 +327,7 @@ def settings_palette(page):
     page.on("request", observe)
     surfaces = set()
     accent = root.evaluate("el => getComputedStyle(el).getPropertyValue('--primary').trim()")
-    for name, mode in [("Midnight Indigo", "cyberpunk"), ("Graphite", "dark"), ("Forest Slate", "matrix")]:
+    for name, mode in [("Deep Space", "cyberpunk"), ("Graphite", "dark"), ("Verdant", "matrix")]:
         button = page.get_by_role("button", name=name, exact=True)
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
@@ -337,13 +337,13 @@ def settings_palette(page):
     assert len(surfaces) == 3, "Each surface theme must change actual semantic colors"
     assert not profile_writes, "Cosmetic theme choices must not write profile records"
     page.reload()
-    expect(page.get_by_role("button", name="Forest Slate", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="Verdant", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
     page.goto(ORIGIN + "/developer-studio")
     expect(root).to_have_attribute("data-eter-theme", "matrix")
-    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "145"
+    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--eternyx-surface-hue').trim()") == "150"
     page.goto(ORIGIN + "/settings")
-    page.get_by_role("button", name="Midnight Indigo", exact=True).click()
+    page.get_by_role("button", name="Deep Space", exact=True).click()
     expect(root).to_have_attribute("data-eter-theme", "cyberpunk")
     page.remove_listener("request", observe)
 
@@ -1070,23 +1070,24 @@ def home_task_finder(page):
     }"""), "Universe navigation nodes must fit inside the map"
     if page.viewport_size["width"] < 640:
         assert scene.locator(".universe-map__node").first.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") >= 12
-    field = page.get_by_label("Describe your task")
+    field = page.get_by_role("searchbox", name="Describe your task", exact=True)
+    suggestions = page.locator("#home-task-results")
     field.fill("Can you check my domain please?")
     field.press("Enter")
-    expect(page.get_by_role("link", name="Check a domain’s DNS")).to_have_attribute("href", "/cybersecurity/dns")
+    expect(suggestions.get_by_role("link", name="Check a domain’s DNS")).to_have_attribute("href", "/cybersecurity/dns")
     page.get_by_role("button", name="Make a video", exact=True).click()
-    expect(page.get_by_text("browser-based V33 model", exact=False)).to_be_visible()
-    expect(page.get_by_role("link", name=re.compile("Open Video Studio"))).to_have_attribute("href", "/ai-arsenal/video")
+    expect(suggestions.get_by_text("browser-based V33 model", exact=False)).to_be_visible()
+    expect(suggestions.get_by_role("link", name=re.compile("Open Video Studio"))).to_have_attribute("href", "/ai-arsenal/video")
     field.fill("zzzqqq")
     field.press("Enter")
-    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_be_visible()
-    page.get_by_role("button", name="Clear task search", exact=True).click()
+    expect(suggestions.get_by_role("link", name=re.compile("Browse all worlds"))).to_be_visible()
+    page.get_by_role("button", name="Clear task search and suggestions", exact=True).click()
     expect(field).to_have_value("")
-    expect(page.get_by_role("link", name=re.compile("Browse all worlds"))).to_have_count(0)
+    expect(suggestions.get_by_role("link", name=re.compile("Browse all worlds"))).to_have_count(0)
     expect(page.locator("#pillars h3")).to_have_count(6)
     page.get_by_role("button", name="Learn something").click()
     expect(page).to_have_url(ORIGIN + "/")
-    education_link = page.get_by_role("link", name="Explore education")
+    education_link = suggestions.get_by_role("link", name="Explore education")
     expect(education_link).to_have_attribute("href", "/education")
     education_link.click()
     expect(page).to_have_url(ORIGIN + "/education")
