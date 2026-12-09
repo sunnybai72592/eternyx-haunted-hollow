@@ -3,6 +3,17 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, History, Search, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import ToolGroupDirectory from "@/components/tools/ToolGroupNav";
+
+const categorySummaries: Record<string, string> = {
+  projects: "Build and preview small projects locally.",
+  utilities: "Everyday encoders, formatters and generators.",
+  api: "Design, test and secure APIs.",
+  github: "Public repository intelligence.",
+  devops: "Pipelines, infrastructure and reliability.",
+  security: "Code, data and supply-chain reviews.",
+  labs: "Hands-on practice in the browser.",
+};
 import {
   developerCategories, developerTools, filterDeveloperTools,
   normalizeDeveloperSavedIds, recordDeveloperRecent, toggleDeveloperFavorite,
@@ -142,9 +153,13 @@ export default function DeveloperCommandCenter() {
           <Button type="button" variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Show all tools</Button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((tool) => (
-            <article key={tool.id} className="flex min-w-0 flex-col rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 transition-colors hover:border-cyan-400/50">
+        <ToolGroupDirectory<Tool>
+          label="Jump to a developer tool group"
+          idPrefix="dev-group"
+          groups={developerCategories.filter((item) => item.id !== "all").map((item) => ({ id: item.id, title: item.label, summary: categorySummaries[item.id] || "", items: visible.filter((tool) => tool.category === item.id) }))}
+          getKey={(tool) => tool.id}
+          renderItem={(tool) => (
+            <article key={tool.id} className="flex w-full min-w-0 flex-col rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 transition-colors hover:border-cyan-400/50">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-violet-300">{developerCategories.find((item) => item.id === tool.category)?.label}</p>
                 <button type="button" onClick={() => toggleFavorite(tool.id)}
@@ -162,8 +177,8 @@ export default function DeveloperCommandCenter() {
                 Open workbench <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </article>
-          ))}
-        </div>
+          )}
+        />
       )}
       <p className="text-xs leading-5 text-slate-500">Favorites and recent tool names are stored only in this browser, not synced to an account. Search and category filters can be shared through the page URL. No code or tool inputs are stored by this catalog.</p>
     </section>

@@ -26,7 +26,7 @@ test("AI Arsenal route opens a dedicated hub and preserves the six-pillar map", 
   ]) {
     assert.ok(page.includes(studio), `Missing AI studio: ${studio}`);
   }
-  assert.match(page, /No video is generated yet/);
+  assert.match(page, /Generation live/);
   assert.match(page, /central credit system/);
   assert.match(page, /Planned · not available/);
   assert.doesNotMatch(page, /mock generation|sample video|fake progress/i);
