@@ -1,0 +1,35 @@
+{
+  "request": {
+    "schema": "eternyx-intelligence-v1",
+    "requestId": "fixture-1",
+    "capability": "text",
+    "modelId": "fixture-text",
+    "dataClass": "synthetic",
+    "maxOutputTokens": 64,
+    "maxCostMicroUsd": 0,
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return a synthetic greeting."
+      }
+    ]
+  },
+  "result": {
+    "schema": "eternyx-intelligence-v1",
+    "requestId": "fixture-1",
+    "modelId": "fixture-text",
+    "provider": "fixture",
+    "status": "complete",
+    "output": {
+      "kind": "text",
+      "text": "Hello fixture"
+    },
+    "usage": {
+      "inputTokens": 8,
+      "outputTokens": 3,
+      "costMicroUsd": 0,
+      "source": "synthetic"
+    },
+    "error": null
+  }
+}
