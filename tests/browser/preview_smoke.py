@@ -710,7 +710,27 @@ def design_foundation(page):
     assert page.evaluate("getComputedStyle(document.body).animationName") == "none"
     for pseudo in ["::before", "::after"]:
         assert page.evaluate("(pseudo) => getComputedStyle(document.body, pseudo).content", pseudo) in ("none", "normal")
-    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith("Inter")
+    # Design Evolution 3.0 intentionally replaced Inter with Manrope for UI,
+    # Space Grotesk for headings and Fira Code for technical content.
+    # Inspect the computed cascade, not merely the declared CSS variables.
+    families = page.evaluate("""() => {
+      const firstFamily = el => getComputedStyle(el).fontFamily.split(',')[0]
+        .trim().replace(/^["']|["']$/g, '');
+      const heading = document.createElement('h2');
+      const code = document.createElement('code');
+      const probe = document.createElement('div');
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.append(heading, code);
+      document.body.append(probe);
+      try {
+        return {body: firstFamily(document.body), heading: firstFamily(heading),
+          code: firstFamily(code)};
+      } finally {
+        probe.remove();
+      }
+    }""")
+    assert families == {"body": "Manrope", "heading": "Space Grotesk", "code": "Fira Code"}, families
     expect(page.locator("html")).to_have_class(re.compile(r"\beternyx-reduced-motion\b"))
     assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
     # Test the actual computed root cascade across the five accents and all
