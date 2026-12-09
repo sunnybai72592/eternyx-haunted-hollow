@@ -821,10 +821,26 @@ def design_foundation(page):
     expect(toolbar.get_by_role("navigation", name="Page navigation")).to_be_visible()
     expect(page.get_by_role("group", name="ETERNYX color palette")).to_have_count(0)
     assert toolbar.evaluate("(el) => getComputedStyle(el).position") != "fixed"
-    back = toolbar.get_by_role("navigation", name="Page navigation").bounding_box()
-    search = toolbar.get_by_role("button", name="Search Eternyx").bounding_box()
-    assert back["x"] + back["width"] <= search["x"] + 1 or back["y"] + back["height"] <= search["y"] + 1
-    assert search["x"] >= 0 and search["x"] + search["width"] <= page.viewport_size["width"] + 1
+    # Design Evolution 3.0 moved global search to the shared header.
+    # Keep checking both real controls for visibility, containment and overlap.
+    back_nav = toolbar.get_by_role("navigation", name="Page navigation")
+    main_nav = page.get_by_role("navigation", name="Main navigation", exact=True)
+    trigger = main_nav.get_by_role("button", name="Search Eternyx", exact=True)
+    expect(main_nav).to_be_visible()
+    expect(trigger).to_be_visible()
+    expect(page.get_by_role("button", name="Search Eternyx", exact=True)).to_have_count(1)
+    expect(toolbar.get_by_role("button", name="Search Eternyx", exact=True)).to_have_count(0)
+    back = back_nav.bounding_box()
+    search = trigger.bounding_box()
+    header = main_nav.bounding_box()
+    assert back and search and header, (back, search, header)
+    for bounds in (back, search):
+        assert bounds["width"] > 0 and bounds["height"] > 0, bounds
+        assert bounds["x"] >= -1 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1, bounds
+        assert bounds["y"] >= -1 and bounds["y"] + bounds["height"] <= page.viewport_size["height"] + 1, bounds
+    assert search["x"] >= header["x"] - 1 and search["x"] + search["width"] <= header["x"] + header["width"] + 1
+    assert search["y"] >= header["y"] - 1 and search["y"] + search["height"] <= header["y"] + header["height"] + 1
+    assert back["y"] >= header["y"] + header["height"] - 1, (back, header)
 
 
 def shared_readability(page):
