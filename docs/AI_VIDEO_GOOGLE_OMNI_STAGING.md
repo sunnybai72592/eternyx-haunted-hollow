@@ -51,3 +51,19 @@ Sources: [Omni API](https://ai.google.dev/gemini-api/docs/omni),
 [background jobs](https://ai.google.dev/gemini-api/docs/background-execution),
 [retention](https://ai.google.dev/gemini-api/docs/interactions#data-storage-retention)
 and [pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-omni-1.2-flash).
+
+## Run the first real provider smoke locally (not the hosted Studio)
+
+With a server-side or locally supplied staging key in
+`ETERNYX_OMNI_STAGING_API_KEY`, use Node 22.13+:
+
+```sh
+node --experimental-strip-types scripts/ai-video/omni-smoke.mjs --approve-one-paid-render
+```
+
+The argument explicitly authorizes one paid request with a fixed synthetic
+prompt. No media is uploaded, and the MP4 is saved locally. At Google's
+published 720p output rate this is about $0.35 for video output alone. If the
+command prints an interaction ID and then times out, swap the approval argument
+for `--resume <interaction-id>`. Resume never starts a new render. Do not share
+the key in chat, source, command output, or screenshots.
