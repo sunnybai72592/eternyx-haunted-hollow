@@ -30,7 +30,7 @@ jobs:
       ETERNYX_AUTOMATION_TWO_OWNER_WRITE_CONSENT: I_AUTHORIZE_ONE_ISOLATED_STAGING_RUN
       ETERNYX_AUTOMATION_SIGNED_CONSENT: "${{ inputs.signed_approval }}"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - name: Strip checkout authorization

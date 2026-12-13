@@ -24,7 +24,7 @@ jobs:
           - 5432/tcp
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify status privileges and private output visibility
         env:
           PGHOST: 127.0.0.1

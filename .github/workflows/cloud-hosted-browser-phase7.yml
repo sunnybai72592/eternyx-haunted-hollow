@@ -23,7 +23,7 @@ jobs:
       VITE_SUPABASE_URL: https://offline-cloud.invalid
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_cloud_browser_fixture_nonproduction
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4

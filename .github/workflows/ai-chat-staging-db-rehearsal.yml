@@ -27,7 +27,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d ai_rehearsal"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Replay actual candidate and source-defined billing migrations
         run: |
           set -euo pipefail

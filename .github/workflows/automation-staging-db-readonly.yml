@@ -36,7 +36,7 @@ jobs:
       ETERNYX_AUTOMATION_STAGING_PGDATABASE: postgres
     steps:
       - name: Check out the reviewed, read-only diagnostic
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js 22 for offline input verification
         uses: actions/setup-node@v4
         with:

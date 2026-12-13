@@ -51,7 +51,7 @@ jobs:
       ETERNYX_AUTOMATION_STAGING_PGDATABASE: postgres
     steps:
       - name: Check out immutable reviewed main branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Node.js 22 for local safety checks only

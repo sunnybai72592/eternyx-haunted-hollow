@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 5
     environment: eternyx-staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
