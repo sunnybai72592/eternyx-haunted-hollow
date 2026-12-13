@@ -110,7 +110,7 @@ export function auditServicesSource({ phase13, phase14, forensics }) {
 
 export async function auditRepository(root = ROOT) {
   const forensics = await generateReport({ repoRoot: root });
-  const dir = path.join(root, 'supabase/migrations');
+  const dir = path.join(root, 'supabase/migrations_archive');
   const [phase13, phase14] = await Promise.all([
     readFile(path.join(dir, PHASE_13), 'utf8'),
     readFile(path.join(dir, PHASE_14), 'utf8'),

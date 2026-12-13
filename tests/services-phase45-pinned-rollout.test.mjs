@@ -20,7 +20,7 @@ test('Phase45 rejects reordered steps, path substitution, extra operations and c
  const m=await load();
  for(const alter of [
   x=>x.steps.reverse(),
-  x=>x.steps[0].sourcePath='supabase/migrations/unsafe.sql',
+  x=>x.steps[0].sourcePath='supabase/migrations_archive/unsafe.sql',
   x=>x.steps.push(x.steps[0]),
   x=>x.steps[1].managedName='different_service',
   x=>x.steps[0].managedVersion='20261124130000',

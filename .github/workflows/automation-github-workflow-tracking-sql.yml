@@ -3,7 +3,7 @@ name: Automation GitHub Workflow Bridge and Issue Readback SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123040000_automation_github_workflow_tracking.sql'
+      - 'supabase/migrations_archive/20261123040000_automation_github_workflow_tracking.sql'
       - 'tests/sql/automation-github-workflow-tracking-db-smoke.sql'
       - '.github/workflows/automation-github-workflow-tracking-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -41,9 +41,9 @@ jobs:
       - name: Apply saved text workflows, approved GitHub issues and Phase 2H migrations
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261123030000_automation_github_issue_approvals.sql \
-            supabase/migrations/20261123040000_automation_github_workflow_tracking.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261123030000_automation_github_issue_approvals.sql \
+            supabase/migrations_archive/20261123040000_automation_github_workflow_tracking.sql; do
             docker exec --interactive eternyx-gh-workflows-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Verify real workflow lineage, readback, tenant fences and 24-hour quotas

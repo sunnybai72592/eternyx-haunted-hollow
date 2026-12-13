@@ -7,7 +7,7 @@ const NAME=/^\d{14}_automation_[a-z0-9_]+$/;
 const VERSION=/^\d{14}$/;
 const SHA=/^[0-9a-f]{40}$/;
 const counts=["tables","rlsTables","unsafeTableGrants","rpcs","unsafeRpcs","workflows","runs","enabledSchedules","expiredLeases","activeLeases","failedSchedules","enabledWebhooks","staleApprovals","stuckProviderCalls","failedProviderCalls24h","providerCalls","confirmedAccounts"];
-export function sourceJournal(dir=path.join(root,"supabase/migrations")){
+export function sourceJournal(dir=path.join(root,"supabase/migrations_archive")){
  return readdirSync(dir).filter(n=>NAME.test(n.slice(0,-4))&&n.endsWith(".sql")).sort().map(file=>{
   const b=readFileSync(path.join(dir,file));
   return {name:file.slice(0,-4),gitBlobSha:createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex")};

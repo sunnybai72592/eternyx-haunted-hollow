@@ -8,7 +8,7 @@ on:
       - 'scripts/eternyx-staging-ctf-catalog.sh'
       - 'scripts/sql/eternyx-staging-ctf-catalog.sql'
       - 'tests/eternyx-missing-backend-release.test.mjs'
-      - 'supabase/migrations/20261122170000_ctf_verified_missions.sql'
+      - 'supabase/migrations_archive/20261122170000_ctf_verified_missions.sql'
       - 'scripts/automation-staging-core-release.mjs'
       - 'scripts/automation-staging-functions-catalog.sh'
       - 'scripts/sql/automation-staging-functions-catalog.sql'
@@ -19,9 +19,9 @@ on:
       - 'scripts/sql/automation-staging-db-readonly.sql'
       - 'tests/automation-staging-db-runtime-contract.test.mjs'
       - 'tests/sql/automation-staging-db-readonly-fixture.sql'
-      - 'supabase/migrations/20261122220000_automation_manual_control_plane.sql'
-      - 'supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql'
-      - 'supabase/migrations/20261122234500_automation_scheduled_runs.sql'
+      - 'supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql'
+      - 'supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql'
+      - 'supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql'
   workflow_dispatch:
 
 permissions:
@@ -61,10 +61,10 @@ jobs:
           set -euo pipefail
           for file in \
             tests/sql/ctf-range-db-bootstrap.sql \
-            supabase/migrations/20261122170000_ctf_verified_missions.sql \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql; do
+            supabase/migrations_archive/20261122170000_ctf_verified_missions.sql \
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql; do
             docker exec -i eternyx-readonly-probe-fixture psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file" > /dev/null
           done
       - name: The actual read-only probe MUST fail closed if the migration journal is absent

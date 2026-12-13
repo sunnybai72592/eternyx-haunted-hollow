@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('request activity is owner/admin scoped and cannot be forged as a status update', async () => {
-  const sql = await read('supabase/migrations/20261122213000_service_request_activity.sql');
+  const sql = await read('supabase/migrations_archive/20261122213000_service_request_activity.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_request_activity/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /REVOKE ALL ON public\.service_request_activity FROM PUBLIC, anon, authenticated/);
@@ -18,7 +18,7 @@ test('request activity is owner/admin scoped and cannot be forged as a status up
 });
 
 test('status history and timestamp are server-authored rather than user forged', async () => {
-  const sql = await read('supabase/migrations/20261122213000_service_request_activity.sql');
+  const sql = await read('supabase/migrations_archive/20261122213000_service_request_activity.sql');
   assert.match(sql, /REVOKE UPDATE \(updated_at\) ON public\.service_requests FROM authenticated/);
   assert.match(sql, /CREATE OR REPLACE FUNCTION eternyx_private\.service_request_update_time\(\)/);
   assert.match(sql, /NEW\.updated_at := now\(\)/);

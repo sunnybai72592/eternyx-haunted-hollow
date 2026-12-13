@@ -34,7 +34,7 @@ test('request routes require auth and submission requires confirmed insertion', 
 });
 
 test('migration restricts reads inserts and admin status updates', async () => {
-  const sql = await read('supabase/migrations/20261122201000_service_requests.sql');
+  const sql = await read('supabase/migrations_archive/20261122201000_service_requests.sql');
   assert.match(sql, /REFERENCES auth\.users\(id\) ON DELETE CASCADE/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /REVOKE ALL ON TABLE public\.service_requests FROM PUBLIC, anon, authenticated/);

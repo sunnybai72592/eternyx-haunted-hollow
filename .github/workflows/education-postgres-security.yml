@@ -21,7 +21,7 @@ on:
       - 'tests/sql/education-hosted-journey-fixture-ci.sql'
       - 'tests/education-real-fixture-sql.test.mjs'
       - 'tests/education-real-postgres-audit.test.mjs'
-      - 'supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql'
+      - 'supabase/migrations_archive/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql'
       - '.github/workflows/education-postgres-security.yml'
   workflow_dispatch:
 
@@ -56,7 +56,7 @@ jobs:
       - name: Bootstrap only synthetic Supabase-like users and schema
         run: docker exec --interactive eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-bootstrap.sql
       - name: Apply historical CBT access policies
-        run: docker exec --interactive eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql
+        run: docker exec --interactive eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql
       - name: Apply exact staged atomic CBT SQL (disposable DB only)
         run: docker exec --interactive eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staging-education-cbt-atomic-security.sql
       - name: Apply exact staged instructor approval and private drafting SQL
@@ -109,7 +109,7 @@ jobs:
           prefix=source[source.index("CREATE SCHEMA auth;"):source.index("CREATE TABLE public.teachers")]
           print(prefix)
           PY
-          for file in scripts/sql/staging-education-empty-foundation.sql supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql scripts/sql/staging-education-cbt-atomic-security.sql scripts/sql/staging-education-verified-instructors.sql scripts/sql/staging-education-instructor-draft-recovery.sql scripts/sql/staging-education-publication-enrollment.sql scripts/sql/staging-education-written-review.sql scripts/sql/staging-education-atomic-final-grading.sql scripts/sql/staging-education-owned-verified-results.sql scripts/sql/staging-education-immutable-final-grade-records.sql; do
+          for file in scripts/sql/staging-education-empty-foundation.sql supabase/migrations_archive/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql scripts/sql/staging-education-cbt-atomic-security.sql scripts/sql/staging-education-verified-instructors.sql scripts/sql/staging-education-instructor-draft-recovery.sql scripts/sql/staging-education-publication-enrollment.sql scripts/sql/staging-education-written-review.sql scripts/sql/staging-education-atomic-final-grading.sql scripts/sql/staging-education-owned-verified-results.sql scripts/sql/staging-education-immutable-final-grade-records.sql; do
             docker exec -i eternyx-education-db-ci psql -X -U postgres -d education_staging_foundation -v ON_ERROR_STOP=1 < "$file"
           done
           docker exec -i eternyx-education-db-ci psql -X -q -A -t -U postgres -d education_staging_foundation -v ON_ERROR_STOP=1 < scripts/sql/education-hosted-db-metadata.sql | python3 -c 'import json,sys; data=json.load(sys.stdin); assert data["schema"]==1 and len(data["checks"])==31 and all(v is True for v in data["checks"].values()); print("PASS: clean staging foundation, all 31 catalog checks")'
@@ -146,7 +146,7 @@ jobs:
           docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-lms-analytics.sql
       - name: Apply exact billing foundations and verify LMS entitlement boundaries in disposable DB
         run: |
-          for file in supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql; do
+          for file in supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations_archive/20261119221500_polar_mor_subscription_foundation.sql supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql; do
             docker exec -i eternyx-education-db-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Destroy temporary database

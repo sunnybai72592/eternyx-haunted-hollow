@@ -55,11 +55,11 @@ export async function inspectFourRuntimeDependencies(root=ROOT){
     databaseChecked:false,deploymentAuthorized:false};
 }
 export async function inspectDefinedFunctions(root=ROOT){
-  const names=(await readdir(path.join(root,"supabase/migrations")))
+  const names=(await readdir(path.join(root,"supabase/migrations_archive")))
     .filter(x=>/^20\d{12}_.+\.sql$/.test(x));
   const created=new Set();
   for(const filename of names){
-    const sql=await readFile(path.join(root,"supabase/migrations",filename),"utf8");
+    const sql=await readFile(path.join(root,"supabase/migrations_archive",filename),"utf8");
     for(const m of sql.matchAll(
       /\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:"?public"?\.)?"?([a-z][a-z0-9_]*)"?\s*\(/gi
     ))created.add(m[1].toLowerCase());

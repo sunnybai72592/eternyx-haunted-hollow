@@ -99,7 +99,7 @@ test("safe CSV quotes values and does not leak user-authored incident notes",()=
   assert.ok(!csv.includes("request_key"));
 });
 test("Postgres metadata evidence is owner-bound, immutable, bounded and secret-free",async()=>{
-  const sql=await read("supabase/migrations/20261123100000_automation_incident_evidence_reporting.sql");
+  const sql=await read("supabase/migrations_archive/20261123100000_automation_incident_evidence_reporting.sql");
   for(const match of [
     /CREATE TABLE public\.automation_incident_evidence/,
     /UNIQUE\(user_id,request_key\)/,

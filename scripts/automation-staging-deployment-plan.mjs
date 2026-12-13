@@ -44,7 +44,7 @@ function validatedRef(ref,label){
 }
 async function sources(root){
   const scan=await inspectSources(root);
-  const allFiles=(await readdir(path.join(root,"supabase/migrations")))
+  const allFiles=(await readdir(path.join(root,"supabase/migrations_archive")))
     .filter(name=>SQL.test(name)).sort();
   const allVersions=new Set(),duplicateVersions=[];
   for(const name of allFiles){
@@ -55,7 +55,7 @@ async function sources(root){
   const automation=scan.migrations;
   const fingerprints=[];
   for(const name of automation){
-    const bytes=await readFile(path.join(root,"supabase/migrations",name));
+    const bytes=await readFile(path.join(root,"supabase/migrations_archive",name));
     fingerprints.push({name,sha256:digest(bytes)});
   }
   const functions=[];

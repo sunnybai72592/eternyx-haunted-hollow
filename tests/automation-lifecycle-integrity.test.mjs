@@ -136,7 +136,7 @@ test("readiness refuses invented global integrity coverage and impossible totals
   ])assert.throws(()=>verifiedCaseReadiness(value));
 });
 test("PostgreSQL integrity SQL is read-only, service-only and labels findings as noncryptographic",async()=>{
-  const sql=await read("supabase/migrations/20261123140000_automation_lifecycle_integrity.sql");
+  const sql=await read("supabase/migrations_archive/20261123140000_automation_lifecycle_integrity.sql");
   for(const re of [
     /CREATE OR REPLACE FUNCTION public\.automation_incident_lifecycle_check/,
     /CREATE OR REPLACE FUNCTION public\.automation_incident_readiness_report/,

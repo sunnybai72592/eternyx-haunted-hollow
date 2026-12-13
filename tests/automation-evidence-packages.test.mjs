@@ -170,7 +170,7 @@ test("stored out-of-date snapshots are factual and can remain visible for needs-
   assert.equal(checked.incidentRevision,3);
 });
 test("SQL is metadata-only and service-only; operator workbench has no execution or release interface",async()=>{
-  const sql=await read("supabase/migrations/20261123160000_automation_evidence_packages.sql");
+  const sql=await read("supabase/migrations_archive/20261123160000_automation_evidence_packages.sql");
   const edge=await read("supabase/functions/automation-control/index.ts");
   const ui=await read("src/components/AutomationAuditPackagePanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

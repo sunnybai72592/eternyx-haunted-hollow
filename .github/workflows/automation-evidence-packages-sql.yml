@@ -3,7 +3,7 @@ name: Automation Evidence Packages and Manual Audit Review SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123160000_automation_evidence_packages.sql'
+      - 'supabase/migrations_archive/20261123160000_automation_evidence_packages.sql'
       - 'tests/sql/automation-evidence-packages-db-smoke.sql'
       - '.github/workflows/automation-evidence-packages-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -38,21 +38,21 @@ jobs:
       - name: Apply previous Automation migrations through evidence packages
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123000000_automation_webhook_approvals.sql \
-            supabase/migrations/20261123060000_automation_workflow_policies.sql \
-            supabase/migrations/20261123070000_automation_operations.sql \
-            supabase/migrations/20261123080000_automation_observability_recovery.sql \
-            supabase/migrations/20261123090000_automation_incident_management.sql \
-            supabase/migrations/20261123100000_automation_incident_evidence_reporting.sql \
-            supabase/migrations/20261123110000_automation_investigation_plans.sql \
-            supabase/migrations/20261123120000_automation_governed_incident_closure.sql \
-            supabase/migrations/20261123130000_automation_governed_reopen_trace.sql \
-            supabase/migrations/20261123140000_automation_lifecycle_integrity.sql \
-            supabase/migrations/20261123150000_automation_case_coverage.sql \
-            supabase/migrations/20261123160000_automation_evidence_packages.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql \
+            supabase/migrations_archive/20261123060000_automation_workflow_policies.sql \
+            supabase/migrations_archive/20261123070000_automation_operations.sql \
+            supabase/migrations_archive/20261123080000_automation_observability_recovery.sql \
+            supabase/migrations_archive/20261123090000_automation_incident_management.sql \
+            supabase/migrations_archive/20261123100000_automation_incident_evidence_reporting.sql \
+            supabase/migrations_archive/20261123110000_automation_investigation_plans.sql \
+            supabase/migrations_archive/20261123120000_automation_governed_incident_closure.sql \
+            supabase/migrations_archive/20261123130000_automation_governed_reopen_trace.sql \
+            supabase/migrations_archive/20261123140000_automation_lifecycle_integrity.sql \
+            supabase/migrations_archive/20261123150000_automation_case_coverage.sql \
+            supabase/migrations_archive/20261123160000_automation_evidence_packages.sql; do
             docker exec --interactive eternyx-packages-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Prove owner evidence, bounded reviews, immutable receipts, stale fences and no workflow runs

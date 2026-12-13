@@ -150,7 +150,7 @@ test("export drops unknown server metadata, private notes, credentials and raw t
   assert.match(csv,/"limitations","transactionallyConsistentAcrossPages"/);
 });
 test("read-only database and authenticated operator integrations have no dispatch controls",async()=>{
-  const sql=await read("supabase/migrations/20261123150000_automation_case_coverage.sql");
+  const sql=await read("supabase/migrations_archive/20261123150000_automation_case_coverage.sql");
   const edge=await read("supabase/functions/automation-control/index.ts");
   const ui=await read("src/components/AutomationCaseCoveragePanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

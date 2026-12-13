@@ -150,7 +150,7 @@ test("Stripe webhook binds subscription state to verified customer metadata", as
 });
 
 test("Stripe webhook lifecycle migration keeps billing tables server-managed", async () => {
-  const source = await read("supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql");
   assert.match(source, /CREATE TABLE IF NOT EXISTS public\.billing_subscriptions/);
   assert.match(source, /CREATE TABLE IF NOT EXISTS public\.stripe_webhook_events/);
   assert.match(source, /ENABLE ROW LEVEL SECURITY/);

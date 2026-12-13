@@ -3,8 +3,8 @@ name: Automation Webhook Budgets and Retention SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123010000_automation_budget_and_retention.sql'
-      - 'supabase/migrations/20261123010100_automation_budgeted_rpcs.sql'
+      - 'supabase/migrations_archive/20261123010000_automation_budget_and_retention.sql'
+      - 'supabase/migrations_archive/20261123010100_automation_budgeted_rpcs.sql'
       - 'tests/sql/automation-budget-retention-db-smoke.sql'
       - '.github/workflows/automation-budgets-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -42,16 +42,16 @@ jobs:
       - name: Apply existing Automation migrations in release order
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123000000_automation_webhook_approvals.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql; do
             docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Apply Phase 2E budgets and replacement execution RPCs
         run: |
-          docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123010000_automation_budget_and_retention.sql
-          docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123010100_automation_budgeted_rpcs.sql
+          docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123010000_automation_budget_and_retention.sql
+          docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123010100_automation_budgeted_rpcs.sql
       - name: Verify owner budgets, quota races, private payload clearing and replay
         run: docker exec --interactive eternyx-budgets-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/automation-budget-retention-db-smoke.sql
       - name: Remove disposable PostgreSQL

@@ -3,7 +3,7 @@ name: Automation Approved GitHub Issues PostgreSQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123030000_automation_github_issue_approvals.sql'
+      - 'supabase/migrations_archive/20261123030000_automation_github_issue_approvals.sql'
       - 'tests/sql/automation-github-issues-db-smoke.sql'
       - '.github/workflows/automation-github-issues-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -39,7 +39,7 @@ jobs:
       - name: Bootstrap two isolated user identities
         run: docker exec --interactive eternyx-gh-issue-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
       - name: Apply approved issue write migration
-        run: docker exec --interactive eternyx-gh-issue-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123030000_automation_github_issue_approvals.sql
+        run: docker exec --interactive eternyx-gh-issue-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123030000_automation_github_issue_approvals.sql
       - name: Verify one-way claims, cross-tenant revocation, quotas, payload erasure and expiry
         run: docker exec --interactive eternyx-gh-issue-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/automation-github-issues-db-smoke.sql
       - name: Clean up isolated fixture

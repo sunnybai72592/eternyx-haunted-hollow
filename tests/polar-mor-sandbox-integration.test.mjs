@@ -10,7 +10,7 @@ const [selector, checkout, portal, webhook, sub, migration, manager, hub] = awai
   "supabase/functions/polar-customer-portal/index.ts",
   "supabase/functions/polar-webhook/index.ts",
   "supabase/functions/check-subscription/index.ts",
-  "supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql",
+  "supabase/migrations_archive/20261119221500_polar_mor_subscription_foundation.sql",
   "src/components/SubscriptionManager.tsx",
   "src/pages/enhanced/SubscriptionHub.tsx",
 ].map(read));

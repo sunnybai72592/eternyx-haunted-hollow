@@ -115,7 +115,7 @@ test("quarantine review requires real receipt, explicit advisory outcome and bou
 });
 
 test("database incidents bind only persisted factual owner evidence and append status events",async()=>{
-  const migration=await read("supabase/migrations/20261123090000_automation_incident_management.sql");
+  const migration=await read("supabase/migrations_archive/20261123090000_automation_incident_management.sql");
   for(const symbol of [
     "automation_incidents","automation_incident_events",
     "automation_recovery_reviews","automation_open_incident",
@@ -139,7 +139,7 @@ test("database incidents bind only persisted factual owner evidence and append s
 });
 
 test("recovery-review SQL fences schedule version and requires disabled, unleased state",async()=>{
-  const sql=await read("supabase/migrations/20261123090000_automation_incident_management.sql");
+  const sql=await read("supabase/migrations_archive/20261123090000_automation_incident_management.sql");
   assert.match(sql,/UNIQUE\(user_id,quarantine_request_key\)/);
   assert.match(sql,/s\.enabled OR s\.revision<>q\.new_revision OR/);
   assert.match(sql,/s\.lease_token IS NOT NULL OR s\.lease_expires_at IS NOT NULL/);

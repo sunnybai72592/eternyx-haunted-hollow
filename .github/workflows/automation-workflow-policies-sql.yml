@@ -3,7 +3,7 @@ name: Automation Workflow Policy and Trigger Readiness SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123060000_automation_workflow_policies.sql'
+      - 'supabase/migrations_archive/20261123060000_automation_workflow_policies.sql'
       - 'tests/sql/automation-workflow-policy-db-smoke.sql'
       - '.github/workflows/automation-workflow-policies-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -38,11 +38,11 @@ jobs:
       - name: Apply prior workflow/webhook/scheduler/approval and Phase 2J migrations
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123000000_automation_webhook_approvals.sql \
-            supabase/migrations/20261123060000_automation_workflow_policies.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql \
+            supabase/migrations_archive/20261123060000_automation_workflow_policies.sql; do
             docker exec --interactive eternyx-policy-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Verify actual database run enforcement and factual policy readiness

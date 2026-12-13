@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('admin attention view is security-invoker and not a customer data exposure', async () => {
-  const sql = await read('supabase/migrations/20261122235500_service_admin_attention_queue.sql');
+  const sql = await read('supabase/migrations_archive/20261122235500_service_admin_attention_queue.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_admin_attention_queue/);
   assert.match(sql, /WITH \(security_invoker = true\)/);
   assert.match(sql, /WHERE \(SELECT public\.is_admin\(\)\)/);
@@ -16,7 +16,7 @@ test('admin attention view is security-invoker and not a customer data exposure'
 });
 
 test('follow-up signals use confirmed activity, not fabricated or unread claims', async () => {
-  const sql = await read('supabase/migrations/20261122235500_service_admin_attention_queue.sql');
+  const sql = await read('supabase/migrations_archive/20261122235500_service_admin_attention_queue.sql');
   assert.match(sql, /FROM public\.service_request_activity a/);
   assert.match(sql, /FROM public\.service_scope_responses s/);
   assert.match(sql, /FROM public\.service_scope_reviews v/);

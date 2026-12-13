@@ -3,7 +3,7 @@ name: CTF Worker Fencing and Resource Budgets
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql'
+      - 'supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql'
       - 'tests/sql/ctf-range-worker-fencing-smoke.sql'
       - 'tests/ctf-range-fenced-worker.test.mjs'
       - 'infrastructure/cyber-range/provider/**'
@@ -46,9 +46,9 @@ jobs:
       - name: Bootstrap synthetic auth and roles
         run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
       - name: Apply original range control migration
-        run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261122180000_ctf_range_session_control.sql
+        run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261122180000_ctf_range_session_control.sql
       - name: Apply new worker fencing and launch budget migration
-        run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql
+        run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql
       - name: Exercise live Postgres lease/budget/cleanup/privilege acceptance
         run: docker exec -i eternyx-fenced-pg-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-worker-fencing-smoke.sql
       - name: Destroy temporary test database

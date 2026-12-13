@@ -84,7 +84,7 @@ test("duplicate IDs, malformed timestamps, malformed history and no crypto fail 
  assert.equal((await verifyDockerReleaseHistory(e,REVIEW,A,null)).status,"unverified");
 });
 test("release owner cannot mark reviewed without independent accepted matching candidate",()=>{
- const migration=readFileSync(new URL("../supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql",import.meta.url),"utf8");
+ const migration=readFileSync(new URL("../supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql",import.meta.url),"utf8");
  assert.match(migration,/independent_reviewer_required/);
  assert.match(migration,/a\.reviewer_id<>p_owner_id/);
  assert.match(migration,/a\.candidate_sha256=v_case\.candidate_sha256/);
@@ -95,7 +95,7 @@ test("release owner cannot mark reviewed without independent accepted matching c
  assert.match(migration,/reviewer_finalized/);
 });
 test("real SQL audit history is linked, backfilled, mutation-protected and readable via owner RLS",()=>{
- const migration=readFileSync(new URL("../supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql",import.meta.url),"utf8");
+ const migration=readFileSync(new URL("../supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql",import.meta.url),"utf8");
  assert.match(migration,/pg_catalog\.sha256\(/);
  assert.match(migration,/previous_sha256/);
  assert.match(migration,/entry_sha256/);

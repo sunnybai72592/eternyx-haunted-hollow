@@ -99,7 +99,7 @@ test("audit verifier fails closed on forged source, missing events, unexpected c
   ])assert.throws(()=>verifiedIncidentAuditTrace(input));
 });
 test("SQL hardens both old and new reopened case status paths with actual evidence",async()=>{
-  const sql=await read("supabase/migrations/20261123130000_automation_governed_reopen_trace.sql");
+  const sql=await read("supabase/migrations_archive/20261123130000_automation_governed_reopen_trace.sql");
   for(const expression of [
     /CREATE TABLE public\.automation_incident_reopen_decisions/,
     /decision_sequence bigint GENERATED ALWAYS AS IDENTITY UNIQUE/,

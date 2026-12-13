@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../supabase/functions/ai-generation-job-enqueue/index.ts", import.meta.url), "utf8");
-const enqueueMigration = await readFile(new URL("../supabase/migrations/20261115060000_bind_ai_job_idempotency_to_request.sql", import.meta.url), "utf8");
+const enqueueMigration = await readFile(new URL("../supabase/migrations_archive/20261115060000_bind_ai_job_idempotency_to_request.sql", import.meta.url), "utf8");
 
 test("enqueue authenticates the caller and validates a strict request envelope", () => {
   assert.match(source, /authenticateUser\(req\)/);

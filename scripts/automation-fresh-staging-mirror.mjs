@@ -67,7 +67,7 @@ export function verifySourceBaseline(allFiles,baseline){
   return audit;
 }
 async function sourceIndex(root=ROOT){
-  const dir=path.join(root,"supabase","migrations");
+  const dir=path.join(root,"supabase","migrations_archive");
   const names=(await readdir(dir)).filter(n=>n.endsWith(".sql")).sort();
   const baseline=JSON.parse(await readFile(path.join(root,BASELINE),"utf8"));
   const preflight=[];
@@ -121,7 +121,7 @@ export async function createRehearsalMirror({root=ROOT,output,explicitConsent=fa
   const manifest=await inspectRehearsalSource(root);
   // Atomic exclusive creation: never overwrite an existing path.
   await mkdir(canonicalDestination,{recursive:false});
-  const directory=path.join(canonicalDestination,"supabase","migrations");
+  const directory=path.join(canonicalDestination,"supabase","migrations_archive");
   await mkdir(directory,{recursive:true});
   const fingerprints=[];
   for(const item of index.mapping){

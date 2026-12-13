@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const read = (p) => readFile(new URL('../' + p, import.meta.url), 'utf8');
 
 test('message flood protection is enforced inside Postgres and skips system audit rows', async () => {
-  const sql = await read('supabase/migrations/20261123000500_service_write_rate_limits.sql');
+  const sql = await read('supabase/migrations_archive/20261123000500_service_write_rate_limits.sql');
   assert.match(sql, /CREATE OR REPLACE FUNCTION eternyx_private\.limit_service_message_bursts/);
   assert.match(sql, /SECURITY INVOKER SET search_path = ''/);
   assert.match(sql, /IF NEW\.event_type <> 'message' THEN/);
@@ -23,7 +23,7 @@ test('message flood protection is enforced inside Postgres and skips system audi
 });
 
 test('scope feedback has separate serialized repeat and burst protection', async () => {
-  const sql = await read('supabase/migrations/20261123000500_service_write_rate_limits.sql');
+  const sql = await read('supabase/migrations_archive/20261123000500_service_write_rate_limits.sql');
   assert.match(sql, /CREATE OR REPLACE FUNCTION eternyx_private\.limit_service_scope_feedback_bursts/);
   assert.match(sql, /NEW\.user_id IS DISTINCT FROM auth\.uid\(\)/);
   assert.match(sql, /hashtextextended\('service-feedback:'/);

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("credit snapshot RPC is read-only and resolves only verified subscription plans", async () => {
-  const source = await read("supabase/migrations/20261114020000_secure_credit_snapshot.sql");
+  const source = await read("supabase/migrations_archive/20261114020000_secure_credit_snapshot.sql");
   assert.match(source, /CREATE OR REPLACE FUNCTION public\.get_credit_snapshot\(p_user_id UUID\)/);
   assert.match(source, /FROM public\.billing_subscriptions/);
   assert.match(source, /status IN \('active', 'trialing'\)/);
@@ -18,7 +18,7 @@ test("credit snapshot RPC is read-only and resolves only verified subscription p
 });
 
 test("credit snapshot RPC is callable only by trusted server functions", async () => {
-  const source = await read("supabase/migrations/20261114020000_secure_credit_snapshot.sql");
+  const source = await read("supabase/migrations_archive/20261114020000_secure_credit_snapshot.sql");
   assert.match(source, /SECURITY DEFINER/);
   assert.match(source, /SET search_path = ''/);
   assert.match(source, /REVOKE ALL ON FUNCTION public\.get_credit_snapshot\(UUID\) FROM PUBLIC, anon, authenticated/);

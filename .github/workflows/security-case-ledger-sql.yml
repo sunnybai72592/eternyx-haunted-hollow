@@ -62,8 +62,8 @@ jobs:
       - name: Apply existing engagement and evidence migrations
         run: |
           set -euo pipefail
-          docker exec -i eternyx-security-case-ledger-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261111210000_pentest_engagement_management.sql
-          docker exec -i eternyx-security-case-ledger-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261111220000_pentest_evidence_and_audit.sql
+          docker exec -i eternyx-security-case-ledger-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261111210000_pentest_engagement_management.sql
+          docker exec -i eternyx-security-case-ledger-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql
       - name: Apply proposed ledger SQL ONLY inside disposable PostgreSQL
         run: docker exec -i eternyx-security-case-ledger-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/sql/staged-security-case-ledger.sql
       - name: Rehearse read-only migration-history observations in disposable PostgreSQL only

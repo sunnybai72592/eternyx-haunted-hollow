@@ -44,7 +44,7 @@ test("owner actions accept exact workflow IDs, typed caps and channel toggles",(
   ])assert.equal(parseAutomationControlRequest(request).ok,false,JSON.stringify(request));
 });
 test("SQL applies a single cap to every real run, serializes owner quota and preserves request replay",async()=>{
-  const sql=await read("supabase/migrations/20261123060000_automation_workflow_policies.sql");
+  const sql=await read("supabase/migrations_archive/20261123060000_automation_workflow_policies.sql");
   assert.match(sql,/CREATE TABLE public\.automation_workflow_policies/);
   assert.match(sql,/CHECK \(max_input_characters BETWEEN 0 AND 12000\)/);
   assert.match(sql,/CHECK \(max_output_characters BETWEEN 0 AND 30000\)/);
@@ -62,7 +62,7 @@ test("SQL applies a single cap to every real run, serializes owner quota and pre
   assert.doesNotMatch(sql,/SECURITY DEFINER/);
 });
 test("readiness is grounded in real DB counters, owner-owned triggers and disabled global scheduler",async()=>{
-  const sql=await read("supabase/migrations/20261123060000_automation_workflow_policies.sql");
+  const sql=await read("supabase/migrations_archive/20261123060000_automation_workflow_policies.sql");
   assert.match(sql,/automation_workflow_policy_status/);
   assert.match(sql,/automation_workflow_preflight/);
   assert.match(sql,/FROM public\.automation_runs/);

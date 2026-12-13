@@ -78,7 +78,7 @@
       "transactionWrapped": true
     },
     {
-      "path": "supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql",
+      "path": "supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql",
       "blob": "42b7d6048879cb761b6b769a3c245d3b30d2b350",
       "transactionWrapped": false
     },

@@ -119,7 +119,7 @@ test("GitHub issue tracking rejects pull-request metadata, mismatched issue numb
   assert.equal(tooLarge.errorCode,"github_invalid_response");
 });
 test("source workflow bridge and readback persist only owner-checked metadata and keep explicit approval",async()=>{
-  const sql=await read("supabase/migrations/20261123040000_automation_github_workflow_tracking.sql");
+  const sql=await read("supabase/migrations_archive/20261123040000_automation_github_workflow_tracking.sql");
   const endpoint=await read("supabase/functions/automation-github-issues/index.ts");
   const parent=await read("src/components/AutomationGitHubIssuesPanel.tsx");
   const child=await read("src/components/AutomationGitHubIssueWorkflowPanel.tsx");

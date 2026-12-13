@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261115050000_private_ai_generation_input_assets.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations_archive/20261115050000_private_ai_generation_input_assets.sql", import.meta.url), "utf8");
 
 test("AI generation source assets use a private bucket with strict upload limits", () => {
   assert.match(migration, /'ai-generation-inputs'[\s\S]*?false[\s\S]*?10485760/);

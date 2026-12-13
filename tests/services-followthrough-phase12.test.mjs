@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('customer follow-through view inherits secured owner queue and tracks clarification changes', async () => {
-  const sql = await read('supabase/migrations/20261123031500_service_clarification_followthrough.sql');
+  const sql = await read('supabase/migrations_archive/20261123031500_service_clarification_followthrough.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_customer_followup_queue/);
   assert.match(sql, /WITH \(security_invoker = true\)/);
   assert.match(sql, /FROM public\.service_customer_clarification_queue q/);
@@ -20,7 +20,7 @@ test('customer follow-through view inherits secured owner queue and tracks clari
 });
 
 test('admin follow-through preserves original signals and includes saved customer answers', async () => {
-  const sql = await read('supabase/migrations/20261123031500_service_clarification_followthrough.sql');
+  const sql = await read('supabase/migrations_archive/20261123031500_service_clarification_followthrough.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_admin_followup_queue/);
   assert.match(sql, /FROM public\.service_admin_clarification_queue q/);
   assert.match(sql, /FROM public\.service_clarification_answers a/);
@@ -37,7 +37,7 @@ test('admin follow-through preserves original signals and includes saved custome
 });
 
 test('question burst throttle is serialized, bounded, duplicate-aware and private', async () => {
-  const sql = await read('supabase/migrations/20261123031500_service_clarification_followthrough.sql');
+  const sql = await read('supabase/migrations_archive/20261123031500_service_clarification_followthrough.sql');
   assert.match(sql, /CREATE INDEX IF NOT EXISTS service_clarification_admin_burst_lookup_idx/);
   assert.match(sql, /guard_service_clarification_question_burst\(\)/);
   assert.match(sql, /SECURITY INVOKER SET search_path = ''/);

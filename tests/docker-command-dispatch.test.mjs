@@ -58,7 +58,7 @@ test("server permit signature binds exact target, operation, agent and expiry",(
   assert.equal(bytesFromBase64url(nonce,32).length,32);
 });
 test("SQL claims are one-time, account bound, owner read only, fail closed",()=>{
-  const file=readFileSync(new URL("../supabase/migrations/20261123070000_docker_signed_command_dispatch.sql",import.meta.url),"utf8");
+  const file=readFileSync(new URL("../supabase/migrations_archive/20261123070000_docker_signed_command_dispatch.sql",import.meta.url),"utf8");
   for(const table of ["docker_command_nonces","docker_command_claims"]){
     assert.match(file,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
     assert.match(file,new RegExp("REVOKE ALL ON public\\."+table+" FROM PUBLIC,anon,authenticated"));

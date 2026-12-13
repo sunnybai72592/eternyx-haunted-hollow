@@ -10,13 +10,13 @@ on:
       - 'supabase/functions/_shared/docker-action-verifier.mjs'
       - 'supabase/functions/_shared/docker-command-contract.mjs'
       - 'supabase/functions/docker-command-dispatch/index.ts'
-      - 'supabase/migrations/20261123030000_docker_workspace_enrollment.sql'
-      - 'supabase/migrations/20261123040000_docker_agent_signed_reports.sql'
-      - 'supabase/migrations/20261123050000_docker_operation_review.sql'
-      - 'supabase/migrations/20261123070000_docker_signed_command_dispatch.sql'
-      - 'supabase/migrations/20261123080000_docker_dispatch_receipt_recovery.sql'
-      - 'supabase/migrations/20261123090000_docker_lab_incident_triage.sql'
-      - 'supabase/migrations/20261123100000_docker_incident_containment.sql'
+      - 'supabase/migrations_archive/20261123030000_docker_workspace_enrollment.sql'
+      - 'supabase/migrations_archive/20261123040000_docker_agent_signed_reports.sql'
+      - 'supabase/migrations_archive/20261123050000_docker_operation_review.sql'
+      - 'supabase/migrations_archive/20261123070000_docker_signed_command_dispatch.sql'
+      - 'supabase/migrations_archive/20261123080000_docker_dispatch_receipt_recovery.sql'
+      - 'supabase/migrations_archive/20261123090000_docker_lab_incident_triage.sql'
+      - 'supabase/migrations_archive/20261123100000_docker_incident_containment.sql'
   workflow_dispatch:
 
 permissions:
@@ -46,13 +46,13 @@ jobs:
       - name: Apply real Docker migrations to temporary database
         run: |
           for file in \
-            supabase/migrations/20261123030000_docker_workspace_enrollment.sql \
-            supabase/migrations/20261123040000_docker_agent_signed_reports.sql \
-            supabase/migrations/20261123050000_docker_operation_review.sql \
-            supabase/migrations/20261123070000_docker_signed_command_dispatch.sql \
-            supabase/migrations/20261123080000_docker_dispatch_receipt_recovery.sql \
-            supabase/migrations/20261123090000_docker_lab_incident_triage.sql \
-            supabase/migrations/20261123100000_docker_incident_containment.sql; do
+            supabase/migrations_archive/20261123030000_docker_workspace_enrollment.sql \
+            supabase/migrations_archive/20261123040000_docker_agent_signed_reports.sql \
+            supabase/migrations_archive/20261123050000_docker_operation_review.sql \
+            supabase/migrations_archive/20261123070000_docker_signed_command_dispatch.sql \
+            supabase/migrations_archive/20261123080000_docker_dispatch_receipt_recovery.sql \
+            supabase/migrations_archive/20261123090000_docker_lab_incident_triage.sql \
+            supabase/migrations_archive/20261123100000_docker_incident_containment.sql; do
             docker exec --interactive eternyx-docker-postgres-http-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Verify live HTTP signed claims, permits, receipts, containment and revocation

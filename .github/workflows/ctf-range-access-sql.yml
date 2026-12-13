@@ -3,7 +3,7 @@ name: CTF Range Access SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261122190000_ctf_range_access_grants.sql'
+      - 'supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql'
       - 'tests/sql/ctf-range-access-db-smoke.sql'
       - '.github/workflows/ctf-range-access-sql.yml'
   workflow_dispatch:
@@ -33,9 +33,9 @@ jobs:
       - name: Create synthetic Supabase database roles
         run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
       - name: Apply existing session control migration
-        run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/migrations/20261122180000_ctf_range_session_control.sql
+        run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/migrations_archive/20261122180000_ctf_range_session_control.sql
       - name: Apply exact new access grant migration
-        run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/migrations/20261122190000_ctf_range_access_grants.sql
+        run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql
       - name: Test owner isolation, quotas, revocation, kill switch and browser grants
         run: docker exec --interactive eternyx-access-grants-ci psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < tests/sql/ctf-range-access-db-smoke.sql
       - name: Destroy temporary PostgreSQL

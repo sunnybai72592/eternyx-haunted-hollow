@@ -88,7 +88,7 @@ test('profile keeps real account management without fabricated arsenal progressi
 
 test('profile avatar upload and public URL use the provisioned storage bucket', async () => {
   const uploader = await read('src/components/ProfileAvatarUploader.tsx');
-  const migration = await read('supabase/migrations/20251004122829_a8554bfe-efa3-4057-858d-edee58f73e61.sql');
+  const migration = await read('supabase/migrations_archive/20251004122829_a8554bfe-efa3-4057-858d-edee58f73e61.sql');
 
   assert.match(migration, /'avatars'/);
   assert.match(uploader.replace(/\s+/g, ' '), /storage\s*\.from\('avatars'\)\s*\.upload/);

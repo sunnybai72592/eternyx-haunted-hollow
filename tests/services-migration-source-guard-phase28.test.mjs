@@ -5,8 +5,8 @@ import { auditRepository, auditServicesSource, PHASE_13, PHASE_14 } from '../scr
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const loadSources = async () => Promise.all([
-  read('supabase/migrations/' + PHASE_13),
-  read('supabase/migrations/' + PHASE_14),
+  read('supabase/migrations_archive/' + PHASE_13),
+  read('supabase/migrations_archive/' + PHASE_14),
 ]);
 const pinned = {
   sourceBaselineValid: true, sourceDefects: [], collisionVersionCount: 11,

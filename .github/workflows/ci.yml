@@ -245,7 +245,7 @@ jobs:
               echo "::error::Untrusted migration filename in replay plan"
               exit 1
             fi
-            file="$MIRROR_PATH/supabase/migrations/$migration"
+            file="$MIRROR_PATH/supabase/migrations_archive/$migration"
             if [ ! -f "$file" ]; then
               echo "::error::Mirror SQL file is missing"
               exit 1

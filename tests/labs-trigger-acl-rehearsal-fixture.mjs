@@ -13,7 +13,7 @@ function query(sql){
  return r.stdout.trim();
 }
 for(const p of ["20261111210000_pentest_engagement_management","20261123110000_docker_release_review_history","20261123120000_docker_reviewer_accountability_and_event_chain"]){
- query(source("supabase/migrations/"+p+".sql"));
+ query(source("supabase/migrations_archive/"+p+".sql"));
 }
 const funcs=["set_pentest_engagement_updated_at","docker_release_event_before_insert","docker_release_event_prevent_mutation"];
 for(const f of funcs)query("GRANT EXECUTE ON FUNCTION public."+f+"() TO PUBLIC,anon,authenticated,service_role;");

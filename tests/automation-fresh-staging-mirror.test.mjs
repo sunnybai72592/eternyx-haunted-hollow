@@ -87,8 +87,8 @@ test("fresh mirror copies all actual SQL bytes into a new isolated local directo
     assert.equal(manifest.schemaApplied,false);
     const versions=new Set();
     for(const row of manifest.files){
-      const source=await readFile(path.join(root,"supabase/migrations",row.original));
-      const mirror=await readFile(path.join(output,"supabase/migrations",row.mirror));
+      const source=await readFile(path.join(root,"supabase/migrations_archive",row.original));
+      const mirror=await readFile(path.join(output,"supabase/migrations_archive",row.mirror));
       assert.deepEqual(mirror,source,row.original);
       assert.equal(row.contentSha256,sha(source));
       assert.equal(row.sourceGitBlob,gitBlobSha(source));
@@ -100,7 +100,7 @@ test("fresh mirror copies all actual SQL bytes into a new isolated local directo
     assert.throws(()=>resolveUniqueVersions([]));
     await assert.rejects(createRehearsalMirror({output,explicitConsent:true}),
       /EEXIST|file already exists/);
-    assert.ok((await stat(path.join(root,"supabase/migrations"))).isDirectory());
+    assert.ok((await stat(path.join(root,"supabase/migrations_archive"))).isDirectory());
   }finally{await rm(parent,{recursive:true,force:true});}
 });
 test("destination must be an explicit fresh absolute path outside the source repo",async()=>{

@@ -17,8 +17,8 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA storage, auth TO anon, authenticated;
 GRANT SELECT ON storage.objects TO anon, authenticated;
 
-\ir ../../supabase/migrations/20261114040000_ai_durable_generation_jobs.sql
-\ir ../../supabase/migrations/20261115090000_private_ai_generation_outputs.sql
+\ir ../../supabase/migrations_archive/20261114040000_ai_durable_generation_jobs.sql
+\ir ../../supabase/migrations_archive/20261115090000_private_ai_generation_outputs.sql
 \ir ../../supabase/rehearsals/ai-video/job-status-read.sql
 
 INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-000000000002');

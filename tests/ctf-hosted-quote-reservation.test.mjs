@@ -149,7 +149,7 @@ test("reservation module is server-only and cannot call cloud provisioners",asyn
 
 test("SQL migration never exposes the reservation RPC to public users or refunds a quote",async()=>{
   const source=await readFile(new URL(
-    "../supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql",
+    "../supabase/migrations_archive/20261123041000_ctf_hosted_spend_reservations.sql",
     import.meta.url),"utf8");
   assert.match(source,/SECURITY INVOKER/);
   assert.match(source,/ENABLE ROW LEVEL SECURITY/g);

@@ -100,7 +100,7 @@ export function auditCollisionGroups(observed,baselineMap){
   return {groups,defects,sourceBaselineValid:defects.length===0};
 }
 export async function inventoryMigrations(repoRoot=ROOT){
-  const dir=path.join(repoRoot,"supabase/migrations");
+  const dir=path.join(repoRoot,"supabase/migrations_archive");
   const names=(await readdir(dir)).filter(name=>name.endsWith(".sql")).sort();
   const badNames=names.filter(name=>!MIGRATION.test(name));
   if(badNames.length)failure("malformed_migration_names");

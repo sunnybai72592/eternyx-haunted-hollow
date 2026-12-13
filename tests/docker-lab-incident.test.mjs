@@ -23,7 +23,7 @@ test("incident contract rejects spoofing, arbitrary actions, secrets and short n
  ])assert.equal(parseDockerIncidentAction(bad),null);
 });
 test("incident SQL protects owner relationships, privileges and durable events",()=>{
- const sql=readFileSync(new URL("../supabase/migrations/20261123090000_docker_lab_incident_triage.sql",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../supabase/migrations_archive/20261123090000_docker_lab_incident_triage.sql",import.meta.url),"utf8");
  for(const table of ["docker_lab_incidents","docker_lab_incident_events"]){
   assert.match(sql,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
   assert.match(sql,new RegExp("REVOKE ALL ON public\\."+table+" FROM PUBLIC,anon,authenticated"));

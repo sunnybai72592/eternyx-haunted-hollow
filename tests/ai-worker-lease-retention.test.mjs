@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("worker transition migration is review-only and keeps terminal accounting separate", async () => {
-  const sql = await read("supabase/migrations/20261115080000_preserve_ai_worker_leases_on_transition.sql");
+  const sql = await read("supabase/migrations_archive/20261115080000_preserve_ai_worker_leases_on_transition.sql");
   assert.match(sql, /Review-only: do not apply/);
   assert.match(sql, /Terminal outcomes must use finalize_ai_generation_job/);
   assert.match(sql, /p_next_status NOT IN \([\s\S]*?'reconciliation_required', 'queued'/);
@@ -13,7 +13,7 @@ test("worker transition migration is review-only and keeps terminal accounting s
 });
 
 test("active non-terminal transitions retain the current worker lease", async () => {
-  const sql = await read("supabase/migrations/20261115080000_preserve_ai_worker_leases_on_transition.sql");
+  const sql = await read("supabase/migrations_archive/20261115080000_preserve_ai_worker_leases_on_transition.sql");
   assert.match(sql, /WHERE id = p_job_id AND lease_token = p_lease_token/);
   assert.match(sql, /v_job\.lease_expires_at <= now\(\)/);
   assert.match(sql, /lease_owner = CASE WHEN p_next_status IN \('queued', 'reconciliation_required'\) THEN NULL ELSE lease_owner END/);
@@ -22,7 +22,7 @@ test("active non-terminal transitions retain the current worker lease", async ()
 });
 
 test("only requeue and reconciliation quarantine release a non-terminal lease", async () => {
-  const sql = await read("supabase/migrations/20261115080000_preserve_ai_worker_leases_on_transition.sql");
+  const sql = await read("supabase/migrations_archive/20261115080000_preserve_ai_worker_leases_on_transition.sql");
   assert.match(sql, /WHEN 'reserved' THEN p_next_status IN \('submitted', 'processing', 'cancel_requested', 'reconciliation_required', 'queued'\)/);
   assert.match(sql, /WHEN 'submitted' THEN p_next_status IN \('processing', 'cancel_requested', 'reconciliation_required'\)/);
   assert.match(sql, /WHEN 'processing' THEN p_next_status IN \('cancel_requested', 'reconciliation_required'\)/);

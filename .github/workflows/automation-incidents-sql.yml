@@ -3,7 +3,7 @@ name: Automation Incident Management and Recovery Review SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123090000_automation_incident_management.sql'
+      - 'supabase/migrations_archive/20261123090000_automation_incident_management.sql'
       - 'tests/sql/automation-incidents-db-smoke.sql'
       - '.github/workflows/automation-incidents-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -38,14 +38,14 @@ jobs:
       - name: Apply prior Automation and incident management migrations
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123000000_automation_webhook_approvals.sql \
-            supabase/migrations/20261123060000_automation_workflow_policies.sql \
-            supabase/migrations/20261123070000_automation_operations.sql \
-            supabase/migrations/20261123080000_automation_observability_recovery.sql \
-            supabase/migrations/20261123090000_automation_incident_management.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql \
+            supabase/migrations_archive/20261123060000_automation_workflow_policies.sql \
+            supabase/migrations_archive/20261123070000_automation_operations.sql \
+            supabase/migrations_archive/20261123080000_automation_observability_recovery.sql \
+            supabase/migrations_archive/20261123090000_automation_incident_management.sql; do
             docker exec --interactive eternyx-incidents-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Verify factual incident evidence, immutable owner timeline and no-restore safety

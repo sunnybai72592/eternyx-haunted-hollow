@@ -33,7 +33,7 @@ test("readiness is a source-derived observation, never execution authorization",
  assert.equal(deriveDockerReadiness(null).classification,"unknown");
 });
 test("containment migration forbids ordinary policy re-enable during a hold",()=>{
- const sql=readFileSync(new URL("../supabase/migrations/20261123100000_docker_incident_containment.sql",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../supabase/migrations_archive/20261123100000_docker_incident_containment.sql",import.meta.url),"utf8");
  assert.match(sql,/ADD COLUMN incident_hold boolean NOT NULL DEFAULT false/);
  assert.match(sql,/CREATE OR REPLACE FUNCTION public\.docker_set_control_policy/);
  assert.match(sql,/p_enabled IS TRUE AND EXISTS/);

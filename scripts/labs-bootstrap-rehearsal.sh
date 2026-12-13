@@ -27,17 +27,17 @@ smoke(){
   { printf 'BEGIN;\n'; cat "$1"; printf '\nROLLBACK;\n'; } | sql
 }
 install tests/sql/ctf-range-db-bootstrap.sql
-install supabase/migrations/20261122170000_ctf_verified_missions.sql
+install supabase/migrations_archive/20261122170000_ctf_verified_missions.sql
 smoke tests/sql/eternyx-labs-verified-ctf-smoke.sql
-install supabase/migrations/20261122180000_ctf_range_session_control.sql
+install supabase/migrations_archive/20261122180000_ctf_range_session_control.sql
 smoke tests/sql/ctf-range-db-smoke.sql
-install supabase/migrations/20261122190000_ctf_range_access_grants.sql
+install supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql
 smoke tests/sql/ctf-range-access-db-smoke.sql
-install supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql
+install supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql
 smoke tests/sql/ctf-range-worker-fencing-smoke.sql
-install supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql
+install supabase/migrations_archive/20261123041000_ctf_hosted_spend_reservations.sql
 smoke tests/sql/ctf-hosted-spend-reservations-smoke.sql
-install supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql
+install supabase/migrations_archive/20261124123000_ctf_range_session_column_privacy.sql
 smoke tests/sql/eternyx-labs-session-privacy-smoke.sql
 echo "Rollback-isolated terminal fixture operator rehearsal"
 { printf 'BEGIN;\n'; cat tests/sql/eternyx-labs-terminal-fixture-bootstrap.sql scripts/sql/labs-staging-terminal-fixtures.sql scripts/sql/labs-staging-terminal-fixtures.sql tests/sql/eternyx-labs-terminal-fixture-smoke.sql; printf '\nROLLBACK;\n'; } | sql

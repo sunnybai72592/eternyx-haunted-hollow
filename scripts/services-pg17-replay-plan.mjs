@@ -48,7 +48,7 @@ export async function planServicesReplay(root=ROOT){
      source.verifiedAppliedMigrationHistory!==false)
      throw Error('source_integrity_or_history_unverified');
   for(const file of SERVICES_REPLAY_FILES){
-    const sql=await readFile(path.join(root,'supabase/migrations',file),'utf8');
+    const sql=await readFile(path.join(root,'supabase/migrations_archive',file),'utf8');
     if(!sql.trim()||!/\b(?:CREATE|ALTER|GRANT|REVOKE)\b/i.test(sql))
       throw Error('missing_nonempty_service_migration');
   }
@@ -69,7 +69,7 @@ const invoked=process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(imp
 if(invoked) {
   planServicesReplay().then(report=>{
     if(process.argv.length===3&&process.argv[2]==='--list') {
-      process.stdout.write(report.files.map(f=>'supabase/migrations/'+f).join('\n')+'\n');
+      process.stdout.write(report.files.map(f=>'supabase/migrations_archive/'+f).join('\n')+'\n');
     } else if(process.argv.length===3&&process.argv[2]==='--check'){
       process.stdout.write(JSON.stringify(report)+'\n');
     } else throw Error('invalid_arguments');

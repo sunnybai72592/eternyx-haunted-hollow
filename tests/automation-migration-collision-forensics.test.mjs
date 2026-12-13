@@ -93,14 +93,14 @@ test("changed collision membership and changed historical contents both cause re
 test("migration scanner fingerprints only collided SQL and accepts UUID-suffixed legacy names",async()=>{
   const dir=await mkdtemp(path.join(tmpdir(),"eternyx-collision-"));
   try{
-    await mkdir(path.join(dir,"supabase/migrations"),{recursive:true});
+    await mkdir(path.join(dir,"supabase/migrations_archive"),{recursive:true});
     const files={
       [a.name]:"create table xyz();",
       [b.name]:"create table qwe();",
       "20250828011106_6b94a803-f5af-4e9c-9dd5-9d8c41a74268.sql":"-- legacy uuid naming",
     };
     for(const [name,content] of Object.entries(files))
-      await writeFile(path.join(dir,"supabase/migrations",name),content);
+      await writeFile(path.join(dir,"supabase/migrations_archive",name),content);
     const result=await inventoryMigrations(dir);
     assert.equal(result.sqlFileCount,3);
     assert.deepEqual(result.observed.map(x=>x.name).sort(),[a.name,b.name].sort());

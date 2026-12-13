@@ -3,7 +3,7 @@ name: Automation GitHub Public Read SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123020000_automation_github_read_provider.sql'
+      - 'supabase/migrations_archive/20261123020000_automation_github_read_provider.sql'
       - 'tests/sql/automation-github-provider-db-smoke.sql'
       - '.github/workflows/automation-github-provider-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -39,7 +39,7 @@ jobs:
       - name: Bootstrap two Supabase fixture accounts
         run: docker exec --interactive eternyx-gh-read-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
       - name: Apply read-only GitHub provider migration
-        run: docker exec --interactive eternyx-gh-read-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123020000_automation_github_read_provider.sql
+        run: docker exec --interactive eternyx-gh-read-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123020000_automation_github_read_provider.sql
       - name: Verify disabled defaults, receipt fences, quotas and privacy
         run: docker exec --interactive eternyx-gh-read-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/automation-github-provider-db-smoke.sql
       - name: Remove disposable PostgreSQL

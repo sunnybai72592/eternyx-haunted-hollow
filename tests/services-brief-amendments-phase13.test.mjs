@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('immutable original brief and owner-scoped append-only amendments have strict grants', async () => {
-  const sql = await read('supabase/migrations/20261123040000_service_brief_amendments.sql');
+  const sql = await read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql');
   assert.match(sql, /CREATE TABLE public\.service_brief_amendments/);
   assert.match(sql, /request_id uuid NOT NULL REFERENCES public\.service_requests\(id\) ON DELETE CASCADE/);
   assert.match(sql, /author_id uuid NOT NULL REFERENCES auth\.users\(id\)/);
@@ -25,7 +25,7 @@ test('immutable original brief and owner-scoped append-only amendments have stri
 });
 
 test('review state is one-way and stamped by server with actual administrator actor', async () => {
-  const sql = await read('supabase/migrations/20261123040000_service_brief_amendments.sql');
+  const sql = await read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql');
   assert.match(sql, /status IN \('pending','reviewed'\)/);
   assert.match(sql, /service_brief_amendment_review_consistency/);
   assert.match(sql, /status = 'pending' AND reviewed_at IS NULL AND reviewed_by IS NULL/);
@@ -41,7 +41,7 @@ test('review state is one-way and stamped by server with actual administrator ac
 });
 
 test('repeat owner amendment submission is serialized, rate limited and duplicate guarded', async () => {
-  const sql = await read('supabase/migrations/20261123040000_service_brief_amendments.sql');
+  const sql = await read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql');
   assert.match(sql, /guard_service_brief_amendment_burst\(\)/);
   assert.match(sql, /NEW\.author_id IS DISTINCT FROM auth\.uid\(\)/);
   assert.match(sql, /pg_catalog\.pg_advisory_xact_lock/);
@@ -57,7 +57,7 @@ test('repeat owner amendment submission is serialized, rate limited and duplicat
 });
 
 test('customer and admin views retain secure previous queues and reflect real review work', async () => {
-  const sql = await read('supabase/migrations/20261123040000_service_brief_amendments.sql');
+  const sql = await read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql');
   assert.match(sql, /CREATE VIEW public\.service_customer_amendment_queue/);
   assert.match(sql, /CREATE VIEW public\.service_admin_amendment_queue/);
   assert.match(sql, /WITH \(security_invoker = true\)/);

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("AI job credit reservations reuse the central ledger and remain private", async () => {
-  const sql = await read("supabase/migrations/20261114050000_ai_generation_job_credit_reservations.sql");
+  const sql = await read("supabase/migrations_archive/20261114050000_ai_generation_job_credit_reservations.sql");
   assert.match(sql, /REFERENCES public\.ai_generation_jobs\(id\)/);
   assert.match(sql, /REFERENCES public\.credit_ledger\(transaction_id\)/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
@@ -15,7 +15,7 @@ test("AI job credit reservations reuse the central ledger and remain private", a
 });
 
 test("reservation is idempotent and requires the current worker lease", async () => {
-  const sql = await read("supabase/migrations/20261114050000_ai_generation_job_credit_reservations.sql");
+  const sql = await read("supabase/migrations_archive/20261114050000_ai_generation_job_credit_reservations.sql");
   assert.match(sql, /UNIQUE \(user_id, idempotency_key\)/);
   assert.match(sql, /v_job\.lease_token IS DISTINCT FROM p_lease_token/);
   assert.match(sql, /v_job\.lease_expires_at IS NULL OR v_job\.lease_expires_at <= now\(\)/);
@@ -25,7 +25,7 @@ test("reservation is idempotent and requires the current worker lease", async ()
 });
 
 test("settlement requires confirmed success and cannot exceed the reserved amount", async () => {
-  const sql = await read("supabase/migrations/20261114050000_ai_generation_job_credit_reservations.sql");
+  const sql = await read("supabase/migrations_archive/20261114050000_ai_generation_job_credit_reservations.sql");
   assert.match(sql, /v_job\.status <> 'succeeded'/);
   assert.match(sql, /p_final_credits > v_reservation\.reserved_credits/);
   assert.match(sql, /settlement-release/);
@@ -33,7 +33,7 @@ test("settlement requires confirmed success and cannot exceed the reserved amoun
 });
 
 test("release requires confirmed terminal failure and preserves uncertain holds", async () => {
-  const sql = await read("supabase/migrations/20261114050000_ai_generation_job_credit_reservations.sql");
+  const sql = await read("supabase/migrations_archive/20261114050000_ai_generation_job_credit_reservations.sql");
   assert.match(sql, /v_job\.status NOT IN \('failed', 'cancelled'\)/);
   assert.match(sql, /reconciliation_required job intentionally keeps its reservation/);
   assert.match(sql, /status = 'released'/);
@@ -41,7 +41,7 @@ test("release requires confirmed terminal failure and preserves uncertain holds"
 });
 
 test("all reservation RPCs are service-role only and migration remains review-only", async () => {
-  const sql = await read("supabase/migrations/20261114050000_ai_generation_job_credit_reservations.sql");
+  const sql = await read("supabase/migrations_archive/20261114050000_ai_generation_job_credit_reservations.sql");
   assert.match(sql, /Review-only foundation: do not apply/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reserve_ai_generation_job_credits[\s\S]*?TO service_role/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.settle_ai_generation_job_credits[\s\S]*?TO service_role/);

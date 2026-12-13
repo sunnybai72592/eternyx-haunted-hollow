@@ -3,20 +3,20 @@ name: Workspace Ownership and Revision PostgreSQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123050000_workspace_owner_projects_tasks_items.sql'
-      - 'supabase/migrations/20261123180000_workspace_revision_history_and_archive_guards.sql'
-      - 'supabase/migrations/20261124010000_workspace_owner_quotas_and_pinned.sql'
-      - 'supabase/migrations/20261124030000_workspace_task_priorities_and_safe_purge.sql'
-      - 'supabase/migrations/20261124050000_workspace_task_details_checklists.sql'
-      - 'supabase/migrations/20261124070000_workspace_checklist_restore_batches.sql'
-      - 'supabase/migrations/20261124090000_workspace_import_sessions.sql'
-      - 'supabase/migrations/20261124110000_workspace_import_recovery_review_and_discard.sql'
-      - 'supabase/migrations/20261124130000_workspace_import_protection_and_integrity.sql'
-      - 'supabase/migrations/20261124150000_workspace_reconciliation_receipts.sql'
-      - 'supabase/migrations/20261124170000_workspace_team_spaces.sql'
-      - 'supabase/migrations/20261124190000_workspace_team_discussions_checklists.sql'
-      - 'supabase/migrations/20261124210000_workspace_team_realtime_notifications.sql'
-      - 'supabase/migrations/20261124230000_workspace_team_notification_snapshot.sql'
+      - 'supabase/migrations_archive/20261123050000_workspace_owner_projects_tasks_items.sql'
+      - 'supabase/migrations_archive/20261123180000_workspace_revision_history_and_archive_guards.sql'
+      - 'supabase/migrations_archive/20261124010000_workspace_owner_quotas_and_pinned.sql'
+      - 'supabase/migrations_archive/20261124030000_workspace_task_priorities_and_safe_purge.sql'
+      - 'supabase/migrations_archive/20261124050000_workspace_task_details_checklists.sql'
+      - 'supabase/migrations_archive/20261124070000_workspace_checklist_restore_batches.sql'
+      - 'supabase/migrations_archive/20261124090000_workspace_import_sessions.sql'
+      - 'supabase/migrations_archive/20261124110000_workspace_import_recovery_review_and_discard.sql'
+      - 'supabase/migrations_archive/20261124130000_workspace_import_protection_and_integrity.sql'
+      - 'supabase/migrations_archive/20261124150000_workspace_reconciliation_receipts.sql'
+      - 'supabase/migrations_archive/20261124170000_workspace_team_spaces.sql'
+      - 'supabase/migrations_archive/20261124190000_workspace_team_discussions_checklists.sql'
+      - 'supabase/migrations_archive/20261124210000_workspace_team_realtime_notifications.sql'
+      - 'supabase/migrations_archive/20261124230000_workspace_team_notification_snapshot.sql'
       - 'tests/sql/workspace-owner-quotas-db-smoke.sql'
       - 'tests/sql/workspace-priority-archive-purge-db-smoke.sql'
       - 'tests/sql/workspace-task-checklists-db-smoke.sql'
@@ -67,20 +67,20 @@ jobs:
           docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-revisions-bootstrap.sql
       - name: Apply Workspace foundation and revision migrations
         run: |
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123050000_workspace_owner_projects_tasks_items.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123180000_workspace_revision_history_and_archive_guards.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124010000_workspace_owner_quotas_and_pinned.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124030000_workspace_task_priorities_and_safe_purge.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124050000_workspace_task_details_checklists.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124070000_workspace_checklist_restore_batches.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124090000_workspace_import_sessions.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124110000_workspace_import_recovery_review_and_discard.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124130000_workspace_import_protection_and_integrity.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124150000_workspace_reconciliation_receipts.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124170000_workspace_team_spaces.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124190000_workspace_team_discussions_checklists.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124210000_workspace_team_realtime_notifications.sql
-          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261124230000_workspace_team_notification_snapshot.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123050000_workspace_owner_projects_tasks_items.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123180000_workspace_revision_history_and_archive_guards.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124010000_workspace_owner_quotas_and_pinned.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124030000_workspace_task_priorities_and_safe_purge.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124050000_workspace_task_details_checklists.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124070000_workspace_checklist_restore_batches.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124090000_workspace_import_sessions.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124110000_workspace_import_recovery_review_and_discard.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124130000_workspace_import_protection_and_integrity.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124150000_workspace_reconciliation_receipts.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124170000_workspace_team_spaces.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124190000_workspace_team_discussions_checklists.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124210000_workspace_team_realtime_notifications.sql
+          docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261124230000_workspace_team_notification_snapshot.sql
       - name: Verify actual ownership, revision history, audit and archive invariants
         run: docker exec --interactive eternyx-workspace-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-revisions-db-smoke.sql
       - name: Verify owner caps, pinned RLS and Storage registration metadata

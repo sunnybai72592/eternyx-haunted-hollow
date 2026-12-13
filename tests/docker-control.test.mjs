@@ -44,7 +44,7 @@ test("CLI preview never inserts shell text or confirmation flags",()=>{
   assert.doesNotMatch(localDockerPreview("restart",containerId),/--confirm/);
 });
 test("migration enforces RLS, bounded quotas, fresh enrolled agents, idempotency and owner-only mutations",()=>{
-  const sql=readFileSync(new URL("../supabase/migrations/20261123050000_docker_operation_review.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations_archive/20261123050000_docker_operation_review.sql",import.meta.url),"utf8");
   for(const name of ["docker_control_policies","docker_control_requests","docker_control_events"]){
     assert.match(sql,new RegExp("ALTER TABLE public\\."+name+" ENABLE ROW LEVEL SECURITY"));
     assert.match(sql,new RegExp("REVOKE ALL ON public\\."+name+" FROM PUBLIC,\\s*anon,\\s*authenticated"));

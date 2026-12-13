@@ -36,7 +36,7 @@ test("production reference, incomplete mapping, privileged JWT drift and overcla
 test("changed transitive source is detected without claiming deployment drift",async(t)=>{
  const dir=await mkdtemp(join(tmpdir(),"labs-release-"));
  t.after(()=>rm(dir,{recursive:true,force:true}));
- for(const p of ["supabase/migrations","supabase/functions","supabase/config.toml","src/lib/eternyxVerifiedCtf.mjs","docs/examples/labs-release-observation.json","docs/examples/labs-staging-deployment-observation.json","docs/examples/labs-full-staging-deployment-observation.json"])
+ for(const p of ["supabase/migrations_archive","supabase/functions","supabase/config.toml","src/lib/eternyxVerifiedCtf.mjs","docs/examples/labs-release-observation.json","docs/examples/labs-staging-deployment-observation.json","docs/examples/labs-full-staging-deployment-observation.json"])
    await cp(join(root,p),join(dir,p),{recursive:true});
  await appendFile(join(dir,"supabase/functions/_shared/user-auth.ts"),"\n// changed source\n");
  const r=await assessLabsRelease({root:dir});

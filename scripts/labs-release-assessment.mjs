@@ -77,7 +77,7 @@ export async function assessLabsRelease({root=ROOT,observation,deployment,fullDe
  if(fullDeployment===undefined)fullDeployment=JSON.parse(await readFile(path.join(root,"docs/examples/labs-full-staging-deployment-observation.json"),"utf8"));
  validateFullDeploymentObservation(fullDeployment);
  const manifest=await createLabsBootstrapManifest(root);
- const pins=[...deployment.migrations.map(x=>({path:"supabase/migrations/"+x.source,gitBlobSha1:x.gitBlobSha1})),...observation.reviewedLocalBundleBlobs,...fullDeployment.additionalLocalSourcePins];
+ const pins=[...deployment.migrations.map(x=>({path:"supabase/migrations_archive/"+x.source,gitBlobSha1:x.gitBlobSha1})),...observation.reviewedLocalBundleBlobs,...fullDeployment.additionalLocalSourcePins];
  const actual=await Promise.all(pins.map(async x=>gitBlob(await readFile(path.join(root,x.path)))));
  const match=pins.map((x,i)=>actual[i]===x.gitBlobSha1);
  const drifted=match.filter(x=>!x).length;
