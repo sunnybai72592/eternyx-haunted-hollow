@@ -24,7 +24,7 @@ async function call(action:string,fields:Record<string,string>={}):Promise<Recor
   const {data,error}=await supabase.functions.invoke("docker-enrollment",{body:{action,...fields}});
   if(error){
     let detail=error.message||"Docker enrollment backend unavailable.";
-    try{ const response=error.context; if(response&&typeof response.json==="function"){const body=await response.json();if(typeof body.error==="string")detail=body.error;} }catch{}
+    try{ const response=error.context; if(response&&typeof response.json==="function"){const body=await response.json();if(typeof body.error==="string")detail=body.error;} }catch{/* The error body is optional on this path; the message fallback is used. */}
     throw new Error(detail);
   }
   if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Unexpected enrollment response.");

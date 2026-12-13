@@ -1,7 +1,7 @@
 import { admitScanner } from "../_shared/scanner-admission.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-// @ts-ignore Deno resolves the shared JavaScript module at runtime.
+// @ts-expect-error Deno resolves the shared JavaScript module at runtime.
 import {
   collectSslLabsFindings,
   deriveSslLabsChecks,
@@ -280,7 +280,7 @@ async function performSSLAnalysis(hostname: string): Promise<SSLResult> {
 function validatePublicHostname(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const hostname = input.trim().toLowerCase().replace(/\.$/, "");
-  if (!hostname || hostname.length > 253 || hostname.includes("://") || /[\/@?#:\s\\]/.test(hostname)) return null;
+  if (!hostname || hostname.length > 253 || hostname.includes("://") || /[/?#:\s\\]/.test(hostname)) return null;
   if (
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -98,15 +98,34 @@ export const AISecurityAssistant = () => {
     setIsTyping(true);
 
     try {
-      const response = await axios.post('http://localhost:5000/chat', { message: userMessage.content });
-      const aiResponseContent = response.data.response;
+      // The assistant runs behind the authenticated, access-controlled server
+      // endpoint. There is no browser-side provider credential and no
+      // hard-coded backend host.
+      const history = messages
+        .filter((entry) => entry.type === 'user' || entry.type === 'assistant')
+        .slice(-20)
+        .map((entry) => ({
+          role: entry.type === 'user' ? 'user' : 'assistant',
+          content: entry.content,
+        }));
+
+      const { data, error } = await supabase.functions.invoke('security-assistant', {
+        body: {
+          messages: [...history, { role: 'user', content: userMessage.content }],
+          requestId: crypto.randomUUID(),
+        },
+      });
+
+      if (error || data?.error || typeof data?.reply !== 'string' || !data.reply.trim()) {
+        throw new Error('Assistant unavailable');
+      }
 
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         type: 'assistant',
-        content: aiResponseContent,
+        content: data.reply.trim(),
         timestamp: new Date(),
-        severity: 'medium', // Determine severity based on AI response content if possible
+        severity: 'medium',
         actionable: true,
       };
       setMessages(prev => [...prev, aiResponse]);
@@ -115,7 +134,7 @@ export const AISecurityAssistant = () => {
       const errorResponse: Message = {
         id: (Date.now() + 1).toString(),
         type: 'assistant',
-        content: 'I apologize, but I am currently unable to connect to my neural network. Please try again later.',
+        content: 'The security assistant is unavailable or not enabled for this account. No answer was generated.',
         timestamp: new Date(),
         severity: 'high',
       };

@@ -49,7 +49,8 @@ export default function Education() {
   }, [user?.id]);
 
   // Never return a different account's catalog from the React Query cache.
-  const { data: testsData, isPending, isFetching, error, refetch } = useQuery<any>({
+  const { data: testsData, isPending, isFetching, error, refetch } = useQuery<EducationTest[], Error>({
+
     queryKey: ["education-active-tests", user?.id],
     enabled: !authLoading && isAuthenticated && !!user?.id,
     retry: 1,
@@ -72,7 +73,7 @@ export default function Education() {
   // An already-submitted exam must route to its results, never silently
   // trigger start_cbt_attempt again. Fail closed when the attempt lookup is
   // unavailable rather than showing a misleading "start" action.
-  const attemptsQuery = useQuery<OwnedExamAttempt[]>({
+  const attemptsQuery = useQuery<OwnedExamAttempt[], Error>({
     queryKey: ["education-owned-attempt-list", user?.id],
     enabled: atomicCbtEnabled && !authLoading && isAuthenticated &&
       !!user?.id && tests.length > 0,

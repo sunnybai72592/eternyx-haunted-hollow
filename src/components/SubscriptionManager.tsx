@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
 import { selectSandboxBillingProvider, sandboxCheckoutEndpoint, sandboxPortalEndpoint } from '@/lib/billing/sandbox-provider';
+import { CHECKOUT_FLAGS } from '@/lib/billing/checkout-flags';
 import { MERCHANT_ONBOARDING_NOTE, PUBLIC_SAAS_PLANS } from '@/lib/billing/public-saas-plans';
 import {
   Crown,
@@ -29,9 +30,9 @@ interface SubscriptionData {
 
 type LookupState = 'loading' | 'ready' | 'error';
 
-// UI only. Checkout and portal have separate server-side test-mode gates.
-const testCheckoutEnabled = import.meta.env.VITE_ENABLE_STRIPE_TEST_CHECKOUT === 'true';
-const polarSandboxEnabled = import.meta.env.VITE_ENABLE_POLAR_SANDBOX_CHECKOUT === 'true';
+// Presentation flag only; the Edge Function independently enforces test-only access.
+const testCheckoutEnabled = CHECKOUT_FLAGS.stripeTestCheckoutEnabled;
+const polarSandboxEnabled = CHECKOUT_FLAGS.polarSandboxCheckoutEnabled;
 const sandboxProvider = selectSandboxBillingProvider(testCheckoutEnabled, polarSandboxEnabled);
 
 export function SubscriptionManager() {

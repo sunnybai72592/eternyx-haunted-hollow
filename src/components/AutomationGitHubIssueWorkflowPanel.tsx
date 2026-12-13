@@ -27,6 +27,7 @@ export default function AutomationGitHubIssueWorkflowPanel({
     setError("");setNotice("");setPending(true);
     try{
       if(!enabled||!selected||bytes>2000||!title.trim()||
+         // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
          title.trim().length>120||/[\x00-\x1f\x7f]/.test(title)){
         throw Error("Choose an active saved workflow and a valid title; input must be at most 2,000 bytes.");
       }

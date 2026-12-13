@@ -163,7 +163,7 @@ test("17: admin UI checks admin role before showing actionable review/enrollment
 });
 
 test("18: admin route and navigation are staged behind feature switch",()=>{
-  assert.match(routes,/path="\/admin\/education" element=\{<RequireAuth><EducationPublicationAdmin \/><\/RequireAuth>\}/);
+  assert.match(routes,/path="\/admin\/education" element=\{<RequireAuth><AdminGuard><EducationPublicationAdmin \/><\/AdminGuard><\/RequireAuth>\}/);
   assert.match(overview,/publicationRpcEnabled && <div/);
   assert.match(overview,/to="\/admin\/education"/);
   assert.match(doc,/all three/i);

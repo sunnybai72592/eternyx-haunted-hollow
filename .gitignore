@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-ssr/
 coverage/
+*.tsbuildinfo
 
 # Lovable requires the root .env file to be committed for VITE_* build-time values.
 # Only put public VITE_* values in .env; never put private credentials here.

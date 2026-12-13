@@ -4,13 +4,14 @@ import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [catalog, manager, tiers, hub, setup, checkout] = await Promise.all([
+const [catalog, manager, tiers, hub, setup, checkout, flags] = await Promise.all([
   "src/lib/billing/public-saas-plans.ts",
   "src/components/SubscriptionManager.tsx",
   "src/components/enhanced/SubscriptionTiers.tsx",
   "src/pages/enhanced/SubscriptionHub.tsx",
   "SAAS_STRIPE_SAUDI_BUSINESS_SETUP_2026-11.md",
   "supabase/functions/create-checkout/index.ts",
+  "src/lib/billing/checkout-flags.ts",
 ].map(read));
 const output = ts.transpileModule(catalog, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -58,8 +59,12 @@ test("the current subscription manager uses the shared no-price catalog", () => 
 });
 
 test("both current and catalog screens are disabled by default without an approved sandbox flag", () => {
+  // The checkout flags are read once, in one reviewed module, and default off.
+  assert.match(flags, /import\.meta\.env\.VITE_ENABLE_STRIPE_TEST_CHECKOUT === "true"/);
+  assert.match(flags, /import\.meta\.env\.VITE_ENABLE_POLAR_SANDBOX_CHECKOUT === "true"/);
   for (const page of [manager, hub]) {
-    assert.match(page, /import\.meta\.env\.VITE_ENABLE_STRIPE_TEST_CHECKOUT === 'true'/);
+    assert.match(page, /CHECKOUT_FLAGS\.stripeTestCheckoutEnabled/);
+    assert.match(page, /CHECKOUT_FLAGS\.polarSandboxCheckoutEnabled/);
     assert.match(page, /if \(!sandboxProvider\)/);
   }
   assert.match(manager, /disabled=\{isLoading \|\| !sandboxProvider\}/);

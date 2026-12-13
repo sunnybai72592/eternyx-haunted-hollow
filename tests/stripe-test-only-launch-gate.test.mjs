@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [checkout, tiers, hub, webhook, audit] = await Promise.all([
+const [checkout, tiers, hub, webhook, audit, flags] = await Promise.all([
   "supabase/functions/create-checkout/index.ts",
   "src/components/enhanced/SubscriptionTiers.tsx",
   "src/pages/enhanced/SubscriptionHub.tsx",
   "supabase/functions/stripe-webhook/index.ts",
   "RELEASE_AUDIT_2026-11-19.md",
+  "src/lib/billing/checkout-flags.ts",
 ].map(read));
 
 test("server checkout has an explicit disabled-by-default environment gate", () => {
@@ -47,7 +48,8 @@ test("checkout accepts only vetted Stripe test Price IDs rather than inline amou
 });
 
 test("client checkout feature flag is default-off and never replaces server enforcement", () => {
-  assert.match(hub, /import\.meta\.env\.VITE_ENABLE_STRIPE_TEST_CHECKOUT === 'true'/);
+  assert.match(flags, /import\.meta\.env\.VITE_ENABLE_STRIPE_TEST_CHECKOUT === "true"/);
+  assert.match(hub, /CHECKOUT_FLAGS\.stripeTestCheckoutEnabled/);
   assert.match(hub, /if \(!sandboxProvider\)/);
   assert.match(hub, /testCheckoutEnabled=\{sandboxProvider !== null\}/);
   assert.match(hub, /sandboxCheckoutEndpoint\(sandboxProvider\)/);

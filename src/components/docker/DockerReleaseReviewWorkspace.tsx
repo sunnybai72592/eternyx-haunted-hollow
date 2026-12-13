@@ -20,6 +20,7 @@ type Props={
  refresh:()=>Promise<void>;
 };
 const HEX40=/^[a-f0-9]{40}$/,HEX64=/^[a-f0-9]{64}$/,REF=/^[a-z0-9]{20}$/;
+// eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
 const noteOK=(s:string)=>s.trim().length>=12&&s.trim().length<=500&&!/[\u0000-\u001f\u007f]/.test(s);
 const blank=()=>({commitSha:"",candidateSha256:"",sourceSnapshotSha256:"",
  manifestSha256:"",stagingRef:"",note:""});

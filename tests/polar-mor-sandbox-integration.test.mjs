@@ -126,8 +126,8 @@ test("status lookup checks BOTH private projections and withholds access on conf
 });
 test("frontend chooses exactly one sandbox checkout provider",()=>{
   for (const page of [manager,hub]) {
-    assert.match(page,/VITE_ENABLE_POLAR_SANDBOX_CHECKOUT/);
-    assert.match(page,/VITE_ENABLE_STRIPE_TEST_CHECKOUT/);
+    assert.match(page,/CHECKOUT_FLAGS\.polarSandboxCheckoutEnabled/);
+    assert.match(page,/CHECKOUT_FLAGS\.stripeTestCheckoutEnabled/);
     assert.match(page,/selectSandboxBillingProvider\(testCheckoutEnabled, polarSandboxEnabled\)/);
     assert.match(page,/sandboxCheckoutEndpoint\(sandboxProvider\)/);
     assert.match(page,/if \(!sandboxProvider\)/);

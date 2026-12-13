@@ -19,7 +19,7 @@ async function control(action:string,fields:Record<string,unknown>={}):Promise<R
   const {data,error}=await supabase.functions.invoke("docker-control",{body:{action,...fields}});
   if(error){
     let msg=error.message||"Docker operation review unavailable.";
-    try{const context=error.context;if(context&&typeof context.json==="function"){const item=await context.json();if(typeof item?.error==="string")msg=item.error;}}catch{}
+    try{const context=error.context;if(context&&typeof context.json==="function"){const item=await context.json();if(typeof item?.error==="string")msg=item.error;}}catch{/* The error body is optional on this path; the message fallback is used. */}
     throw new Error(msg);
   }
   if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Invalid operation review response.");
