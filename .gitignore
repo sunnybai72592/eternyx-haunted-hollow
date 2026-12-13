@@ -44,3 +44,9 @@ lerna-debug.log*
 # Education local account recovery journal
 /education-staging-account-recovery.private.json
 /education-staging-account-recovery.private.json.tmp
+
+# Python bytecode
+tests/browser/__pycache__/
+
+# Harness-internal nested repository
+.ideavo/project/

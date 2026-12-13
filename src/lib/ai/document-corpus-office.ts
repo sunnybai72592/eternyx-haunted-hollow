@@ -24,6 +24,7 @@ function plainText(el:Element,ns:string){return elements(el,ns,"t").map(t=>t.tex
 function cellText(value:string){return value.replace(/\r/g,"\\r").replace(/\n/g,"\\n").replace(/\t/g,"\\t");}
 export type OfficeExtract={name:string;format:"docx"|"xlsx"|"pptx";sections:{label:string;text:string}[];characters:number;formulaCells:number;missingFormulaCache:number};
 export async function extractOfficeDocument(name:string,bytes:Uint8Array,parser:Parser=nativeParser):Promise<OfficeExtract>{
+  // eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
   if(typeof name!=="string"||name.length>255||/[\u0000-\u001f\u007f]/.test(name)||bytes.length>MAX_OFFICE_BYTES)fail("invalid_office_file");
   const ext=name.toLowerCase().split(".").pop();
   if(ext!=="docx"&&ext!=="xlsx"&&ext!=="pptx")return fail("invalid_office_file");
@@ -112,6 +113,7 @@ export async function extractOfficeDocument(name:string,bytes:Uint8Array,parser:
     for(const sheet of sheets){
       const path=map.get(sheet.getAttributeNS(R,"id")??"");
       const label=sheet.getAttribute("name")??"";
+      // eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
       if(!path||usedPaths.has(path)||!label||label.length>31||/[\u0000-\u001f\u007f]/.test(label))fail();
       usedPaths.add(path);
       const xml=parse(await zip.read(path),parser,S,"worksheet");

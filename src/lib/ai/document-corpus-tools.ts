@@ -58,6 +58,7 @@ export class CorpusSearchError extends Error {
   }
 }
 function cleanName(name: string): string {
+  // eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
   return name.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
 }
 function validateDocument(doc: CorpusDocument): CorpusDocument {

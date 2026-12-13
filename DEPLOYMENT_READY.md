@@ -31,7 +31,7 @@ These are owner decisions and external verifications, not code defects:
 
 1. **A hosted deployment target, TLS certificate, custom domain, logging and a
    rollback plan.** See `DEPLOYMENT_GUIDE.md` for the procedure.
-2. **Apply the new migration** `supabase/migrations/20261124190000_retire_disable_rls_and_secure_security_logs.sql`
+2. **Apply the new migration** `supabase/migrations/20261124191500_retire_disable_rls_and_secure_security_logs.sql`
    and **deploy the new Edge Function** `security-event-ingest`. Both are
    required for the security fixes in this pass to take effect.
 3. **Two-account isolation acceptance against the real target deployment.**

@@ -5,6 +5,7 @@ export type StoredPdfChunk={document_id:string;chunk_index:number;content:string
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateReadyPdf(doc:StoredPdfDocument,owner:string){
   if(!uuid.test(owner)||!uuid.test(doc.id)||doc.user_id!==owner||doc.status!=="ready"||doc.file_type!=="pdf"||doc.mime_type!=="application/pdf"||
+    // eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
     typeof doc.file_name!=="string"||!doc.file_name.trim()||doc.file_name.length>255||/[\u0000-\u001f\u007f]/.test(doc.file_name))throw new Error("invalid_pdf_record");
   return doc;
 }

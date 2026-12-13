@@ -29,5 +29,5 @@ test("admin UI rechecks role, requires confirmation and uses existing staging se
  assert.match(page,/receipt=allowed&&selected/);
  assert.doesNotMatch(page,/dangerouslySetInnerHTML|localStorage|sessionStorage|\.from\(/);
  assert.match(rpc,/education_lms_admin_published/);
- assert.match(read("src/App.tsx"),/path="\/admin\/education\/courses" element=\{<RequireAuth><EducationLmsAdmin/);
+ assert.match(read("src/App.tsx"),/path="\/admin\/education\/courses" element=\{<RequireAuth><AdminGuard><EducationLmsAdmin/);
 });

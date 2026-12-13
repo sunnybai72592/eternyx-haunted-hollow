@@ -10,7 +10,7 @@ import { authenticateUser } from "../_shared/user-auth.ts";
  * token, derives severity from a server-side allowlist, and derives the
  * source address from the request headers. Client INSERT access to
  * public.security_logs is revoked by migration
- * 20261124190000_retire_disable_rls_and_secure_security_logs.sql.
+ * 20261124191500_retire_disable_rls_and_secure_security_logs.sql.
  */
 
 const corsHeaders = {

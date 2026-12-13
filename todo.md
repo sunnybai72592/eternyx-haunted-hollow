@@ -29,7 +29,7 @@ typecheck 0 errors, 3023 tests passing, build succeeding).
 
 ### Owner decisions
 - [ ] Choose and provision the hosting target, custom domain, TLS, logging and a rollback plan.
-- [ ] Apply the migration `supabase/migrations/20261124190000_retire_disable_rls_and_secure_security_logs.sql` to the target database.
+- [ ] Apply the migration `supabase/migrations/20261124191500_retire_disable_rls_and_secure_security_logs.sql` to the target database.
 - [ ] Deploy the Edge Function `security-event-ingest` and confirm the client audit trail writes succeed.
 - [ ] Run two-account isolation acceptance against the deployed database.
 - [ ] Run a real-browser pass over every advertised route, desktop and mobile, with the deployed configuration.

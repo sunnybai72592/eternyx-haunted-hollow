@@ -43,6 +43,7 @@ export function flattenPDFTextItems(
   let result = "";
   for (const item of items) {
     if (!item || typeof item.str !== "string") continue;
+    // eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
     const chunk = item.str.replace(/\u0000/g, "");
     const separator = item.hasEOL ? "\n" : " ";
     if (result.length + chunk.length + separator.length > maxCharacters) {
