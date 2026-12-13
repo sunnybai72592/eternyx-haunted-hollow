@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  INVESTIGATION_MARKER, INVESTIGATION_SCHEMA, INVESTIGATION_MAX_BYTES,
+  INVESTIGATION_SCHEMA, INVESTIGATION_MAX_BYTES,
   createInvestigation, parseInvestigation, investigationReport, investigationTriage,
 } from "../src/lib/securityInvestigationUtils.mjs";
 const read = async (path) => readFile(new URL("../"+path,import.meta.url),"utf8");

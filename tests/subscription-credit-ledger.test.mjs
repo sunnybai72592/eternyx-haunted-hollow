@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 test("central entitlement and credit tables are private and empty until configured", async () => {
   const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
@@ -58,7 +59,7 @@ test("credit mutation RPCs are restricted to trusted server execution", async ()
     "grant_tool_credits(UUID, INTEGER, TEXT, TEXT)",
     "refund_tool_credits(UUID, UUID)",
   ]) {
-    assert.match(source, new RegExp("REVOKE ALL ON FUNCTION public\\." + signature.replace(/[()]/g, "\\$&") + " FROM PUBLIC, anon, authenticated"));
-    assert.match(source, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + signature.replace(/[()]/g, "\\$&") + " TO service_role"));
+    assert.match(source, new RegExp("REVOKE ALL ON FUNCTION public\\." + escapeRegExp(signature) + " FROM PUBLIC, anon, authenticated"));
+    assert.match(source, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + escapeRegExp(signature) + " TO service_role"));
   }
 });

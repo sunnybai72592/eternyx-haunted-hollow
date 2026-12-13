@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {AUTH_APPROVAL,validateAuthInputs,runFreshLabsAcceptance} from "../scripts/labs-staging-fresh-auth.mjs";
+import {AUTH_APPROVAL,runFreshLabsAcceptance} from "../scripts/labs-staging-fresh-auth.mjs";
 import {LABS_STAGING_REF} from "../src/lib/eternyxLabsStagingReadiness.mjs";
 import {ETERNYX_PRODUCTION_REF} from "../scripts/automation-staging-db-readonly.mjs";
 import {MIGRATIONS} from "../scripts/labs-bootstrap-manifest.mjs";

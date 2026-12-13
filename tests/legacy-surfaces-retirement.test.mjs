@@ -59,7 +59,7 @@ test('CVE research uses public NVD records and does not claim live target scanni
   assert.match(scanner, /CVE Research Workbench/);
   assert.match(scanner, /Candidate CVE references/);
   assert.match(scanner, /keyword match is not a confirmed vulnerability/);
-  assert.match(edgeFunction, /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0/);
+  assert.ok(edgeFunction.includes("services.nvd.nist.gov/rest/json/cves/2.0"));
   assert.match(edgeFunction, /cpeMatch/);
   assert.match(edgeFunction, /supabase\.auth\.getUser\(authorization\.slice\(7\)\)/);
   assert.match(edgeFunction, /if \(authError \|\| !user\)/);
