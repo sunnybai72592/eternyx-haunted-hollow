@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify host-only ingress, two private labs, quota and egress isolation
