@@ -75,7 +75,7 @@ jobs:
         run: node scripts/docker-staging-acceptance.mjs --run
       - name: Archive sanitized read-only staging observations only
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-staging-readonly-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/docker-staging-readonly-acceptance.json
