@@ -29,6 +29,9 @@ BEGIN
     EXECUTE 'DROP POLICY IF EXISTS users_select_own_vulnerability_scans ON public.vulnerability_scans';
     EXECUTE 'DROP POLICY IF EXISTS users_insert_own_vulnerability_scans ON public.vulnerability_scans';
     EXECUTE 'DROP POLICY IF EXISTS admins_all_vulnerability_scans ON public.vulnerability_scans';
+    -- Policies installed by the legacy standalone schema.
+    EXECUTE 'DROP POLICY IF EXISTS "Users can view their own vulnerability scans" ON public.vulnerability_scans';
+    EXECUTE 'DROP POLICY IF EXISTS "Users can insert their own vulnerability scans" ON public.vulnerability_scans';
 
     EXECUTE $policy$
       CREATE POLICY users_select_own_vulnerability_scans ON public.vulnerability_scans
@@ -56,33 +59,13 @@ BEGIN
 END
 $migration$;
 
--- 3. The security audit trail must be written by the server, not the browser.
---    Create the table when it is missing and lock down client writes so that
---    severity, event_type and source_ip can no longer be chosen by a caller.
-DO $migration$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'log_severity') THEN
-    CREATE TYPE public.log_severity AS ENUM ('info', 'warning', 'critical');
-  END IF;
+-- Indexes are created separately so a pre-existing security_logs table gets
+-- them too. IF NOT EXISTS keeps this migration safe to re-run.
+CREATE INDEX IF NOT EXISTS security_logs_user_id_timestamp_idx
+  ON public.security_logs (user_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS security_logs_severity_timestamp_idx
+  ON public.security_logs (severity, timestamp DESC);
 
-  IF to_regclass('public.security_logs') IS NULL THEN
-    CREATE TABLE public.security_logs (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-      event_type text NOT NULL,
-      message text NOT NULL DEFAULT '',
-      severity public.log_severity NOT NULL DEFAULT 'info',
-      source_ip text,
-      timestamp timestamptz NOT NULL DEFAULT now()
-    );
-
-    CREATE INDEX security_logs_user_id_timestamp_idx
-      ON public.security_logs (user_id, timestamp DESC);
-    CREATE INDEX security_logs_severity_timestamp_idx
-      ON public.security_logs (severity, timestamp DESC);
-  END IF;
-END
-$migration$;
 
 ALTER TABLE public.security_logs ENABLE ROW LEVEL SECURITY;
 
@@ -105,6 +88,25 @@ CREATE POLICY admins_select_all_security_logs ON public.security_logs
 --    with the service role and derives severity and source address server side.
 REVOKE INSERT, UPDATE, DELETE ON public.security_logs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON TABLE public.security_logs FROM anon;
+
+-- 5. TRUNCATE is not filtered by row level security, so a role holding it can
+--    empty an audit table regardless of policies. Strip the table-wide
+--    privileges that no client role needs from every table touched above.
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.security_logs FROM PUBLIC, anon, authenticated;
+
+DO $migration$
+BEGIN
+  IF to_regclass('public.vulnerability_scans') IS NOT NULL THEN
+    EXECUTE 'REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.vulnerability_scans FROM PUBLIC, anon, authenticated';
+    -- Every read and write of these tables happens under a signed-in session.
+    EXECUTE 'REVOKE ALL ON public.vulnerability_scans FROM anon';
+  END IF;
+  IF to_regclass('public.security_scans') IS NOT NULL THEN
+    EXECUTE 'REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.security_scans FROM PUBLIC, anon, authenticated';
+    EXECUTE 'REVOKE ALL ON public.security_scans FROM anon';
+  END IF;
+END
+$migration$;
 
 COMMENT ON TABLE public.security_logs IS
   'Trusted security audit trail. Rows are written only by the server-side ingestion path; client inserts are revoked.';
