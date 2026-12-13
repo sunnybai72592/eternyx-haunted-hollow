@@ -25,7 +25,6 @@ BEGIN
   IF to_regclass('public.vulnerability_scans') IS NOT NULL THEN
     EXECUTE 'ALTER TABLE public.vulnerability_scans ENABLE ROW LEVEL SECURITY';
     EXECUTE 'ALTER TABLE public.vulnerability_scans FORCE ROW LEVEL SECURITY';
-    EXECUTE 'REVOKE ALL ON TABLE public.vulnerability_scans FROM PUBLIC, anon, authenticated';
 
     EXECUTE 'DROP POLICY IF EXISTS users_select_own_vulnerability_scans ON public.vulnerability_scans';
     EXECUTE 'DROP POLICY IF EXISTS users_insert_own_vulnerability_scans ON public.vulnerability_scans';
@@ -86,6 +85,10 @@ END
 $migration$;
 
 ALTER TABLE public.security_logs ENABLE ROW LEVEL SECURITY;
+
+-- RLS filters rows; the role still needs the table privilege to reach the
+-- policy. Reads are granted, writes stay revoked below.
+GRANT SELECT ON public.security_logs TO authenticated;
 
 -- Clients may read only their own trail. Administrators may read every trail.
 DROP POLICY IF EXISTS users_select_own_security_logs ON public.security_logs;
