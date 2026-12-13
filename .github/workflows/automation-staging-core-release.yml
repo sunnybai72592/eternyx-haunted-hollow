@@ -115,7 +115,7 @@ jobs:
           console.log("Every reviewed Automation/CTF RPC and tenant table exists in isolated staging, and all referenced tables have RLS enabled.");
           NODE
       - name: Install reviewed Supabase CLI v3.1.0
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 3.1.0
       - name: Prove management API target is a separate healthy project in the ETERNYX organization
