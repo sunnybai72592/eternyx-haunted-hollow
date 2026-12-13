@@ -104,7 +104,7 @@ test("CSV prevents spreadsheet formula injection and doubles embedded quotes",()
   assert.match(csv,/stepCount/);
 });
 test("actual SQL is service-only, quota guarded and never auto-retries",async()=>{
-  const sql=await read("supabase/migrations/20261123080000_automation_observability_recovery.sql");
+  const sql=await read("supabase/migrations_archive/20261123080000_automation_observability_recovery.sql");
   const endpoint=await read("supabase/functions/automation-control/index.ts");
   const panel=await read("src/components/AutomationAuditRecoveryPanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

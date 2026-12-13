@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {AUTH_APPROVAL,validateAuthInputs,runFreshLabsAcceptance} from "../scripts/labs-staging-fresh-auth.mjs";
+import {AUTH_APPROVAL,runFreshLabsAcceptance} from "../scripts/labs-staging-fresh-auth.mjs";
 import {LABS_STAGING_REF} from "../src/lib/eternyxLabsStagingReadiness.mjs";
 import {ETERNYX_PRODUCTION_REF} from "../scripts/automation-staging-db-readonly.mjs";
 import {MIGRATIONS} from "../scripts/labs-bootstrap-manifest.mjs";
@@ -51,7 +51,7 @@ test("deployment record maps six exact source blobs to observed generated histor
   assert.deepEqual(record.migrations.map(x=>x.source),MIGRATIONS);
   assert.equal(new Set(record.migrations.map(x=>x.version)).size,6);
   for(const m of record.migrations){
-    const data=await readFile(new URL("../supabase/migrations/"+m.source,import.meta.url));
+    const data=await readFile(new URL("../supabase/migrations_archive/"+m.source,import.meta.url));
     assert.equal(createHash("sha1").update("blob "+data.length+"\0").update(data).digest("hex"),m.gitBlobSha1);
     assert.equal(m.name,"labs_"+m.source.slice(0,-4));
   }

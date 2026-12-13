@@ -7,6 +7,7 @@ export type ResearchPlan={title:string;questions:{id:string;question:string;quer
 function fail(code="invalid_research_plan"):never{throw new Error(code);}
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,k:string[])=>Object.keys(v).length===k.length&&k.every(x=>Object.prototype.hasOwnProperty.call(v,x));
+// eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
 const clean=(v:unknown,n:number):v is string=>typeof v==="string"&&v.length<=n&&!!v.trim()&&!/[\u0000-\u001f\u007f]/.test(v);
 export function validateResearchPlan(input:unknown):ResearchPlan{
   if(!obj(input)||!keys(input,["title","questions"])||!clean(input.title,100)||!Array.isArray(input.questions)||!input.questions.length||input.questions.length>MAX_RESEARCH_QUESTIONS)fail();

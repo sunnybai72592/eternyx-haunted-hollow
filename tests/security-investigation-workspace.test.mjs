@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  INVESTIGATION_MARKER, INVESTIGATION_SCHEMA, INVESTIGATION_MAX_BYTES,
+  INVESTIGATION_SCHEMA, INVESTIGATION_MAX_BYTES,
   createInvestigation, parseInvestigation, investigationReport, investigationTriage,
 } from "../src/lib/securityInvestigationUtils.mjs";
 const read = async (path) => readFile(new URL("../"+path,import.meta.url),"utf8");
@@ -68,7 +68,7 @@ test("analyst report avoids markdown heading injection, and triage respects over
 test("workspace uses real owner-scoped engagements, private storage, audited evidence and authenticated route",async()=>{
  const [page,app,hub,migration]=await Promise.all([
  read("src/pages/SecurityInvestigationWorkspace.tsx"),read("src/App.tsx"),
- read("src/pages/CybersecurityHub.tsx"),read("supabase/migrations/20261111220000_pentest_evidence_and_audit.sql")]);
+ read("src/pages/CybersecurityHub.tsx"),read("supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql")]);
  assert.match(app,/path="\/cybersecurity\/investigations" element={<RequireAuth><SecurityInvestigationWorkspace \/><\/RequireAuth>}/);
  assert.match(hub,/href: "\/cybersecurity\/investigations"/);
  assert.match(hub,/mode: "Account workspace"/);

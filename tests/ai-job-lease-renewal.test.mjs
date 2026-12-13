@@ -14,7 +14,7 @@ const jobId = ["00000000", "0000", "4000", "8000", "000000000001"].join("-");
 const leaseToken = ["00000000", "0000", "4000", "8000", "000000000002"].join("-");
 
 test("lease renewal migration is bounded and restricted to service role", async () => {
-  const sql = await read("supabase/migrations/20261115070000_renew_ai_generation_job_lease.sql");
+  const sql = await read("supabase/migrations_archive/20261115070000_renew_ai_generation_job_lease.sql");
   assert.match(sql, /Review-only: do not apply/);
   assert.match(sql, /p_lease_seconds NOT BETWEEN 10 AND 900/);
   assert.match(sql, /WHERE id = p_job_id[\s\S]*?AND lease_token = p_lease_token[\s\S]*?FOR UPDATE/);

@@ -8,7 +8,7 @@ on:
       - 'scripts/eternyx-backend-rpc-surface.mjs'
       - 'tests/automation-*.test.mjs'
       - 'tests/sql/**'
-      - 'supabase/migrations/**'
+      - 'supabase/migrations_archive/**'
       - 'supabase/functions/automation-*/**'
       - 'supabase/functions/ctf-verified/**'
   workflow_dispatch:
@@ -62,7 +62,7 @@ jobs:
           count=0
           while IFS=$'\t' read -r digest filename; do
             [[ "$filename" =~ ^20[0-9]{12}_ctf_[a-z0-9_]+\.sql$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
-            file="supabase/migrations/$filename"
+            file="supabase/migrations_archive/$filename"
             printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status
             echo "LABS baseline $filename"
             docker exec -i eternyx-composed-pg17 psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "$file"
@@ -100,7 +100,7 @@ jobs:
           count=0
           while IFS=$'\t' read -r digest filename; do
             [[ "$filename" =~ ^20[0-9]{12}_automation_[a-z0-9_]+\.sql$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
-            file="supabase/migrations/$filename"
+            file="supabase/migrations_archive/$filename"
             printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status
             echo "Automation additive $filename"
             docker exec -i eternyx-composed-pg17 psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "$file"

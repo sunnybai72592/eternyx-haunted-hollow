@@ -87,7 +87,7 @@ test("public webhook endpoint is HMAC-bound and never accepts unsigned browser i
   assert.match(cloud, /<AutomationWebhookPanel/);
 });
 test("SQL enforces encrypted credentials, owner-scoped grants and atomic run recording", async () => {
-  const sql = await read("supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql");
+  const sql = await read("supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql");
   assert.match(sql, /credential_ciphertext text NOT NULL/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /REVOKE ALL ON public\.automation_webhook_triggers FROM PUBLIC, anon, authenticated/);

@@ -189,7 +189,7 @@ test("owner receipt notes stay private; downloaded receipt provenance excludes n
     {...raw.rows[0],acknowledged_ci_unverified:false}]},pkg));
 });
 test("database guards immutable handoff audit and has no execution, release or external deployment code",async()=>{
-  const sql=await read("supabase/migrations/20261123170000_automation_audit_handoff.sql");
+  const sql=await read("supabase/migrations_archive/20261123170000_automation_audit_handoff.sql");
   for(const pat of [
     /CREATE TABLE public\.automation_case_audit_handoffs/,
     /GENERATED ALWAYS AS IDENTITY UNIQUE/,

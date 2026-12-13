@@ -50,7 +50,7 @@ export async function inspectSources(repoRoot=root){
   const config=await readFile(path.join(repoRoot,"supabase/config.toml"),"utf8");
   const policies=parseJwtPolicies(config);
   const problems=[];
-  const entries=await readdir(path.join(repoRoot,"supabase/migrations"));
+  const entries=await readdir(path.join(repoRoot,"supabase/migrations_archive"));
   const migrations=entries.filter(x=>/^20\d{12}_automation_[a-z0-9_]+\.sql$/.test(x)).sort();
   for(const name of BASELINE_MIGRATIONS){
     if(!migrations.includes(name))problems.push(signal("migration_source_missing",name,"Required SQL migration not in checkout"));

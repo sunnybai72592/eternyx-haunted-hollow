@@ -44,7 +44,7 @@ test("owner can clear only through verified authenticated action",()=>{
   assert.equal(parseAutomationControlRequest({action:"externalPayment",amount:99}).ok,false);
 });
 test("budgeted RPCs enforce trigger limits before real execution and approval",async()=>{
-  const sql=await read("supabase/migrations/20261123010100_automation_budgeted_rpcs.sql");
+  const sql=await read("supabase/migrations_archive/20261123010100_automation_budgeted_rpcs.sql");
   assert.match(sql,/v_trigger\.daily_execution_limit/);
   assert.match(sql,/t\.daily_execution_limit/);
   assert.match(sql,/t\.daily_submission_limit/);
@@ -56,7 +56,7 @@ test("budgeted RPCs enforce trigger limits before real execution and approval",a
   assert.doesNotMatch(sql,/SECURITY DEFINER/);
 });
 test("schema makes approved/rejected/expired ciphertext illegal",async()=>{
-  const sql=await read("supabase/migrations/20261123010000_automation_budget_and_retention.sql");
+  const sql=await read("supabase/migrations_archive/20261123010000_automation_budget_and_retention.sql");
   assert.match(sql,/automation_payload_only_while_pending/);
   assert.match(sql,/input_ciphertext IS NULL AND input_nonce IS NULL/);
   assert.match(sql,/allowed_scope='text_transform'/);

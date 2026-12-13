@@ -8,9 +8,9 @@ on:
       - 'tests/labs-http-assessment-evidence.test.mjs'
       - 'tests/sql/labs-http-assessment-candidate-smoke.sql'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
-      - 'supabase/migrations/20261122180000_ctf_range_session_control.sql'
-      - 'supabase/migrations/20261122190000_ctf_range_access_grants.sql'
-      - 'supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql'
+      - 'supabase/migrations_archive/20261122180000_ctf_range_session_control.sql'
+      - 'supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql'
+      - 'supabase/migrations_archive/20261124123000_ctf_range_session_column_privacy.sql'
 permissions:
   contents: read
 jobs:
@@ -61,6 +61,6 @@ jobs:
             docker logs --tail 80 "$name" >&2 || true
             exit 1
           fi
-          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql tests/sql/labs-http-assessment-candidate-smoke.sql; do
+          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations_archive/20261122180000_ctf_range_session_control.sql supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql supabase/migrations_archive/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql tests/sql/labs-http-assessment-candidate-smoke.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done

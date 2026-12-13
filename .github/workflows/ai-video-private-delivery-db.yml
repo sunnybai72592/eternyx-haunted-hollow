@@ -3,8 +3,8 @@ on:
   pull_request:
     paths:
       - supabase/rehearsals/ai-video/job-status-read.sql
-      - supabase/migrations/20261114040000_ai_durable_generation_jobs.sql
-      - supabase/migrations/20261115090000_private_ai_generation_outputs.sql
+      - supabase/migrations_archive/20261114040000_ai_durable_generation_jobs.sql
+      - supabase/migrations_archive/20261115090000_private_ai_generation_outputs.sql
       - supabase/functions/ai-generation-job-status/index.ts
       - tests/sql/ai-video-private-delivery.sql
       - .github/workflows/ai-video-private-delivery-db.yml

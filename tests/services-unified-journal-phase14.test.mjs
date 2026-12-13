@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('journal is invoker-secured, read-only and checks owner/admin access', async () => {
-  const sql = await read('supabase/migrations/20261123050000_service_request_journal.sql');
+  const sql = await read('supabase/migrations_archive/20261123050000_service_request_journal.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_request_journal/);
   assert.match(sql, /WITH \(security_invoker = true\)/);
   assert.match(sql, /REVOKE ALL ON public\.service_request_journal FROM PUBLIC, anon, authenticated/);
@@ -17,7 +17,7 @@ test('journal is invoker-secured, read-only and checks owner/admin access', asyn
 });
 
 test('real message and status events are included, with correct persistent keys', async () => {
-  const sql = await read('supabase/migrations/20261123050000_service_request_journal.sql');
+  const sql = await read('supabase/migrations_archive/20261123050000_service_request_journal.sql');
   assert.match(sql, /FROM public\.service_request_activity a/);
   assert.match(sql, /'activity:' \|\| a\.id::text/);
   assert.match(sql, /WHEN 'message' THEN 'Conversation message'/);
@@ -29,7 +29,7 @@ test('real message and status events are included, with correct persistent keys'
 });
 
 test('scope, clarification and brief amendments appear as real independent events', async () => {
-  const sql = await read('supabase/migrations/20261123050000_service_request_journal.sql');
+  const sql = await read('supabase/migrations_archive/20261123050000_service_request_journal.sql');
   for (const source of [
     'service_scope_reviews', 'service_scope_responses',
     'service_clarification_questions', 'service_clarification_answers',

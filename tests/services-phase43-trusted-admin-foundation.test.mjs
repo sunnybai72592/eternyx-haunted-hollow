@@ -109,7 +109,7 @@ test('Phase43 rejects default PUBLIC EXECUTE even if is_admin is SECURITY DEFINE
 });
 
 test('Phase43 checks underlying trusted authorization, not user-editable profile roles',async()=>{
- const source=await read('supabase/migrations/20261109231500_trusted_admin_authorization.sql');
+ const source=await read('supabase/migrations_archive/20261109231500_trusted_admin_authorization.sql');
  assert.match(source,/CREATE TABLE IF NOT EXISTS public\.admin_users/);
  assert.match(source,/ALTER TABLE public\.admin_users ENABLE ROW LEVEL SECURITY/);
  assert.match(source,/REVOKE ALL ON TABLE public\.admin_users FROM PUBLIC, anon, authenticated/);
@@ -128,9 +128,9 @@ test('Phase43 checks underlying trusted authorization, not user-editable profile
 
 test('Phase43 verified prerequisite is required by real Services source',async()=>{
  assert.equal(SERVICES_REPLAY_FILES.length,13);
- const phase1=await read('supabase/migrations/'+SERVICES_REPLAY_FILES[0]);
- const phase3=await read('supabase/migrations/'+SERVICES_REPLAY_FILES[2]);
- const phase14=await read('supabase/migrations/'+SERVICES_REPLAY_FILES[12]);
+ const phase1=await read('supabase/migrations_archive/'+SERVICES_REPLAY_FILES[0]);
+ const phase3=await read('supabase/migrations_archive/'+SERVICES_REPLAY_FILES[2]);
+ const phase14=await read('supabase/migrations_archive/'+SERVICES_REPLAY_FILES[12]);
  assert.match(phase1,/public\.is_admin\(\)/);
  assert.match(phase3,/public\.admin_users/);
  assert.match(phase14,/public\.is_admin\(\)/);

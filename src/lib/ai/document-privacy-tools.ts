@@ -86,11 +86,11 @@ export function inspectDocumentPrivacy(text: string): PrivacyResult {
       kind: "credential", priority: 60, group: 1,
       // Examples: api_key="...", password: value, access_token=value.
       // This rule intentionally masks only the assigned value, not its key.
-      regex: /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|secret[_-]?key|password|private[_-]?key)\s*[:=]\s*["']?([A-Za-z0-9._~+\/=-]{8,240})["']?/gi,
+      regex: /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|secret[_-]?key|password|private[_-]?key)\s*[:=]\s*["']?([A-Za-z0-9._~+/=-]{8,240})["']?/gi,
     },
     {
       kind: "bearer", priority: 50, group: 1,
-      regex: /\bBearer[ \t]+([A-Za-z0-9._~+\/=-]{16,512})/gi,
+      regex: /\bBearer[ \t]+([A-Za-z0-9._~+/=-]{16,512})/gi,
     },
     {
       kind: "jwt", priority: 40,

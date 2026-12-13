@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261115090000_private_ai_generation_outputs.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations_archive/20261115090000_private_ai_generation_outputs.sql", import.meta.url), "utf8");
 
 test("output bucket is private and restricts stored MIME types", () => {
   assert.match(migration, /'ai-generation-outputs'[\s\S]*?false[\s\S]*?'video\/mp4'/);

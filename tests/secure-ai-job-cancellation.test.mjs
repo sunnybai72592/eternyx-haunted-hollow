@@ -7,7 +7,7 @@ const endpoint = await readFile(new URL(
   import.meta.url,
 ), "utf8");
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261115030000_secure_ai_job_cancellation.sql",
+  "../supabase/migrations_archive/20261115030000_secure_ai_job_cancellation.sql",
   import.meta.url,
 ), "utf8");
 

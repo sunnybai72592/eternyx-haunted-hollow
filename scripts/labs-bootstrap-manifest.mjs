@@ -45,7 +45,7 @@ export function validateFunctionConfig(config){
   return true;
 }
 export async function createLabsBootstrapManifest(root=ROOT){
-  const dir=path.join(root,"supabase","migrations");
+  const dir=path.join(root,"supabase","migrations_archive");
   const names=await readdir(dir);
   validateMigrationInventory(names);
   const config=await readFile(path.join(root,"supabase","config.toml"),"utf8");
@@ -53,7 +53,7 @@ export async function createLabsBootstrapManifest(root=ROOT){
   const migrations=await Promise.all(MIGRATIONS.map(async name=>{
     const bytes=await readFile(path.join(dir,name));
     if(bytes.length<100||bytes.length>200000)fail("migration_size");
-    return {path:"supabase/migrations/"+name,sha256:sha(bytes)};
+    return {path:"supabase/migrations_archive/"+name,sha256:sha(bytes)};
   }));
   const functions=await Promise.all(Object.entries(FUNCTIONS).map(async([slug,verifyJwt])=>{
     const file="supabase/functions/"+slug+"/index.ts";

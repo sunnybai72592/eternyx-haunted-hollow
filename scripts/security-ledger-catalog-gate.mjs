@@ -62,8 +62,8 @@ export function sourceReleasePreflight(root=ROOT){
  const source=readFileSync(resolve(root,"scripts/sql/staged-security-case-ledger.sql"),"utf8");
  const catalog=readFileSync(resolve(root,"scripts/sql/security-ledger-catalog-gate.sql"),"utf8");
  const migrationPaths=[
-  "supabase/migrations/20261111210000_pentest_engagement_management.sql",
-  "supabase/migrations/20261111220000_pentest_evidence_and_audit.sql",
+  "supabase/migrations_archive/20261111210000_pentest_engagement_management.sql",
+  "supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql",
  ];
  if(!source.startsWith("-- ETERNYX Wave 4 security case ledger")||
    !source.includes("STAGED SQL PROPOSAL ONLY")||

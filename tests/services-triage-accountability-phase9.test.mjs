@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('private triage history is append-only, authenticated read-only and RLS guarded', async () => {
-  const sql = await read('supabase/migrations/20261123011500_service_triage_history.sql');
+  const sql = await read('supabase/migrations_archive/20261123011500_service_triage_history.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_triage_history/);
   assert.match(sql, /request_id uuid NOT NULL REFERENCES public\.service_requests\(id\) ON DELETE CASCADE/);
   assert.match(sql, /actor_id uuid REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
@@ -20,7 +20,7 @@ test('private triage history is append-only, authenticated read-only and RLS gua
 });
 
 test('server authored audit records before/after values, not confidential note text', async () => {
-  const sql = await read('supabase/migrations/20261123011500_service_triage_history.sql');
+  const sql = await read('supabase/migrations_archive/20261123011500_service_triage_history.sql');
   assert.match(sql, /record_service_triage_history\(\)/);
   assert.match(sql, /LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''/);
   assert.match(sql, /IF TG_OP = 'UPDATE' THEN/);

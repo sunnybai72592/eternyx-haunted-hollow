@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 test("central entitlement and credit tables are private and empty until configured", async () => {
-  const source = await read("supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
   for (const table of ["plan_entitlements", "credit_accounts", "credit_ledger"]) {
     assert.match(source, new RegExp("CREATE TABLE IF NOT EXISTS public\\." + table));
   }
@@ -18,7 +19,7 @@ test("central entitlement and credit tables are private and empty until configur
 });
 
 test("entitlement spending resolves plan from verified subscriptions and fails closed", async () => {
-  const source = await read("supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
   assert.match(source, /FROM public\.billing_subscriptions/);
   assert.match(source, /status IN \('active', 'trialing'\)/);
   assert.match(source, /v_active_count > 1/);
@@ -30,7 +31,7 @@ test("entitlement spending resolves plan from verified subscriptions and fails c
 });
 
 test("credit spends and grants use per-user idempotency and atomic balance updates", async () => {
-  const source = await read("supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
   assert.match(source, /UNIQUE \(user_id, idempotency_key\)/);
   assert.match(source, /CREATE OR REPLACE FUNCTION public\.consume_tool_credits/);
   assert.match(source, /CREATE OR REPLACE FUNCTION public\.grant_tool_credits/);
@@ -41,7 +42,7 @@ test("credit spends and grants use per-user idempotency and atomic balance updat
 });
 
 test("failed tool jobs can receive only one full refund per spend", async () => {
-  const source = await read("supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
   assert.match(source, /CREATE OR REPLACE FUNCTION public\.refund_tool_credits/);
   assert.match(source, /UNIQUE \(original_transaction_id\)/);
   assert.match(source, /transaction_type = 'spend'/);
@@ -52,13 +53,13 @@ test("failed tool jobs can receive only one full refund per spend", async () => 
 });
 
 test("credit mutation RPCs are restricted to trusted server execution", async () => {
-  const source = await read("supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql");
+  const source = await read("supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql");
   for (const signature of [
     "consume_tool_credits(UUID, TEXT, TEXT)",
     "grant_tool_credits(UUID, INTEGER, TEXT, TEXT)",
     "refund_tool_credits(UUID, UUID)",
   ]) {
-    assert.match(source, new RegExp("REVOKE ALL ON FUNCTION public\\." + signature.replace(/[()]/g, "\\$&") + " FROM PUBLIC, anon, authenticated"));
-    assert.match(source, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + signature.replace(/[()]/g, "\\$&") + " TO service_role"));
+    assert.match(source, new RegExp("REVOKE ALL ON FUNCTION public\\." + escapeRegExp(signature) + " FROM PUBLIC, anon, authenticated"));
+    assert.match(source, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + escapeRegExp(signature) + " TO service_role"));
   }
 });

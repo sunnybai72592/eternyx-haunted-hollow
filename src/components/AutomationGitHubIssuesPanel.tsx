@@ -111,6 +111,7 @@ export default function AutomationGitHubIssuesPanel(){
   }
   const prepared=status?.drafts?.filter(d=>d.status==="pending"&&Date.parse(d.expires_at)>Date.now())??[];
   const canPrepare=!!status?.enabled&&title.trim().length>0&&title.trim().length<=120&&
+    // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
     !/[\x00-\x1f\x7f]/.test(title)&&
     new TextEncoder().encode(body).byteLength<=1000&&prepared.length<3;
   return <section aria-labelledby="eternyx-gh-issues" className="space-y-4 rounded-xl border border-primary/20 p-4 sm:p-5">

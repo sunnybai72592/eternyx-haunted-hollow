@@ -1,4 +1,19 @@
 /** Pure presentation helpers for the ETERNYX Education Hub. */
+
+/**
+ * @typedef {object} EducationCatalogTest
+ * @property {string} id
+ * @property {string} title
+ * @property {string} description
+ * @property {number} duration_minutes
+ * @property {string} created_at
+ * @property {true} is_active
+ */
+
+/**
+ * @param {unknown} raw
+ * @returns {EducationCatalogTest | null}
+ */
 export function normalizeEducationTest(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const { id, title, description, duration_minutes, created_at, is_active } = raw;

@@ -141,7 +141,7 @@ const AdvancedTerminal: React.FC<AdvancedTerminalProps> = ({
         ];
         break;
 
-      case 'hack':
+      case 'hack': {
         setIsTyping(true);
         output = ['Initiating hack sequence...'];
         setCommands(prev => [...prev, { command: cmd, output, timestamp: new Date() }]);
@@ -166,6 +166,7 @@ const AdvancedTerminal: React.FC<AdvancedTerminalProps> = ({
         }
         setIsTyping(false);
         return;
+      }
 
       case 'whoami':
         output = ['eternyx-admin'];
@@ -190,10 +191,11 @@ const AdvancedTerminal: React.FC<AdvancedTerminalProps> = ({
         output = [new Date().toString()];
         break;
 
-      case 'uptime':
+      case 'uptime': {
         const uptime = Math.floor(Math.random() * 100) + 1;
         output = [`System uptime: ${uptime} days, 12:34:56`];
         break;
+      }
 
       case 'ps':
         output = [

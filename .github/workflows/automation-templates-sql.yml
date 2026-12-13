@@ -3,7 +3,7 @@ name: Automation Curated Template and Private Preview SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123050000_automation_template_gallery.sql'
+      - 'supabase/migrations_archive/20261123050000_automation_template_gallery.sql'
       - 'tests/sql/automation-template-gallery-db-smoke.sql'
       - '.github/workflows/automation-templates-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -41,10 +41,10 @@ jobs:
       - name: Apply existing workflow, signed-trigger, schedule and template migrations
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123050000_automation_template_gallery.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123050000_automation_template_gallery.sql; do
             docker exec --interactive eternyx-templates-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Verify curated recipe copies, duplicate safety and no-side-effect private previews

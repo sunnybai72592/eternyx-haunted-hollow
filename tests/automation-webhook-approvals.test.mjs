@@ -77,7 +77,7 @@ test("signed webhook integrity remains in force when review is turned on",async(
 });
 
 test("database queue is private, owner-locked, replay-safe and quota-bounded",async()=>{
-  const sql=await read("supabase/migrations/20261123000000_automation_webhook_approvals.sql");
+  const sql=await read("supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql");
   assert.match(sql,/approval_required boolean NOT NULL DEFAULT false/);
   assert.match(sql,/input_ciphertext text NOT NULL/);
   assert.match(sql,/ENABLE ROW LEVEL SECURITY/);

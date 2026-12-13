@@ -92,7 +92,7 @@ test("server endpoint verifies JWT owner, uses server key, rate limits, never re
 });
 
 test("CTF schema grants only owner SELECT, server-only inserts and atomic quota", async () => {
-  const sql = await read("supabase/migrations/20261122170000_ctf_verified_missions.sql");
+  const sql = await read("supabase/migrations_archive/20261122170000_ctf_verified_missions.sql");
   assert.match(sql, /ctf_verified_solves/);
   assert.match(sql, /REFERENCES auth\.users\(id\) ON DELETE CASCADE/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);

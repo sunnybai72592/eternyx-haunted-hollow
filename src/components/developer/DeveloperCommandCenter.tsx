@@ -97,6 +97,8 @@ export default function DeveloperCommandCenter() {
     setFavoritesOnly(false);
   };
 
+  const Directory = ToolGroupDirectory<Tool>;
+
   return (
     <section aria-labelledby="developer-catalog-heading" className="space-y-5 rounded-3xl border border-cyan-400/20 bg-slate-950/50 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -153,7 +155,7 @@ export default function DeveloperCommandCenter() {
           <Button type="button" variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Show all tools</Button>
         </div>
       ) : (
-        <ToolGroupDirectory<Tool>
+        <Directory
           label="Jump to a developer tool group"
           idPrefix="dev-group"
           groups={developerCategories.filter((item) => item.id !== "all").map((item) => ({ id: item.id, title: item.label, summary: categorySummaries[item.id] || "", items: visible.filter((tool) => tool.category === item.id) }))}

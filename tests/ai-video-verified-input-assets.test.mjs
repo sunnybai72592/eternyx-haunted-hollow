@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261115060000_ai_generation_input_asset_registry.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations_archive/20261115060000_ai_generation_input_asset_registry.sql", import.meta.url), "utf8");
 const upload = await readFile(new URL("../supabase/functions/ai-generation-input-upload-url/index.ts", import.meta.url), "utf8");
 const verify = await readFile(new URL("../supabase/functions/ai-generation-input-verify/index.ts", import.meta.url), "utf8");
 

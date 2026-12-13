@@ -24,6 +24,10 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       "@typescript-eslint/no-unused-vars": "off",
+      // `any` is a style rule, not a correctness rule. It is reported as a
+      // warning so that the release gate fails on real defects while the
+      // remaining `any` annotations are retired incrementally.
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   }
 );

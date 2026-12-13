@@ -24,7 +24,7 @@ export function selectCandidate(names,occupied=OBSERVED_VERSIONS){
 export async function buildCandidate(root=ROOT){
   const audit=await inspectRehearsalSource(root);
   if(!audit.sourceBaselineValid)fail("source_baseline");
-  const dir=path.join(root,"supabase/migrations");
+  const dir=path.join(root,"supabase/migrations_archive");
   const names=(await readdir(dir)).filter(n=>n.endsWith(".sql"));
   const chosen=selectCandidate(names);
   const files=[];

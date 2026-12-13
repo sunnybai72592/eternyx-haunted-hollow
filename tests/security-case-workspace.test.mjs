@@ -69,8 +69,8 @@ test("route, private storage, audit trail and rollback are explicit", async () =
   const [app, hub, page, evidenceMigration, managerMigration] = await Promise.all([
     read("src/App.tsx"), read("src/pages/CybersecurityHub.tsx"),
     read("src/pages/SecurityCaseWorkspace.tsx"),
-    read("supabase/migrations/20261111220000_pentest_evidence_and_audit.sql"),
-    read("supabase/migrations/20261111210000_pentest_engagement_management.sql"),
+    read("supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql"),
+    read("supabase/migrations_archive/20261111210000_pentest_engagement_management.sql"),
   ]);
   assert.match(app, /path="\/cybersecurity\/cases" element={<RequireAuth><SecurityCaseWorkspace \/><\/RequireAuth>}/);
   assert.match(hub, /href: "\/cybersecurity\/cases"/);

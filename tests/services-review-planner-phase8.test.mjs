@@ -6,7 +6,7 @@ import ts from 'typescript';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('private scheduling schema preserves RLS and applies correct UTC buckets', async () => {
-  const sql = await read('supabase/migrations/20261123003000_service_review_planner.sql');
+  const sql = await read('supabase/migrations_archive/20261123003000_service_review_planner.sql');
   assert.match(sql, /ALTER TABLE public\.service_request_triage/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS next_action_kind/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS next_review_on date/);

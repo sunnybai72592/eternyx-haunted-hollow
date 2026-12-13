@@ -7,7 +7,7 @@ import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-const prefix="supabase/migrations/20261123";
+const prefix="supabase/migrations_archive/20261123";
 const migrations=[
 ["030000_docker_workspace_enrollment","36210549a62235b964148047b2113b18c6b0b3a4"],
 ["040000_docker_agent_signed_reports","dcb16efcd0dbc0a4d887deda86150cc07fb03502"],
@@ -35,7 +35,7 @@ function source(path,pin){
 }
 export function buildPlan(){
  const ordered=migrations.map(([name,pin])=>source(prefix+name+".sql",pin));
- const tracked=git("ls-files","supabase/migrations").split("\n").filter(x=>/_docker_.*\.sql$/.test(x)).sort();
+ const tracked=git("ls-files","supabase/migrations_archive").split("\n").filter(x=>/_docker_.*\.sql$/.test(x)).sort();
  if(JSON.stringify(tracked)!==JSON.stringify(ordered.map(x=>x.path)))throw Error("Unexpected Docker migration set; review dependencies again");
  const config=source("supabase/config.toml");
  const toml=readFileSync(resolve(root,config.path),"utf8");

@@ -11,7 +11,7 @@ on:
       - 'scripts/cloud-staging-catalog-preflight.sql'
       - 'tests/docker-staging-acceptance.test.mjs'
       - 'docs/DOCKER_STAGING_ACCEPTANCE.md'
-      - 'supabase/migrations/20261123*docker*.sql'
+      - 'supabase/migrations_archive/20261123*docker*.sql'
       - 'tests/sql/docker-*.sql'
   workflow_dispatch:
 
@@ -55,27 +55,27 @@ jobs:
       - name: Apply seven agent, signed dispatch and containment migrations in order
         run: |
           for file in \
-            supabase/migrations/20261123030000_docker_workspace_enrollment.sql \
-            supabase/migrations/20261123040000_docker_agent_signed_reports.sql \
-            supabase/migrations/20261123050000_docker_operation_review.sql \
-            supabase/migrations/20261123070000_docker_signed_command_dispatch.sql \
-            supabase/migrations/20261123080000_docker_dispatch_receipt_recovery.sql \
-            supabase/migrations/20261123090000_docker_lab_incident_triage.sql \
-            supabase/migrations/20261123100000_docker_incident_containment.sql; do
+            supabase/migrations_archive/20261123030000_docker_workspace_enrollment.sql \
+            supabase/migrations_archive/20261123040000_docker_agent_signed_reports.sql \
+            supabase/migrations_archive/20261123050000_docker_operation_review.sql \
+            supabase/migrations_archive/20261123070000_docker_signed_command_dispatch.sql \
+            supabase/migrations_archive/20261123080000_docker_dispatch_receipt_recovery.sql \
+            supabase/migrations_archive/20261123090000_docker_lab_incident_triage.sql \
+            supabase/migrations_archive/20261123100000_docker_incident_containment.sql; do
             docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Execute real agent owner RLS, nonce, receipt and containment SQL acceptance
         run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-lab-db-acceptance.sql
       - name: Apply baseline release review migration
-        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123110000_docker_release_review_history.sql
+        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123110000_docker_release_review_history.sql
       - name: Execute real baseline owner release history SQL acceptance
         run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-release-review-db-acceptance.sql
       - name: Upgrade independent reviewer and SHA-256 event-chain schema
-        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql
+        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql
       - name: Execute real reviewer consent, owner RLS and audit chain acceptance
         run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-independent-reviewer-db-acceptance.sql
       - name: Upgrade owner-only full audit export
-        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123130000_docker_full_release_audit_export.sql
+        run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123130000_docker_full_release_audit_export.sql
       - name: Verify actual complete owner history export and cross-owner refusal
         run: docker exec --interactive eternyx-docker-staging-acceptance-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-full-audit-export-db-acceptance.sql
       - name: Remove isolated PostgreSQL

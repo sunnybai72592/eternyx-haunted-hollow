@@ -62,7 +62,7 @@ test("corrupt journal and public file permissions fail closed",()=>{
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("receipt recovery SQL supports only identical outcome replay",()=>{
- const sql=readFileSync(new URL("../supabase/migrations/20261123080000_docker_dispatch_receipt_recovery.sql",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../supabase/migrations_archive/20261123080000_docker_dispatch_receipt_recovery.sql",import.meta.url),"utf8");
  assert.match(sql,/v_claim\.state='reported_'\|\|p_outcome/);
  assert.match(sql,/v_claim\.state<>'claimed'/);
  assert.match(sql,/v_claim\.authorized_at IS NULL/);

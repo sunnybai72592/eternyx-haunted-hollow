@@ -38,7 +38,7 @@ test("owner release-review transitions are strictly typed with meaningful notes"
  assert.equal(parseDockerReleaseReviewAction({action:"release_execute"}),null);
 });
 test("real database migration has owner read-only RLS, composite event ownership and service-only write RPC",()=>{
- const sql=readFileSync(new URL("../supabase/migrations/20261123110000_docker_release_review_history.sql",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../supabase/migrations_archive/20261123110000_docker_release_review_history.sql",import.meta.url),"utf8");
  for(const table of ["docker_release_reviews","docker_release_review_events"]){
   assert.match(sql,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
   assert.match(sql,new RegExp("REVOKE ALL ON public\\."+table+" FROM PUBLIC,anon,authenticated"));

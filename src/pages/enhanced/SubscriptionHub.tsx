@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
 import { selectSandboxBillingProvider, sandboxCheckoutEndpoint } from '@/lib/billing/sandbox-provider';
+import { CHECKOUT_FLAGS } from '@/lib/billing/checkout-flags';
 import { Activity, CreditCard, Crown, RefreshCw, Shield } from 'lucide-react';
 
 interface CreditSnapshot {
@@ -19,8 +20,8 @@ interface CreditSnapshot {
 type SnapshotState = 'idle' | 'loading' | 'ready' | 'error';
 
 // Presentation flag only; the Edge Function independently enforces test-only access.
-const testCheckoutEnabled = import.meta.env.VITE_ENABLE_STRIPE_TEST_CHECKOUT === 'true';
-const polarSandboxEnabled = import.meta.env.VITE_ENABLE_POLAR_SANDBOX_CHECKOUT === 'true';
+const testCheckoutEnabled = CHECKOUT_FLAGS.stripeTestCheckoutEnabled;
+const polarSandboxEnabled = CHECKOUT_FLAGS.polarSandboxCheckoutEnabled;
 const sandboxProvider = selectSandboxBillingProvider(testCheckoutEnabled, polarSandboxEnabled);
 
 export default function SubscriptionHub() {

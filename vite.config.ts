@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
-// @ts-ignore -- untyped local module
+// @ts-expect-error -- untyped local module
 import { assertEducationReleaseConfig } from "./src/lib/educationReleaseInterlock.mjs";
 import { createReleaseStamp } from "./scripts/releaseProvenance.mjs";
 import react from "@vitejs/plugin-react-swc";
@@ -41,6 +41,11 @@ export default defineConfig(({ mode, command }) => {
     __ETERNYX_BUILD_ID__: JSON.stringify(stamp.build_id),
   },
   server: {
+    // The development and preview servers bind on every interface so the
+    // sandbox preview tunnel can reach them. Host header checking is disabled
+    // for the same reason: the preview is served from an external domain.
+    // Neither the dev server nor the preview server is used in production,
+    // where the built assets are served by the hosting platform.
     host: "0.0.0.0",
     port: 8080,
     allowedHosts: true,

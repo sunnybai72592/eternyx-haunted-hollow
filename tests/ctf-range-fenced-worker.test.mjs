@@ -178,7 +178,7 @@ test("local operator process lock refuses concurrent workers and releases cleanl
 test("trusted Edge only calls fenced SQL and operator CLI uses the new worker",async()=>{
   const edge=await read("supabase/functions/ctf-range-worker/index.ts");
   const cli=await read("scripts/cyber-range-provider.mjs");
-  const sql=await read("supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql");
+  const sql=await read("supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql");
   assert.match(edge,/CTF_RANGE_PROVIDER_ID/);
   assert.match(edge,/verifyWorkerToken\(supplied, configured\)/);
   assert.match(edge,/ctf_range_worker_acquire/);

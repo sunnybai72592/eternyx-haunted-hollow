@@ -69,6 +69,7 @@ export function normalizeResearchUrl(raw: string): string {
   try { url = new URL(raw.trim()); }
   catch { throw new LocalResearchError("invalid_url"); }
   if (url.protocol !== "https:" || !url.hostname || url.username || url.password ||
+      // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
       url.href.length > 2048 || /[\u0000-\u001f\u007f]/.test(raw)) {
     throw new LocalResearchError("invalid_url");
   }

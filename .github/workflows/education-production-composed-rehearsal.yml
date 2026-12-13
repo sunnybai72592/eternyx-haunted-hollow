@@ -10,9 +10,9 @@ on:
       - 'scripts/ci/educationAtomicRehearsal.sh'
       - 'scripts/sql/staging-education-*.sql'
       - 'tests/sql/education-db-*.sql'
-      - 'supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql'
-      - 'supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql'
-      - 'supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql'
+      - 'supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql'
+      - 'supabase/migrations_archive/20261119221500_polar_mor_subscription_foundation.sql'
+      - 'supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql'
       - '.github/workflows/education-production-composed-rehearsal.yml'
   workflow_dispatch:
 permissions:
@@ -49,7 +49,7 @@ jobs:
         run: |
           # Establish native production-shaped column types before installing policies
           # that depend on them. The actual upgrade never changes these column types.
-          for file in tests/sql/education-db-bootstrap.sql tests/sql/education-db-production-identity-fixture.sql tests/sql/education-db-production-identity-guard.sql tests/sql/education-db-production-composed-fixture.sql supabase/migrations/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql tests/sql/education-db-production-composed-billing.sql; do
+          for file in tests/sql/education-db-bootstrap.sql tests/sql/education-db-production-identity-fixture.sql tests/sql/education-db-production-identity-guard.sql tests/sql/education-db-production-composed-fixture.sql supabase/migrations_archive/20251221200912_d6870136-afdc-4c62-bd71-adb4bd852f76.sql supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql supabase/migrations_archive/20261119221500_polar_mor_subscription_foundation.sql tests/sql/education-db-production-composed-billing.sql; do
             echo "Rehearsing $file"
             docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
@@ -69,7 +69,7 @@ jobs:
           docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/education-db-full-journey.sql
       - name: Compose LMS with existing billing projections and exact staged regression checks
         run: |
-          for file in scripts/sql/staging-education-lms-foundation.sql tests/sql/education-db-lms-foundation.sql scripts/sql/staging-education-lms-admin.sql tests/sql/education-db-lms-admin.sql scripts/sql/staging-education-lms-drafts.sql scripts/sql/staging-education-lms-http-conflict.sql tests/sql/education-db-lms-http-conflict.sql scripts/sql/staging-education-lms-analytics.sql tests/sql/education-db-lms-analytics.sql supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql tests/sql/education-db-production-composed-preservation.sql; do
+          for file in scripts/sql/staging-education-lms-foundation.sql tests/sql/education-db-lms-foundation.sql scripts/sql/staging-education-lms-admin.sql tests/sql/education-db-lms-admin.sql scripts/sql/staging-education-lms-drafts.sql scripts/sql/staging-education-lms-http-conflict.sql tests/sql/education-db-lms-http-conflict.sql scripts/sql/staging-education-lms-analytics.sql tests/sql/education-db-lms-analytics.sql supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql scripts/sql/staging-education-lms-entitlements.sql tests/sql/education-db-lms-entitlements.sql tests/sql/education-db-production-composed-preservation.sql; do
             echo "Rehearsing $file"
             docker exec -i education-prod-composed-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done

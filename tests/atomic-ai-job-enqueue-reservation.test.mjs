@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261115020000_atomic_ai_job_enqueue_reservation.sql",
+  "../supabase/migrations_archive/20261115020000_atomic_ai_job_enqueue_reservation.sql",
   import.meta.url,
 ), "utf8");
 

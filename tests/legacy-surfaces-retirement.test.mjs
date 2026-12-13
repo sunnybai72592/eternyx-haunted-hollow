@@ -59,7 +59,7 @@ test('CVE research uses public NVD records and does not claim live target scanni
   assert.match(scanner, /CVE Research Workbench/);
   assert.match(scanner, /Candidate CVE references/);
   assert.match(scanner, /keyword match is not a confirmed vulnerability/);
-  assert.match(edgeFunction, /services\.nvd\.nist\.gov\/rest\/json\/cves\/2\.0/);
+  assert.ok(edgeFunction.includes("services.nvd.nist.gov/rest/json/cves/2.0"));
   assert.match(edgeFunction, /cpeMatch/);
   assert.match(edgeFunction, /supabase\.auth\.getUser\(authorization\.slice\(7\)\)/);
   assert.match(edgeFunction, /if \(authError \|\| !user\)/);
@@ -88,7 +88,7 @@ test('profile keeps real account management without fabricated arsenal progressi
 
 test('profile avatar upload and public URL use the provisioned storage bucket', async () => {
   const uploader = await read('src/components/ProfileAvatarUploader.tsx');
-  const migration = await read('supabase/migrations/20251004122829_a8554bfe-efa3-4057-858d-edee58f73e61.sql');
+  const migration = await read('supabase/migrations_archive/20251004122829_a8554bfe-efa3-4057-858d-edee58f73e61.sql');
 
   assert.match(migration, /'avatars'/);
   assert.match(uploader.replace(/\s+/g, ' '), /storage\s*\.from\('avatars'\)\s*\.upload/);

@@ -104,7 +104,7 @@ test("oversize and private provider payload fail closed",async()=>{
   assert.equal(priv.errorCode,"upstream_invalid");
 });
 test("database metering and Edge handler use trusted ownership rather than client identity",async()=>{
-  const sql=await read("supabase/migrations/20261123020000_automation_github_read_provider.sql");
+  const sql=await read("supabase/migrations_archive/20261123020000_automation_github_read_provider.sql");
   const endpoint=await read("supabase/functions/automation-github-public/index.ts");
   const ui=await read("src/components/AutomationGitHubReadPanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

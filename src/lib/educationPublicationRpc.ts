@@ -3,6 +3,16 @@ import { instructorRpcEnabled } from "@/lib/educationInstructorRpc";
 import { normalizeEducationTest } from "@/lib/educationCatalog.mjs";
 
 type RpcResult<T> = { data: T | null; error: { message: string } | null };
+
+/** Shape of a validated assessment catalog row returned by the server. */
+export type EducationCatalogTest = {
+  id: string;
+  title: string;
+  description: string;
+  duration_minutes: number;
+  created_at: string;
+  is_active: true;
+};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
@@ -82,12 +92,12 @@ export async function revokeEducationEnrollment(testId: string, studentUserId: s
 }
 
 /** Caller gets only the enrollments held by their authenticated account. */
-export async function listEnrolledEducationTests() {
+export async function listEnrolledEducationTests(): Promise<EducationCatalogTest[]> {
   const rows = await rpc<unknown>("education_student_enrolled_catalog");
   if (!Array.isArray(rows) || rows.length > 100) {
     throw new Error("Invalid student catalog returned by server.");
   }
-  const validated = rows.map(normalizeEducationTest);
+  const validated = (rows as unknown[]).map(normalizeEducationTest) as Array<EducationCatalogTest | null>;
   if (validated.some(row => row === null)) throw new Error("Invalid enrolled assessment metadata.");
-  return validated.filter((row): row is NonNullable<typeof row> => row !== null);
+  return validated.filter((row): row is EducationCatalogTest => row !== null);
 }

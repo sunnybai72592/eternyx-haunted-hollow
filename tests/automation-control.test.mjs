@@ -72,7 +72,7 @@ test("backend executes a stored definition with verified identity rather than br
   assert.match(workbench, /<AutomationCloudPanel/);
 });
 test("migration explicitly enforces RLS, manual triggers, quotas and grants", async () => {
-  const sql = await read("supabase/migrations/20261122220000_automation_manual_control_plane.sql");
+  const sql = await read("supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql");
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/g);
   assert.match(sql, /CHECK \(trigger_kind = 'manual'\)/);
   assert.match(sql, /REVOKE ALL ON public\.automation_runs FROM PUBLIC, anon, authenticated/);

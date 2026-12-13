@@ -97,7 +97,7 @@ test("server validates signed-in account and never persists unencrypted input/ou
   assert.match(ui,/Encrypted scheduled outputs/);
 });
 test("migration enforces disabled operator switch, encrypted-only columns and private RPCs",async()=>{
-  const migration=await read("supabase/migrations/20261122234500_automation_scheduled_runs.sql");
+  const migration=await read("supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql");
   assert.match(migration,/enabled boolean NOT NULL DEFAULT false/);
   assert.match(migration,/input_ciphertext text NOT NULL/);
   assert.match(migration,/output_ciphertext text NOT NULL/);

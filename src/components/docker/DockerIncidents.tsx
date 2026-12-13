@@ -11,7 +11,7 @@ async function mutate(body:Record<string,string>){
  const {data,error}=await supabase.functions.invoke("docker-control",{body});
  if(error){
   let message=error.message||"Incident service unavailable.";
-  try{if(error.context?.json){const v=await error.context.json();if(typeof v?.error==="string")message=v.error;}}catch{}
+  try{if(error.context?.json){const v=await error.context.json();if(typeof v?.error==="string")message=v.error;}}catch{/* The error body is optional on this path; the message fallback is used. */}
   throw Error(message);
  }
  if(data?.ok!==true)throw Error("Incident change was not accepted.");
@@ -42,6 +42,7 @@ export default function DockerIncidents({requests,incidents,events,refresh}:Prop
    value={notes[key]??""} onChange={e=>setNotes(s=>({...s,[key]:e.target.value}))}
    placeholder="Record what you checked. Do not include credentials or secrets."
    className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-sm"/>;
+ // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
  const canNote=(key:string,min=12)=>{const t=(notes[key]??"").trim();return t.length>=min&&t.length<=500&&!/[\u0000-\u001f\u007f]/.test(t);};
  const phrase=(id:string,mode:"incident_escalate"|"incident_release_hold")=>
    (mode==="incident_escalate"?"SUSPEND ":"RELEASE ")+id.slice(0,8);

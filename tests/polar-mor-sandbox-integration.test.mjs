@@ -10,7 +10,7 @@ const [selector, checkout, portal, webhook, sub, migration, manager, hub] = awai
   "supabase/functions/polar-customer-portal/index.ts",
   "supabase/functions/polar-webhook/index.ts",
   "supabase/functions/check-subscription/index.ts",
-  "supabase/migrations/20261119221500_polar_mor_subscription_foundation.sql",
+  "supabase/migrations_archive/20261119221500_polar_mor_subscription_foundation.sql",
   "src/components/SubscriptionManager.tsx",
   "src/pages/enhanced/SubscriptionHub.tsx",
 ].map(read));
@@ -126,8 +126,8 @@ test("status lookup checks BOTH private projections and withholds access on conf
 });
 test("frontend chooses exactly one sandbox checkout provider",()=>{
   for (const page of [manager,hub]) {
-    assert.match(page,/VITE_ENABLE_POLAR_SANDBOX_CHECKOUT/);
-    assert.match(page,/VITE_ENABLE_STRIPE_TEST_CHECKOUT/);
+    assert.match(page,/CHECKOUT_FLAGS\.polarSandboxCheckoutEnabled/);
+    assert.match(page,/CHECKOUT_FLAGS\.stripeTestCheckoutEnabled/);
     assert.match(page,/selectSandboxBillingProvider\(testCheckoutEnabled, polarSandboxEnabled\)/);
     assert.match(page,/sandboxCheckoutEndpoint\(sandboxProvider\)/);
     assert.match(page,/if \(!sandboxProvider\)/);

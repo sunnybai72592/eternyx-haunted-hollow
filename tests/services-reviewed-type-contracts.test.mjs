@@ -57,10 +57,10 @@ test('Services amendment views preserve inherited columns and distinct participa
 
 test('reviewed SQL retains the actual Services authorization boundary', async () => {
   const [history, clarification, amendment, journal] = await Promise.all([
-    read('supabase/migrations/20261123011500_service_triage_history.sql'),
-    read('supabase/migrations/20261123023000_service_clarifications.sql'),
-    read('supabase/migrations/20261123040000_service_brief_amendments.sql'),
-    read('supabase/migrations/20261123050000_service_request_journal.sql')
+    read('supabase/migrations_archive/20261123011500_service_triage_history.sql'),
+    read('supabase/migrations_archive/20261123023000_service_clarifications.sql'),
+    read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql'),
+    read('supabase/migrations_archive/20261123050000_service_request_journal.sql')
   ]);
   assert.match(history, /GRANT SELECT ON TABLE public\.service_triage_history TO authenticated/);
   assert.doesNotMatch(history, /GRANT (?:INSERT|UPDATE|DELETE) ON (?:TABLE )?public\.service_triage_history TO authenticated/);

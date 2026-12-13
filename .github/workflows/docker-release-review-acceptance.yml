@@ -4,19 +4,19 @@ on:
   pull_request:
     paths:
       - '.github/workflows/docker-release-review-acceptance.yml'
-      - 'supabase/migrations/20261123110000_docker_release_review_history.sql'
+      - 'supabase/migrations_archive/20261123110000_docker_release_review_history.sql'
       - 'supabase/functions/_shared/docker-release-review-contract.mjs'
       - 'supabase/functions/docker-control/index.ts'
       - 'src/components/docker/DockerReleaseReviewWorkspace.tsx'
       - 'src/pages/DockerControlReview.tsx'
       - 'tests/docker-release-review.test.mjs'
       - 'tests/sql/docker-release-review-db-acceptance.sql'
-      - 'supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql'
+      - 'supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql'
       - 'src/lib/dockerReleaseHistoryIntegrity.mjs'
       - 'src/components/docker/DockerReleaseReviewerPanel.tsx'
       - 'tests/docker-independent-reviewer-integrity.test.mjs'
       - 'tests/sql/docker-independent-reviewer-db-acceptance.sql'
-      - 'supabase/migrations/20261123130000_docker_full_release_audit_export.sql'
+      - 'supabase/migrations_archive/20261123130000_docker_full_release_audit_export.sql'
       - 'src/lib/dockerReleaseAuditExport.mjs'
       - 'scripts/docker-release-audit-verify.mjs'
       - 'tests/docker-full-audit-export.test.mjs'
@@ -53,17 +53,17 @@ jobs:
       - name: Bootstrap synthetic Supabase roles and users
         run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/ctf-range-db-bootstrap.sql
       - name: Apply actual release review migration
-        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123110000_docker_release_review_history.sql
+        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123110000_docker_release_review_history.sql
       - name: Test actual Postgres review lifecycle, service grants, two-owner RLS and history
         run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-release-review-db-acceptance.sql
       - name: Apply independent reviewer and event chain migration
-        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql
+        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql
       - name: Test owner/reviewer consent, SHA-256 history, update denial and RLS
         run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-independent-reviewer-db-acceptance.sql
       - name: Test offline pinned SHA-256 audit verification and fail-closed export policies
         run: node --test tests/docker-full-audit-export.test.mjs
       - name: Apply owner-only full review audit export SQL
-        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261123130000_docker_full_release_audit_export.sql
+        run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations_archive/20261123130000_docker_full_release_audit_export.sql
       - name: Verify actual PostgreSQL complete audit history and cross-owner denial
         run: docker exec --interactive eternyx-docker-release-review-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-full-audit-export-db-acceptance.sql
       - name: Destroy disposable database

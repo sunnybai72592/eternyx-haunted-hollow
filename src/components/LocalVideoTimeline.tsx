@@ -250,7 +250,7 @@ export default function LocalVideoTimeline({
               preload="metadata" aria-label={"Original source preview "+source.name}
               className="max-h-64 w-full rounded border border-slate-700 bg-black"
               onLoadedMetadata={e=>{
-                try{e.currentTarget.currentTime=current.sourceSeconds;}catch{}
+                try{e.currentTarget.currentTime=current.sourceSeconds;}catch{/* seeking before metadata is ready can throw; ignore */}
               }}
               onTimeUpdate={e=>{
                 if(!previewPlaying.current)return;

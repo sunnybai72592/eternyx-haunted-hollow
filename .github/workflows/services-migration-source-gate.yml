@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "supabase/migrations/**"
+      - "supabase/migrations_archive/**"
       - "scripts/services-migration-source-guard.mjs"
       - "scripts/automation-migration-collision-forensics.mjs"
       - "scripts/automation-migration-collision-baseline.json"

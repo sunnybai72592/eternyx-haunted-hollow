@@ -46,7 +46,7 @@ test("versioned owner decisions reject code, URLs, weak notes, future states and
 });
 
 test("database hard gate protects old incidentTransition endpoint and requires latest current decision",async()=>{
-  const sql=await read("supabase/migrations/20261123120000_automation_governed_incident_closure.sql");
+  const sql=await read("supabase/migrations_archive/20261123120000_automation_governed_incident_closure.sql");
   for(const pattern of [
     /CREATE TABLE public\.automation_incident_closure_decisions/,
     /UNIQUE\(user_id,request_key\)/,

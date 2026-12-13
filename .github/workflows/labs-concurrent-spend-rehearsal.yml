@@ -5,9 +5,9 @@ on:
       - '.github/workflows/labs-concurrent-spend-rehearsal.yml'
       - 'scripts/sql/labs-hosted-spend-freshness-candidate.sql'
       - 'tests/labs-hosted-spend-concurrency.py'
-      - 'supabase/migrations/20261122180000_ctf_range_session_control.sql'
-      - 'supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql'
-      - 'supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql'
+      - 'supabase/migrations_archive/20261122180000_ctf_range_session_control.sql'
+      - 'supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql'
+      - 'supabase/migrations_archive/20261123041000_ctf_hosted_spend_reservations.sql'
 permissions:
   contents: read
 jobs:
@@ -44,7 +44,7 @@ jobs:
             sleep 1
           done
           test "$stable" = true
-          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql scripts/sql/labs-hosted-spend-freshness-candidate.sql tests/sql/ctf-hosted-spend-reservations-smoke.sql; do
+          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations_archive/20261122180000_ctf_range_session_control.sql supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations_archive/20261123041000_ctf_hosted_spend_reservations.sql scripts/sql/labs-hosted-spend-freshness-candidate.sql tests/sql/ctf-hosted-spend-reservations-smoke.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
           python3 -B tests/labs-hosted-spend-concurrency.py "$name"

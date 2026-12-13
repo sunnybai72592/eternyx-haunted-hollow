@@ -171,7 +171,7 @@ test("CLI rejects unsafe files, missing independent pins and wrong anchors witho
 });
 test("hosted API returns only reviewed record and safe owner-only SQL, with no deployment control",()=>{
  const edge=readFileSync(new URL("../supabase/functions/docker-control/index.ts",import.meta.url),"utf8");
- const migration=readFileSync(new URL("../supabase/migrations/20261123130000_docker_full_release_audit_export.sql",import.meta.url),"utf8");
+ const migration=readFileSync(new URL("../supabase/migrations_archive/20261123130000_docker_full_release_audit_export.sql",import.meta.url),"utf8");
  const ui=readFileSync(new URL("../src/components/docker/DockerReleaseReviewWorkspace.tsx",import.meta.url),"utf8");
  assert.match(edge,/supabase\.rpc\("docker_release_export_audit"/);
  assert.match(edge,/p_owner_id:owner,p_review_id:parsed\.reviewId/);

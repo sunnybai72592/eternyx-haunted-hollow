@@ -3,10 +3,10 @@
 export const W17_STAGING_REF="mhodwvypfbxafamkrgsk";
 export const W17_DEPLOYMENTS=Object.freeze([
  {name:"pentest_engagement_management_staging_baseline",version:"20261123215132",
-  source:"supabase/migrations/20261111210000_pentest_engagement_management.sql",
+  source:"supabase/migrations_archive/20261111210000_pentest_engagement_management.sql",
   sha256:"131411face266582e889f37e8e4a6821d78f3f46a33e6697d5f7427fbb65b77d"},
  {name:"pentest_evidence_and_audit_staging_baseline",version:"20261123215141",
-  source:"supabase/migrations/20261111220000_pentest_evidence_and_audit.sql",
+  source:"supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql",
   sha256:"369f2d92db82b39ac1b0732b742ce57dfe4528ec36413a4141a8e14bdc071a22"},
  {name:"security_case_indexed_ledger_staging_v1",version:"20261123215211",
   source:"scripts/sql/staged-security-case-ledger.sql",

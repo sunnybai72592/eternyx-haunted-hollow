@@ -37,6 +37,7 @@ export function buildQueuePresetLink(
 // Commas, quotes and line breaks are escaped using RFC-style CSV quoting.
 export function escapeServiceCsvCell(input: string | number | null | undefined): string {
   const raw = input === null || input === undefined ? '' : String(input);
+  // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
   const firstSignificant = raw.replace(/^[\u0000-\u0020\u00a0\u200b\uFEFF]*/u, '');
   const couldBeFormula = /^[=+\-@]/u.test(firstSignificant);
   const safe = couldBeFormula ? "'" + raw : raw;

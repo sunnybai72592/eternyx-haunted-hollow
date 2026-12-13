@@ -86,7 +86,7 @@ test("preview audit fingerprint is keyed and domain separated; raw input not exp
 });
 
 test("SQL enforces actual curated recipes, owned copies and private capped previews",async()=>{
-  const sql=await read("supabase/migrations/20261123050000_automation_template_gallery.sql");
+  const sql=await read("supabase/migrations_archive/20261123050000_automation_template_gallery.sql");
   for(const id of ["clean-lines","sort-inventory","triage-errors","review-queue",
     "security-missing","cp-rectifiers","coating-holds","release-tags"]){
     assert.ok(sql.includes("('"+id+"',1,"),"Missing recipe "+id);

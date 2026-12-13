@@ -11,6 +11,7 @@ export type ValidationStatus="match"|"exception"|"missing"|"review";
 const own=(x:object,k:string)=>Object.prototype.hasOwnProperty.call(x,k);
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const exactKeys=(x:Record<string,unknown>,keys:string[])=>Object.keys(x).length===keys.length&&keys.every(k=>own(x,k));
+// eslint-disable-next-line no-control-regex -- deliberate control-character handling in document sanitization
 const safe=(x:unknown,n:number):x is string=>typeof x==="string"&&x.length<=n&&!/[\u0000-\u001f\u007f]/.test(x);
 const keyOf=(s:string)=>s.normalize("NFKC").trim().replace(/\s+/gu," ").toLowerCase();
 function fail(code="invalid_validation_template"):never{throw new Error(code);}

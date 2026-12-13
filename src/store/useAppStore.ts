@@ -37,17 +37,7 @@ interface AppState {
   clearNotifications: () => void;
   updatePerformanceMetrics: (metrics: Partial<AppState['performanceMetrics']>) => void;
   setConnectionStatus: (status: AppState['connectionStatus']) => void;
-  
-  // API actions
-  fetchDashboardStats: () => Promise<void>;
-  fetchSystemMetrics: () => Promise<void>;
-  fetchProjects: () => Promise<void>;
-  fetchSecurityLogs: () => Promise<void>;
-  executeTerminalCommand: (command: string) => Promise<any>;
-  runSecurityScan: () => Promise<any>;
 }
-
-const API_BASE = 'http://localhost:5000/api';
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -104,124 +94,6 @@ export const useAppStore = create<AppState>()(
         set({ connectionStatus, isConnected });
       },
       
-      // API actions
-      fetchDashboardStats: async () => {
-        try {
-          const response = await fetch(`${API_BASE}/dashboard/stats`, {
-            credentials: 'include',
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            set({ dashboardStats: data });
-          }
-        } catch (error) {
-          console.error('Failed to fetch dashboard stats:', error);
-          get().addNotification({
-            type: 'error',
-            message: 'Failed to load dashboard data'
-          });
-        }
-      },
-      
-      fetchSystemMetrics: async () => {
-        try {
-          const response = await fetch(`${API_BASE}/dashboard/metrics`, {
-            credentials: 'include',
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            set({ systemMetrics: data });
-          }
-        } catch (error) {
-          console.error('Failed to fetch system metrics:', error);
-        }
-      },
-      
-      fetchProjects: async () => {
-        try {
-          const response = await fetch(`${API_BASE}/projects`, {
-            credentials: 'include',
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            set({ projects: data });
-          }
-        } catch (error) {
-          console.error('Failed to fetch projects:', error);
-        }
-      },
-      
-      fetchSecurityLogs: async () => {
-        try {
-          const response = await fetch(`${API_BASE}/security/logs`, {
-            credentials: 'include',
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            set({ securityLogs: data });
-          }
-        } catch (error) {
-          console.error('Failed to fetch security logs:', error);
-        }
-      },
-      
-      executeTerminalCommand: async (command: string) => {
-        try {
-          const response = await fetch(`${API_BASE}/terminal/execute`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            credentials: 'include',
-            body: JSON.stringify({ command }),
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            return data;
-          } else {
-            throw new Error('Command execution failed');
-          }
-        } catch (error) {
-          console.error('Failed to execute command:', error);
-          return {
-            command,
-            output: 'Error: Command execution failed',
-            timestamp: new Date().toISOString()
-          };
-        }
-      },
-      
-      runSecurityScan: async () => {
-        try {
-          const response = await fetch(`${API_BASE}/security/scan`, {
-            method: 'POST',
-            credentials: 'include',
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            get().addNotification({
-              type: 'success',
-              message: `Security scan completed - ${data.threats_found} threats found`
-            });
-            return data;
-          } else {
-            throw new Error('Security scan failed');
-          }
-        } catch (error) {
-          console.error('Failed to run security scan:', error);
-          get().addNotification({
-            type: 'error',
-            message: 'Security scan failed'
-          });
-          return null;
-        }
-      },
     }),
     {
       name: 'eternyx-app-store',

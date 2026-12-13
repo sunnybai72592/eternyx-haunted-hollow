@@ -66,7 +66,7 @@ export function checkLocalCandidate(path){
  const stat=lstatSync(path);
  if(!stat.isFile()||stat.size<1||stat.size>128*1024)throw new Error("Candidate is not a bounded regular file.");
  const proposal=readFileSync(join(ROOT,"scripts/sql/staged-security-case-ledger.sql"),"utf8");
- const files=readdirSync(join(ROOT,"supabase/migrations"))
+ const files=readdirSync(join(ROOT,"supabase/migrations_archive"))
   .filter(x=>/^202611112[12]0000_pentest_/.test(x)&&x.endsWith(".sql")).sort();
  return reviewLedgerMigrationCandidate({
   filename:basename(path),proposal,candidate:readFileSync(path,"utf8"),baselineMigrations:files

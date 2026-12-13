@@ -17,6 +17,7 @@ type Props={
 };
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const noteOK=(note:string)=>note.trim().length>=12&&note.trim().length<=500&&
+ // eslint-disable-next-line no-control-regex -- deliberate control-character rejection in input validation
  !/[\u0000-\u001f\u007f]/.test(note);
 export default function DockerReleaseReviewerPanel({
  reviews,assignments,currentUserId,busy,onAction,refresh

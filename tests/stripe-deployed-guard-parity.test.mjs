@@ -7,7 +7,7 @@ const [checkout, portal, webhook, sub, migration] = await Promise.all([
   "supabase/functions/customer-portal/index.ts",
   "supabase/functions/stripe-webhook/index.ts",
   "supabase/functions/check-subscription/index.ts",
-  "supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql",
+  "supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql",
 ].map(read));
 test("all billing Stripe-write handlers share explicit opt-in test-mode gate", () => {
   for (const source of [checkout, portal, webhook])

@@ -20,7 +20,7 @@ export async function buildComposed(root=ROOT){
  const labs=[];
  for(const [,name] of JOURNAL.filter(([,name])=>name.startsWith("labs_"))){
   const filename=name.slice(5)+".sql";
-  const bytes=await readFile(path.join(root,"supabase/migrations",filename));
+  const bytes=await readFile(path.join(root,"supabase/migrations_archive",filename));
   labs.push({name:filename,sha256:createHash("sha256").update(bytes).digest("hex")});
  }
  const base=candidate.files.find(f=>f.name===CTF);

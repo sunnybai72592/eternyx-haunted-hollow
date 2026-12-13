@@ -35,7 +35,7 @@ export default function FrontendDevelopment() {
       const lines = inputCode.split('\n');
       let indentLevel = 0;
       const indentedLines = lines.map(line => {
-        let trimmedLine = line.trim();
+        const trimmedLine = line.trim();
         if (trimmedLine.startsWith('}') || trimmedLine.startsWith('</')) {
           indentLevel = Math.max(0, indentLevel - 1);
         }

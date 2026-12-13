@@ -36,7 +36,7 @@ test("base64url inputs are canonical and exact length",()=>{
   assert.throws(()=>decodeBase64url(nonce,64));
 });
 test("migration enforces ownership and denies browser writes",()=>{
-  const sql=readFileSync(new URL("../supabase/migrations/20261123030000_docker_workspace_enrollment.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations_archive/20261123030000_docker_workspace_enrollment.sql",import.meta.url),"utf8");
   for(const table of ["docker_identity_workspaces","docker_agent_registrations","docker_agent_enrollment_events"]) {
     assert.match(sql,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
     assert.match(sql,new RegExp("REVOKE ALL ON public\\."+table+" FROM PUBLIC, anon, authenticated"));

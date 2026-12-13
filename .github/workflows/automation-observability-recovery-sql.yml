@@ -3,7 +3,7 @@ name: Automation Observability, Audits and Safe Quarantine SQL Acceptance
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261123080000_automation_observability_recovery.sql'
+      - 'supabase/migrations_archive/20261123080000_automation_observability_recovery.sql'
       - 'tests/sql/automation-observability-recovery-db-smoke.sql'
       - '.github/workflows/automation-observability-recovery-sql.yml'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -38,13 +38,13 @@ jobs:
       - name: Apply previous Automation workflows and Phase 2L migration
         run: |
           for file in \
-            supabase/migrations/20261122220000_automation_manual_control_plane.sql \
-            supabase/migrations/20261122230000_automation_signed_webhook_triggers.sql \
-            supabase/migrations/20261122234500_automation_scheduled_runs.sql \
-            supabase/migrations/20261123000000_automation_webhook_approvals.sql \
-            supabase/migrations/20261123060000_automation_workflow_policies.sql \
-            supabase/migrations/20261123070000_automation_operations.sql \
-            supabase/migrations/20261123080000_automation_observability_recovery.sql; do
+            supabase/migrations_archive/20261122220000_automation_manual_control_plane.sql \
+            supabase/migrations_archive/20261122230000_automation_signed_webhook_triggers.sql \
+            supabase/migrations_archive/20261122234500_automation_scheduled_runs.sql \
+            supabase/migrations_archive/20261123000000_automation_webhook_approvals.sql \
+            supabase/migrations_archive/20261123060000_automation_workflow_policies.sql \
+            supabase/migrations_archive/20261123070000_automation_operations.sql \
+            supabase/migrations_archive/20261123080000_automation_observability_recovery.sql; do
             docker exec --interactive eternyx-audit-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Assert owner-only observability, capped exports and lease fencing

@@ -52,7 +52,7 @@ test('service conversations load historical pages instead of discarding older da
 });
 
 test('an admin cannot represent unverified service delivery as started or finished', async () => {
-  const sql = await read('supabase/migrations/20261122234000_services_delivery_gate.sql');
+  const sql = await read('supabase/migrations_archive/20261122234000_services_delivery_gate.sql');
   const admin = await read('src/pages/AdminServiceRequests.tsx');
   assert.match(sql, /CREATE OR REPLACE FUNCTION eternyx_private\.prevent_unverified_service_delivery/);
   assert.match(sql, /SECURITY INVOKER/);

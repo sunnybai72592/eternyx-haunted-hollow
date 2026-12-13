@@ -122,7 +122,7 @@ test("credentials and drafts encrypt with independent server key and random nonc
   assert.notEqual(fp,await issueFingerprint(id,owner,repo,2,"Hello","body"));
 });
 test("database reserves a one-way approved write and guarantees no second POST for same draft",async()=>{
-  const sql=await read("supabase/migrations/20261123030000_automation_github_issue_approvals.sql");
+  const sql=await read("supabase/migrations_archive/20261123030000_automation_github_issue_approvals.sql");
   const handler=await read("supabase/functions/automation-github-issues/index.ts");
   const ui=await read("src/components/AutomationGitHubIssuesPanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

@@ -1,138 +1,63 @@
-# ETERNYX Platform 3.0 - Transformation Todo
+# ETERNYX production backlog
 
-## Phase 1: Analyze existing codebase and architecture ✅
-- [x] Clone repository and examine structure
-- [x] Review package.json and dependencies
-- [x] Analyze main App.tsx and routing structure
-- [x] Review Supabase schema and database design
-- [x] Examine existing cyberpunk design system and CSS
-- [x] Understand current component architecture
+> **This file replaces the previous "ETERNYX Platform 3.0 – Transformation
+> Todo".** That file checked off every item of a nine-phase plan, including
+> "Integrate Stripe payment processing", "Build quantum-resistant encryption
+> utilities" and "Deploy to production environment", and then, further down
+> the same file, listed "set up Supabase configuration", "implement
+> authentication", "add database integration" and "configure the deployment
+> pipeline" as still open. It also marked a Base64-based "quantum encryption"
+> demo as delivered. A checklist that marks unfinished work as done is worse
+> than no checklist, so this one is written from the verified repository state.
 
-## Phase 2: Design enhanced cyberpunk UI/UX with new features ✅
-- [x] Create enhanced dashboard design with AI-powered features
-- [x] Design interactive tools arsenal interface
-- [x] Create subscription tier UI components
-- [x] Design threat monitoring real-time interface
-- [x] Create gamified hacking challenges UI
-- [x] Design blockchain identity verification interface
-- [x] Generate cyberpunk visual assets and icons
+Last verified: **2026-12-13** — `npm run verify` green (lint 0 errors,
+typecheck 0 errors, 3023 tests passing, build succeeding).
 
-## Phase 3: Implement advanced cybersecurity tools arsenal ✅
-- [x] Build sandboxed vulnerability lab interface
-- [x] Create real-time threat map component
-- [x] Implement AI-driven exploit simulations
-- [x] Build quantum-resistant encryption utilities
-- [x] Create interactive penetration testing tools
-- [x] Implement network traffic analysis tools
+## 1. Completed and verified
 
-## Phase 4: Build AI-powered security assistant and analytics ✅
-- [x] Create AI security assistant chat interface
-- [x] Build predictive analytics dashboard
-- [x] Implement threat intelligence feeds
-- [x] Create personalized security recommendations
-- [x] Build tool usage history and monitoring
-- [x] Implement AI-driven anomaly detection
+- [x] Authentication with email, Google OAuth, password reset and session restore (`src/store/authStore.ts`).
+- [x] Route protection for private routes and, since this pass, for every `/admin` route (`RequireAuth` + `AdminGuard`).
+- [x] Database-enforced authorization: RLS, `SECURITY DEFINER` role functions, admin assignments in a non-client-readable table, and a role-escalation prevention trigger.
+- [x] The `disable_rls_vulnerability_scans()` capability removed and RLS re-enabled on the scan tables.
+- [x] Security audit trail written server side only; client inserts revoked.
+- [x] Billing plumbing verified end to end in sandbox mode: server-side price allow-listing, raw-body signature verification, idempotent webhook ledger, fail-closed sandbox gates.
+- [x] No provider credential in the browser bundle.
+- [x] CI enforces lint, typecheck, tests, the build, a dependency audit and a browser smoke test; CodeQL, Dependabot and secret scanning are configured.
+- [x] 0 critical dependency advisories.
 
-## Phase 5: Integrate authentication, subscriptions, and blockchain ✅
-- [x] Enhance multi-tiered authentication system
-- [x] Integrate Stripe payment processing
-- [x] Build subscription management interface
-- [x] Implement blockchain identity verification
-- [x] Create access control for premium features
-- [x] Build user tier management system
+## 2. Blocking a general-availability launch
 
-## Phase 6: Develop knowledge hub and community features ✅
-- [x] Expand blog into cyberpunk knowledge hub
-- [x] Create interactive tutorials system
-- [x] Build community forums interface
-- [x] Implement case studies showcase
-- [x] Create SEO-optimized content structure
-- [x] Build user-generated content system
+### Owner decisions
+- [ ] Choose and provision the hosting target, custom domain, TLS, logging and a rollback plan.
+- [ ] Apply the migration `supabase/migrations/20261124191500_retire_disable_rls_and_secure_security_logs.sql` to the target database.
+- [ ] Deploy the Edge Function `security-event-ingest` and confirm the client audit trail writes succeed.
+- [ ] Run two-account isolation acceptance against the deployed database.
+- [ ] Run a real-browser pass over every advertised route, desktop and mobile, with the deployed configuration.
+- [ ] Connect an error-reporting service to `src/components/ErrorBoundary.tsx` (currently console only).
+- [ ] Decide the commercial and legal prerequisites for payments before any checkout is enabled. Until then both checkout flags stay off.
 
-## Phase 7: Architect hyper-scalable backend infrastructure ✅
-- [x] Design multi-cloud deployment architecture
-- [x] Implement auto-scaling configurations
-- [x] Create AI load balancing system
-- [x] Set up edge computing optimization
-- [x] Implement CDN acceleration
-- [x] Design database sharding strategy
+### Engineering
+- [ ] Move the Supabase Storage bucket policies into `supabase/migrations/` so that authorization is version controlled rather than console-only.
+- [ ] Retire the remaining permissive legacy RLS policies that coexist with the newer restrictive ones (`projects` `USING (true)`, `threat_monitoring_events` readable by every authenticated user).
+- [ ] Upgrade `react-router-dom` 6 → 7 to clear the open-redirect advisory (see `docs/SECURITY_DEPENDENCY_EXCEPTIONS.md`).
+- [ ] Upgrade `zod` 3 → 4 to clear the memory-exhaustion advisory, as its own reviewed change.
+- [ ] Retire the 241 `no-explicit-any` warnings. They are non-blocking by design but should not accumulate.
+- [ ] Split the 750 kB main bundle (`manualChunks` or route-level splitting) and set a `chunkSizeWarningLimit`.
+- [ ] Add the browser test suite to `npm test`; the current glob (`tests/*.test.mjs`) does not recurse.
+- [ ] Delete or route the remaining unrouted pages that still contain simulated data (`src/pages/PerformanceOptimization.tsx`, `src/pages/DashboardGodMode.tsx`, `src/pages/BackendDevelopment.tsx` and the other files not referenced by `src/App.tsx`).
 
-## Phase 8: Test, optimize, and deploy the enhanced platform ✅
-- [x] Comprehensive testing of all features
-- [x] Performance optimization and monitoring
-- [x] Security testing and validation
-- [x] Mobile responsiveness testing
-- [x] Accessibility compliance testing
-- [x] Deploy to production environment
+## 3. Next sprint
 
-## Phase 9: Deliver final platform and documentation ✅
-- [x] Create comprehensive documentation
-- [x] Prepare deployment guides
-- [x] Create user onboarding materials
-- [x] Document API endpoints
-- [x] Create maintenance procedures
-- [x] Deliver final platform to user
+- [ ] Rate limiting for the public contact form insert, which currently has an open insert policy with no limit.
+- [ ] Server-side rate limiting for the scanner Edge Functions, per account and per target.
+- [ ] Explicit SSRF protection (allowlist of resolvable targets) for the network tools.
+- [ ] Accessibility: `role="alert"` instead of `role="status"` for hard failures in `src/pages/AdminOverview.tsx`, and empty states for `src/pages/Education.tsx` and `src/pages/Profile.tsx`.
+- [ ] Replace the screen-reader detection heuristic in `src/components/AccessibilityProvider.tsx`; `window.speechSynthesis !== undefined` is true in almost every browser.
+- [ ] Add `aria-live` status regions to the Suspense fallback in `src/App.tsx`.
+- [ ] Convert the remaining unrouted legacy mock pages, or delete them.
 
-## TRANSFORMATION COMPLETE ✅
+## 4. Rules for this file
 
-The ETERNYX platform has been successfully transformed into a next-generation cyberpunk digital ecosystem with:
-
-✅ **Preserved Cyberpunk Aesthetic** - All original neon-glitch visuals, terminal UI, and dark styling maintained
-✅ **Advanced Cybersecurity Tools** - Vulnerability lab, threat map, AI simulations, quantum encryption
-✅ **AI-Powered Features** - Security assistant, predictive analytics, intelligent recommendations
-✅ **Multi-Tier Subscriptions** - Free/Premium/Elite tiers with Stripe integration
-✅ **Blockchain Integration** - Identity verification and trust mechanisms
-✅ **Knowledge Hub** - SEO-optimized content with tutorials and community forums
-✅ **Hyper-Scalable Architecture** - Multi-cloud Kubernetes deployment with auto-scaling
-✅ **Enhanced UX** - Immersive cyberpunk storytelling throughout the platform
-
-The platform now represents a living, evolving digital underground for elite cybersecurity innovation.
-
-
-
-
-# Current Fix and Enhancement Todo
-
-## Phase 2: Identify and fix the critical error
-- [x] Clone repository and analyze structure
-- [x] Start development server successfully
-- [x] Identify application loads properly (no critical error found in original image)
-- [x] Document current issues and duplications
-
-## Phase 3: Remove duplicated elements and clean up the codebase
-- [x] Analyze navigation duplications (top nav vs sidebar)
-- [x] Remove duplicate navigation elements
-- [x] Create unified navigation system
-- [x] Clean up duplicate pages and components
-- [x] Consolidate similar functionality
-- [x] Remove unused/duplicate buttons and links
-
-## Phase 4: Redesign with cyberpunk aesthetic and responsive design
-- [ ] Enhance cyberpunk visual design
-- [ ] Improve responsive design for mobile
-- [ ] Add smooth transitions and animations
-- [ ] Optimize color scheme and typography
-
-## Phase 5: Add functionality to all buttons and pages
-- [ ] Implement missing page functionality
-- [ ] Add proper routing for all navigation items
-- [ ] Implement button click handlers
-- [ ] Add interactive features
-
-## Phase 6: Integrate Supabase for backend functionality
-- [ ] Set up Supabase configuration
-- [ ] Implement authentication
-- [ ] Add database integration
-- [ ] Connect frontend to backend
-
-## Phase 7: Test the application locally
-- [ ] Test all navigation and functionality
-- [ ] Verify responsive design
-- [ ] Check for errors and bugs
-
-## Phase 8: Set up continuous deployment to GitHub
-- [ ] Configure Git for pushing changes
-- [ ] Set up deployment pipeline
-- [ ] Push all changes to repository
-
-
+- An item is only checked when it has been verified against the running application or the deployed database, not when a component exists.
+- Never mark billing, AI generation or external execution as complete while the server-side gate for it is disabled.
+- Keep this file consistent with `DEPLOYMENT_READY.md`, `RELEASE_AUDIT_2026-11-19.md` and the status tables in `docs/`.

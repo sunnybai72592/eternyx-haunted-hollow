@@ -64,7 +64,7 @@ export default function CloudSolutions() {
       case 'azure':
         policy = `Azure RBAC Policy (Simulated):\n{\n  "roleName": "CustomReader",\n  "description": "Allows reading resources tagged with ${policyRequirements}",\n  "actions": [\n    "Microsoft.Compute/virtualMachines/read",\n    "Microsoft.Storage/storageAccounts/read"\n  ],\n  "notActions": [],\n  "dataActions": [],\n  "notDataActions": [],\n  "assignableScopes": [\n    "/subscriptions/{subscriptionId}"\n  ]\n}`; break;
       case 'gcp':
-        policy = `GCP IAM Policy (Simulated):\n{\n  "bindings": [\n    {\n      "role": "roles/viewer",\n      "members": [\n        "user:example@example.com"\n      ],\n      "condition": {\n        "title": "${policyRequirements}",\n        "expression": "resource.labels.project == \"${policyRequirements}\""\n      }\n    }\n  ]\n}`; break;
+        policy = `GCP IAM Policy (Simulated):\n{\n  "bindings": [\n    {\n      "role": "roles/viewer",\n      "members": [\n        "user:example@example.com"\n      ],\n      "condition": {\n        "title": "${policyRequirements}",\n        "expression": "resource.labels.project == "${policyRequirements}""\n      }\n    }\n  ]\n}`; break;
       default: policy = 'Select a cloud provider.';
     }
     setGeneratedPolicy(policy);

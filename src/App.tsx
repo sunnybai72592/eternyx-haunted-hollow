@@ -21,6 +21,7 @@ import { useEternyxPalette } from "@/lib/eternyxPalette";
 import "@/styles/eternyx-palettes.css";
 import { BackButton } from "@/components/BackButton"; // <-- NEW IMPORT
 import RequireAuth from "@/components/auth/RequireAuth";
+import AdminGuard from "@/components/AdminGuard";
 
 // Lazy load pages for better performance
 const Index = lazy(() => import("./pages/Index"));
@@ -310,14 +311,19 @@ const AppContent = () => {
                         <Route path="/premium" element={<Premium />} />
                         <Route path="/bug-report" element={<BugReport />} />
                          <Route path="/my-bug-reports" element={<RequireAuth><MyBugReports /></RequireAuth>} />
-                        <Route path="/admin" element={<AdminOverview />} />
-                        <Route path="/admin/bug-reports" element={<AdminBugReports />} />
-                        <Route path="/admin/enquiries" element={<AdminContactSubmissions />} />
-                        <Route path="/admin/service-requests" element={<AdminServiceRequests />} />
-                        <Route path="/admin/users" element={<AdminUsers />} />
-                        <Route path="/admin/security" element={<AdminSecurityMonitoring />} />
-                        <Route path="/admin/education/courses" element={<RequireAuth><EducationLmsAdmin /></RequireAuth>} />
-                        <Route path="/admin/education" element={<RequireAuth><EducationPublicationAdmin /></RequireAuth>} />
+                        {/* Administrator routes require an authenticated session and a
+                            trusted administrator assignment verified by the database. */}
+                        {/* Administrator routes require an authenticated session and a
+                            trusted administrator assignment verified by the database. */}
+                        <Route path="/admin" element={<RequireAuth><AdminGuard><AdminOverview /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/bug-reports" element={<RequireAuth><AdminGuard><AdminBugReports /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/enquiries" element={<RequireAuth><AdminGuard><AdminContactSubmissions /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/service-requests" element={<RequireAuth><AdminGuard><AdminServiceRequests /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/users" element={<RequireAuth><AdminGuard><AdminUsers /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/security" element={<RequireAuth><AdminGuard><AdminSecurityMonitoring /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/education" element={<RequireAuth><AdminGuard><EducationPublicationAdmin /></AdminGuard></RequireAuth>} />
+                        <Route path="/admin/education/courses" element={<RequireAuth><AdminGuard><EducationLmsAdmin /></AdminGuard></RequireAuth>} />
+
                         <Route path="/contact" element={<Contact />} />
                         <Route path="/tools/network-scanner" element={<Navigate to="/explore" replace />} />
                         <Route path="/tools/code-analyzer" element={<Navigate to="/explore" replace />} />

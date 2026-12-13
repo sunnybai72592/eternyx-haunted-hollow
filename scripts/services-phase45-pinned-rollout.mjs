@@ -11,7 +11,7 @@ const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const MANIFEST='scripts/services-phase45-rollout-manifest.json';
 const FOUNDATION='scripts/sql/services-staging-trusted-admin-foundation-candidate.sql';
 const FOUNDATION_NAME='services_staging_trusted_admin_foundation';
-const EXPECTED=[FOUNDATION,...SERVICES_REPLAY_FILES.map(x=>'supabase/migrations/'+x)];
+const EXPECTED=[FOUNDATION,...SERVICES_REPLAY_FILES.map(x=>'supabase/migrations_archive/'+x)];
 const VERSION=/^20\d{12}$/;
 const NAME=/^[a-z0-9][a-z0-9_]{0,127}$/;
 const SHA=/^[a-f0-9]{40}$/;

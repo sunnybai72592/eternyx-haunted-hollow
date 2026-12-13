@@ -23,7 +23,7 @@ export function openOfficeZip(bytes:Uint8Array){
     const next=cursor+46+nameLen+extra+comment;
     if(!nameLen||nameLen>255||next>end||u16(cursor+34)!==0||(flags&~0x080e)!==0||![0,8].includes(method)||size>MAX_PART||compressed>MAX_OFFICE_BYTES||offset+30>start)throw invalid();
     const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLen));
-    if(!/^[A-Za-z0-9_.\-\/[\] ]+$/.test(name)||name.startsWith("/")||name.split("/").some((s,j,a)=>s==="."||s===".."||(!s&&j!==a.length-1))||lowerNames.has(name.toLowerCase()))throw invalid();
+    if(!/^[A-Za-z0-9_.\-/[\] ]+$/.test(name)||name.startsWith("/")||name.split("/").some((s,j,a)=>s==="."||s===".."||(!s&&j!==a.length-1))||lowerNames.has(name.toLowerCase()))throw invalid();
     if(/(?:vbaProject|vbaData|activeX|macros)/i.test(name))throw new Error("active_office_content");
     total+=size;if(total>MAX_TOTAL)throw invalid();
     lowerNames.add(name.toLowerCase());entries.set(name,{name,flags,method,crc,compressed,size,offset});cursor=next;

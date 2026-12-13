@@ -39,7 +39,7 @@ test('holder takes TWO real session-level advisory locks matching actual trigger
   assert.match(holder,/service-brief-amendment:/);
   assert.match(holder,/pg_catalog\.pg_sleep\(20\)/);
   assert.match(holder,/pg_catalog\.pg_advisory_unlock_all/);
-  const migration=await read('supabase/migrations/20261123040000_service_brief_amendments.sql');
+  const migration=await read('supabase/migrations_archive/20261123040000_service_brief_amendments.sql');
   assert.match(migration,/pg_catalog\.pg_advisory_xact_lock\(pg_catalog\.hashtextextended/);
   assert.match(migration,/'service-brief-amendment:' \|\| NEW\.request_id::text \|\| ':' \|\| NEW\.author_id::text/);
 });

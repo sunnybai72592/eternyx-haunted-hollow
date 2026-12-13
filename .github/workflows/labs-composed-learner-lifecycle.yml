@@ -29,14 +29,14 @@ on:
       - 'tests/labs-trigger-acl-rehearsal-fixture.mjs'
       - 'tests/sql/labs-trigger-acl-regression.sql'
       - 'tests/labs-trigger-acl-rehearsal.test.mjs'
-      - 'supabase/migrations/20261111210000_pentest_engagement_management.sql'
-      - 'supabase/migrations/20261123110000_docker_release_review_history.sql'
-      - 'supabase/migrations/20261123120000_docker_reviewer_accountability_and_event_chain.sql'
+      - 'supabase/migrations_archive/20261111210000_pentest_engagement_management.sql'
+      - 'supabase/migrations_archive/20261123110000_docker_release_review_history.sql'
+      - 'supabase/migrations_archive/20261123120000_docker_reviewer_accountability_and_event_chain.sql'
       - 'scripts/labs-ingress-privilege-audit.mjs'
       - 'tests/labs-ingress-privilege-audit.test.mjs'
       - 'tests/labs-ingress-privilege-audit-fixture.mjs'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
-      - 'supabase/migrations/*ctf*'
+      - 'supabase/migrations_archive/*ctf*'
 permissions:
   contents: read
 jobs:
@@ -73,7 +73,7 @@ jobs:
             sleep 1
           done
           test "$stable" = true
-          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations/20261122180000_ctf_range_session_control.sql supabase/migrations/20261122190000_ctf_range_access_grants.sql supabase/migrations/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql scripts/sql/labs-fenced-observation-candidate.sql scripts/sql/labs-assessment-roles-candidate.sql scripts/sql/labs-observation-challenge-candidate.sql scripts/sql/labs-runtime-fenced-access-candidate.sql; do
+          for file in tests/sql/ctf-range-db-bootstrap.sql supabase/migrations_archive/20261122180000_ctf_range_session_control.sql supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql supabase/migrations_archive/20261122200000_ctf_worker_fencing_budget.sql supabase/migrations_archive/20261123041000_ctf_hosted_spend_reservations.sql supabase/migrations_archive/20261124123000_ctf_range_session_column_privacy.sql scripts/sql/labs-http-assessment-candidate.sql scripts/sql/labs-fenced-observation-candidate.sql scripts/sql/labs-assessment-roles-candidate.sql scripts/sql/labs-observation-challenge-candidate.sql scripts/sql/labs-runtime-fenced-access-candidate.sql; do
             docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$file"
           done
           { printf '%s\n' "SET eternyx.labs_disposable_rehearsal = 'phase93-local-only';"; cat scripts/sql/labs-restricted-login-rollback-rehearsal.sql; } | docker exec -i "$name" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1

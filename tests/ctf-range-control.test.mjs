@@ -77,7 +77,7 @@ test("owner-visible session serialization omits provider references, user ID and
 });
 
 test("Postgres migration is disabled by default, quota guarded and client read-only", async () => {
-  const sql = await read("supabase/migrations/20261122180000_ctf_range_session_control.sql");
+  const sql = await read("supabase/migrations_archive/20261122180000_ctf_range_session_control.sql");
   assert.match(sql, /enabled boolean NOT NULL DEFAULT false/);
   assert.match(sql, /ingress_approved boolean NOT NULL DEFAULT false/);
   assert.match(sql, /max_active_sessions smallint NOT NULL DEFAULT 0/);

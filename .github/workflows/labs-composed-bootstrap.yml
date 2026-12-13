@@ -2,7 +2,7 @@ name: LABS composed PostgreSQL 17 bootstrap rehearsal
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/**ctf**.sql'
+      - 'supabase/migrations_archive/**ctf**.sql'
       - 'supabase/functions/ctf-*/**'
       - 'supabase/config.toml'
       - 'scripts/labs-bootstrap-*'

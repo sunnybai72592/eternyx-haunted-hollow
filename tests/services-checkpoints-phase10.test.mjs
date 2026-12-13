@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('check-in table is user-owned with strict column permissions and RLS', async () => {
-  const sql = await read('supabase/migrations/20261123014500_service_request_checkpoints.sql');
+  const sql = await read('supabase/migrations_archive/20261123014500_service_request_checkpoints.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_request_checks/);
   assert.match(sql, /PRIMARY KEY \(request_id, user_id\)/);
   assert.match(sql, /REFERENCES public\.service_requests\(id\) ON DELETE CASCADE/);
@@ -23,7 +23,7 @@ test('check-in table is user-owned with strict column permissions and RLS', asyn
 });
 
 test('timestamps are server-owned, and the only advertised RPC is security invoker', async () => {
-  const sql = await read('supabase/migrations/20261123014500_service_request_checkpoints.sql');
+  const sql = await read('supabase/migrations_archive/20261123014500_service_request_checkpoints.sql');
   assert.match(sql, /eternyx_private\.touch_service_request_check\(\)/);
   assert.match(sql, /NEW\.checked_at := pg_catalog\.clock_timestamp\(\)/);
   assert.match(sql, /BEFORE INSERT OR UPDATE ON public\.service_request_checks/);
@@ -41,7 +41,7 @@ test('timestamps are server-owned, and the only advertised RPC is security invok
 });
 
 test('owner view is RLS invoker and detects only real admin updates or scopes', async () => {
-  const sql = await read('supabase/migrations/20261123014500_service_request_checkpoints.sql');
+  const sql = await read('supabase/migrations_archive/20261123014500_service_request_checkpoints.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_customer_check_queue/);
   assert.match(sql, /WITH \(security_invoker = true\)/);
   assert.match(sql, /r\.id, r\.user_id, r\.service_key/);
@@ -56,7 +56,7 @@ test('owner view is RLS invoker and detects only real admin updates or scopes', 
 });
 
 test('admin view retains independent follow-up and personal check-in signals', async () => {
-  const sql = await read('supabase/migrations/20261123014500_service_request_checkpoints.sql');
+  const sql = await read('supabase/migrations_archive/20261123014500_service_request_checkpoints.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_admin_check_queue/);
   assert.match(sql, /FROM public\.service_admin_review_queue q/);
   assert.match(sql, /c\.checked_at IS NULL/);

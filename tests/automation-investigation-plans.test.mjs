@@ -109,7 +109,7 @@ test("trend parser rejects fabricated uptime, forged case totals and skipped day
   ])assert.throws(()=>verifiedIncidentTrend(item));
 });
 test("SQL gates each review and never upgrades an incident to executed or auto restored",async()=>{
-  const migration=await read("supabase/migrations/20261123110000_automation_investigation_plans.sql");
+  const migration=await read("supabase/migrations_archive/20261123110000_automation_investigation_plans.sql");
   for(const pattern of [
     /CREATE TABLE public\.automation_investigation_plans/,
     /CREATE TABLE public\.automation_investigation_events/,

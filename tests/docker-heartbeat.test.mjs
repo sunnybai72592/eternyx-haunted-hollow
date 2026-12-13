@@ -51,7 +51,7 @@ test("canonical decoding rejects padding and inappropriate key sizes",()=>{
   assert.throws(()=>canonicalBase64url("*".repeat(43),32));
 });
 test("SQL enforces owner grants, revocation, replay ordering, freshness and audit retention",()=>{
-  const sql=readFileSync(new URL("../supabase/migrations/20261123040000_docker_agent_signed_reports.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations_archive/20261123040000_docker_agent_signed_reports.sql",import.meta.url),"utf8");
   for(const table of ["docker_agent_reports","docker_agent_report_events"]){
     assert.match(sql,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
     assert.match(sql,new RegExp("REVOKE ALL ON public\\."+table+" FROM PUBLIC, anon, authenticated"));

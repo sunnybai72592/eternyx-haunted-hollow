@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('structured intake captures real project objectives, planning constraints, and security acknowledgement', async () => {
   const form = await read('src/pages/ServiceRequestPage.tsx');
-  const sql = await read('supabase/migrations/20261122223000_service_scope_triage.sql');
+  const sql = await read('supabase/migrations_archive/20261122223000_service_scope_triage.sql');
   for (const field of ['expected_outcome', 'timeframe', 'constraints', 'authorization_understood']) {
     assert.ok(form.includes(field), 'Missing submitted intake field: ' + field);
     assert.ok(sql.includes(field), 'Missing database column: ' + field);
@@ -17,7 +17,7 @@ test('structured intake captures real project objectives, planning constraints, 
 });
 
 test('admin triage notes live in separate admin-only table, not customer-readable requests', async () => {
-  const sql = await read('supabase/migrations/20261122223000_service_scope_triage.sql');
+  const sql = await read('supabase/migrations_archive/20261122223000_service_scope_triage.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_request_triage/);
   assert.match(sql, /service_triage_admin_read/);
   assert.match(sql, /service_triage_admin_create/);
@@ -35,7 +35,7 @@ test('admin triage notes live in separate admin-only table, not customer-readabl
 });
 
 test('published scope reviews are immutable, admin-authored and readable by request owner', async () => {
-  const sql = await read('supabase/migrations/20261122223000_service_scope_triage.sql');
+  const sql = await read('supabase/migrations_archive/20261122223000_service_scope_triage.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_scope_reviews/);
   assert.match(sql, /GRANT INSERT \(request_id, author_id, scope_summary, deliverables, exclusions, assumptions, next_steps\)/);
   assert.match(sql, /author_id = \(SELECT auth\.uid\(\)\) AND \(SELECT public\.is_admin\(\)\)/);
@@ -51,7 +51,7 @@ test('published scope reviews are immutable, admin-authored and readable by requ
 });
 
 test('customer feedback is non-binding and restricted to owner', async () => {
-  const sql = await read('supabase/migrations/20261122223000_service_scope_triage.sql');
+  const sql = await read('supabase/migrations_archive/20261122223000_service_scope_triage.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_scope_responses/);
   assert.match(sql, /kind IN \('ready_to_discuss', 'request_changes', 'not_proceeding'\)/);
   assert.match(sql, /user_id = \(SELECT auth\.uid\(\)\)/);

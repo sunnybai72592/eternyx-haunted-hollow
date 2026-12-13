@@ -32,7 +32,7 @@ jobs:
           git -C "$source_dir" init -q
           git -C "$source_dir" fetch --no-tags --depth=1 https://github.com/sunnybai72592/eternyx-haunted-hollow.git "$TEST_SHA"
           test "$(git -C "$source_dir" rev-parse FETCH_HEAD)" = "$TEST_SHA"
-          for path in scripts/sql/staged-security-session-fence.sql scripts/sql/test-security-session-fence.sql src/components/pentest/PentestEvidencePanel.tsx src/components/pentest/PentestEngagementManager.tsx tests/pentest-evidence-audit.test.mjs supabase/migrations/20261111220000_pentest_evidence_and_audit.sql; do
+          for path in scripts/sql/staged-security-session-fence.sql scripts/sql/test-security-session-fence.sql src/components/pentest/PentestEvidencePanel.tsx src/components/pentest/PentestEngagementManager.tsx tests/pentest-evidence-audit.test.mjs supabase/migrations_archive/20261111220000_pentest_evidence_and_audit.sql; do
             mkdir -p "$(dirname "$path")"
             git -C "$source_dir" show "$TEST_SHA:$path" > "$path"
           done

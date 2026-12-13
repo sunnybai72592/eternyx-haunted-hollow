@@ -12,7 +12,7 @@ on:
       - 'scripts/automation-fresh-staging-mirror.mjs'
       - 'scripts/automation-migration-collision-baseline.json'
       - 'tests/automation-postgres17-replay-plan.test.mjs'
-      - 'supabase/migrations/**'
+      - 'supabase/migrations_archive/**'
       - 'tests/sql/automation-control-db-smoke.sql'
       - 'tests/sql/docker-lab-db-acceptance.sql'
       - 'tests/sql/ctf-range-db-bootstrap.sql'
@@ -75,7 +75,7 @@ jobs:
               echo "::error::Untrusted migration filename in replay plan"
               exit 1
             fi
-            file="$MIRROR_PATH/supabase/migrations/$migration"
+            file="$MIRROR_PATH/supabase/migrations_archive/$migration"
             if [ ! -f "$file" ]; then
               echo "::error::Mirror SQL file is missing"
               exit 1

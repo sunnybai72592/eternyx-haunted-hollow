@@ -85,7 +85,7 @@ test("scheduled input decryptability is a real cryptographic local check, not a 
     encrypted.ciphertext,encrypted.nonce,2000));
 });
 test("server guards all mutations and never exports credentials, triggers or raw run text",async()=>{
-  const sql=await read("supabase/migrations/20261123070000_automation_operations.sql");
+  const sql=await read("supabase/migrations_archive/20261123070000_automation_operations.sql");
   const endpoint=await read("supabase/functions/automation-control/index.ts");
   const panel=await read("src/components/AutomationOperationsPanel.tsx");
   const cloud=await read("src/components/AutomationCloudPanel.tsx");

@@ -214,7 +214,7 @@ test("Edge functions are separately gated, authenticate identity and never expos
 });
 
 test("Postgres access grant storage is private, short-lived, rate-limited and revocable", async () => {
-  const sql = await read("supabase/migrations/20261122190000_ctf_range_access_grants.sql");
+  const sql = await read("supabase/migrations_archive/20261122190000_ctf_range_access_grants.sql");
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /REVOKE ALL ON public\.ctf_range_access_grants FROM PUBLIC, anon, authenticated/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.ctf_range_issue_access_grant\(uuid,uuid,text\) TO service_role/);

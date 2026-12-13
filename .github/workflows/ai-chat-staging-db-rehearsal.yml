@@ -3,10 +3,10 @@ on:
   pull_request:
     paths:
       - 'supabase/review/ai-chat-staging-empty-schema.sql'
-      - 'supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql'
-      - 'supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql'
-      - 'supabase/migrations/20261114020000_secure_credit_snapshot.sql'
-      - 'supabase/migrations/20261114030000_idempotent_zero_cost_tool_requests.sql'
+      - 'supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql'
+      - 'supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql'
+      - 'supabase/migrations_archive/20261114020000_secure_credit_snapshot.sql'
+      - 'supabase/migrations_archive/20261114030000_idempotent_zero_cost_tool_requests.sql'
       - 'tests/sql/ai-chat-staging-rehearsal-*.sql'
       - '.github/workflows/ai-chat-staging-db-rehearsal.yml'
 permissions:
@@ -37,10 +37,10 @@ jobs:
           }
           replay tests/sql/ai-chat-staging-rehearsal-fixtures.sql
           replay supabase/review/ai-chat-staging-empty-schema.sql
-          replay supabase/migrations/20261113200000_stripe_webhook_lifecycle_foundation.sql
-          replay supabase/migrations/20261114010000_central_entitlement_credit_ledger_foundation.sql
-          replay supabase/migrations/20261114020000_secure_credit_snapshot.sql
-          replay supabase/migrations/20261114030000_idempotent_zero_cost_tool_requests.sql
+          replay supabase/migrations_archive/20261113200000_stripe_webhook_lifecycle_foundation.sql
+          replay supabase/migrations_archive/20261114010000_central_entitlement_credit_ledger_foundation.sql
+          replay supabase/migrations_archive/20261114020000_secure_credit_snapshot.sql
+          replay supabase/migrations_archive/20261114030000_idempotent_zero_cost_tool_requests.sql
           replay tests/sql/ai-chat-staging-rehearsal-assertions.sql
           # An existing schema must not be replaced by the empty-schema candidate.
           if replay supabase/review/ai-chat-staging-empty-schema.sql; then

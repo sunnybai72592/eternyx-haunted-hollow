@@ -33,12 +33,12 @@ test("runner installs the exact chain, exercises old RPCs before fencing and rol
   assert.match(s,/--network none/);
   assert.match(s,/ON_ERROR_STOP=1/);
   assert.match(s,/CI-only rehearsal/);
-  const installed=[...s.matchAll(/^install supabase\/migrations\/(.+)$/gm)].map(m=>m[1]);
+  const installed=[...s.matchAll(/^install supabase\/migrations_archive\/(.+)$/gm)].map(m=>m[1]);
   assert.deepEqual(installed,MIGRATIONS);
   assert.match(s,/printf 'BEGIN;\\n'/);
   assert.match(s,/ROLLBACK;/);
   assert.ok(s.indexOf("smoke tests/sql/ctf-range-access-db-smoke.sql")<
-    s.indexOf("install supabase/migrations/20261122200000"));
+    s.indexOf("install supabase/migrations_archive/20261122200000"));
   assert.match(s,/eternyx-labs-composed-catalog-smoke.sql/);
   assert.doesNotMatch(s,/supabase db push|https:\/\/.*supabase\.co|PGHOST=|--link/);
 });
@@ -53,7 +53,7 @@ test("final catalog enforces the column allowlist and checks disabled budgets",a
 });
 
 test("forward repair exactly matches the server public session projection",async()=>{
-  const migration=await read("supabase/migrations/20261124123000_ctf_range_session_column_privacy.sql");
+  const migration=await read("supabase/migrations_archive/20261124123000_ctf_range_session_column_privacy.sql");
   const contract=await read("supabase/functions/_shared/ctf-range-contract.mjs");
   const fields=[...contract.match(/const SESSION_FIELDS = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
   const grant=migration.match(/GRANT SELECT \(([^)]+)\)\s+ON TABLE public.ctf_range_sessions TO authenticated/)[1].split(",");

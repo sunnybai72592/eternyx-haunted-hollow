@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('admin questions are private, bounded and changeable only by verified admins', async () => {
-  const sql = await read('supabase/migrations/20261123023000_service_clarifications.sql');
+  const sql = await read('supabase/migrations_archive/20261123023000_service_clarifications.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_clarification_questions/);
   assert.match(sql, /REFERENCES public\.service_requests\(id\) ON DELETE CASCADE/);
   assert.match(sql, /char_length\(btrim\(prompt\)\) BETWEEN 15 AND 1500/);
@@ -25,7 +25,7 @@ test('admin questions are private, bounded and changeable only by verified admin
 });
 
 test('closure records a real actor and server time, and cannot be reopened', async () => {
-  const sql = await read('supabase/migrations/20261123023000_service_clarifications.sql');
+  const sql = await read('supabase/migrations_archive/20261123023000_service_clarifications.sql');
   assert.match(sql, /FUNCTION eternyx_private\.close_service_clarification\(\)/);
   assert.match(sql, /SECURITY INVOKER SET search_path = ''/);
   assert.match(sql, /OLD\.state <> 'open' OR NEW\.state <> 'closed'/);
@@ -36,7 +36,7 @@ test('closure records a real actor and server time, and cannot be reopened', asy
 });
 
 test('customer answers are immutable, unique per question, and owner-scoped', async () => {
-  const sql = await read('supabase/migrations/20261123023000_service_clarifications.sql');
+  const sql = await read('supabase/migrations_archive/20261123023000_service_clarifications.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.service_clarification_answers/);
   assert.match(sql, /question_id uuid NOT NULL UNIQUE REFERENCES public\.service_clarification_questions\(id\) ON DELETE CASCADE/);
   assert.match(sql, /char_length\(btrim\(answer\)\) BETWEEN 10 AND 2500/);
@@ -51,7 +51,7 @@ test('customer answers are immutable, unique per question, and owner-scoped', as
 });
 
 test('clarification queues contain actual unanswered and answered-open counts behind invoker RLS', async () => {
-  const sql = await read('supabase/migrations/20261123023000_service_clarifications.sql');
+  const sql = await read('supabase/migrations_archive/20261123023000_service_clarifications.sql');
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_customer_clarification_queue/);
   assert.match(sql, /FROM public\.service_customer_check_queue q/);
   assert.match(sql, /CREATE OR REPLACE VIEW public\.service_admin_clarification_queue/);

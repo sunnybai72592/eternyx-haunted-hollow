@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "supabase/migrations/*service*.sql"
+      - "supabase/migrations_archive/*service*.sql"
       - "scripts/services-pg17-replay-plan.mjs"
       - "scripts/services-migration-source-guard.mjs"
       - "scripts/automation-migration-collision-forensics.mjs"
@@ -157,7 +157,7 @@ jobs:
           while IFS= read -r migration; do
             index=$((index + 1))
             case "$migration" in
-              supabase/migrations/*service*.sql) ;;
+              supabase/migrations_archive/*service*.sql) ;;
               *) echo "Unrecognized migration allowlist entry"; exit 1 ;;
             esac
             test -f "$migration"
@@ -247,7 +247,7 @@ jobs:
           index44=0
           while IFS= read -r migration; do
             index44=$((index44 + 1))
-            case "$migration" in supabase/migrations/*service*.sql) ;; *) exit 1 ;; esac
+            case "$migration" in supabase/migrations_archive/*service*.sql) ;; *) exit 1 ;; esac
             docker exec -i "$name" psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d services_phase44 \
               < "$migration" > "$RUNNER_TEMP/services-phase44-replay.log" 2>&1 || {
                 echo "Phase44 exact candidate replay failed on migration $index44"; tail -n 12 "$RUNNER_TEMP/services-phase44-replay.log"; exit 1

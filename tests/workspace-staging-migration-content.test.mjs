@@ -11,7 +11,7 @@ test("original reviewed Workspace SQL bytes still match recorded staging ledger 
  assert.equal(receipt.migrations.length,14);
  assert.equal(new Set(receipt.migrations.map(r=>r.version)).size,14);
  for(const row of receipt.migrations){
-  const path="supabase/migrations/"+row.file;
+  const path="supabase/migrations_archive/"+row.file;
   assert.ok(WORKSPACE_MIGRATION_PATHS.includes(path));
   assert.equal(row.statement_count,1);
   assert.equal(createHash("sha256").update(readFileSync(new URL("../"+path,import.meta.url))).digest("hex"),row.sha256);
