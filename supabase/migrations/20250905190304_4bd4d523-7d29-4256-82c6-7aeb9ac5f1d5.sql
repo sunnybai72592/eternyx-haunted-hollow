@@ -21,7 +21,7 @@ INSERT INTO auth.users (
   'authenticated',
   'authenticated',
   'naimatullah@gmail.com',
-  crypt('Salwa@72592', gen_salt('bf')),
+  crypt(gen_random_uuid()::text, gen_salt('bf')),
   now(),
   now(),
   now(),
