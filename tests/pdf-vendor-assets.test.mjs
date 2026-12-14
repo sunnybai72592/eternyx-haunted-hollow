@@ -18,6 +18,14 @@ test("heavy PDF libraries stay out of the bundle as pinned static assets", () =>
   }
 });
 
+test("vendored libraries are not package dependencies, so frozen lockfiles stay in sync", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+  for (const name of ["pdf-lib", "pdfjs-dist", "mammoth"]) {
+    assert.ok(!(name in declared), `${name} is served from public/vendor and must not be installed from npm`);
+  }
+});
+
 test("every vendored browser library is committed and non-empty", () => {
   for (const [source, target] of VENDOR_ASSETS) {
     const file = join(root, "public/vendor", target);
