@@ -44,10 +44,7 @@ export const AccessibilityProvider: React.FC<AccessibilityProviderProps> = ({ ch
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const prefersHighContrast = window.matchMedia('(prefers-contrast: high)').matches;
     
-    // Check if screen reader is likely being used
-    const hasScreenReader = window.navigator.userAgent.includes('NVDA') || 
-                           window.navigator.userAgent.includes('JAWS') || 
-                           window.speechSynthesis !== undefined;
+    const hasScreenReader = /NVDA|JAWS|VoiceOver|TalkBack|Orca/i.test(window.navigator.userAgent);
 
     setSettings(prev => ({
       ...prev,
