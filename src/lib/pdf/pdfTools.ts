@@ -5,7 +5,23 @@
  * credits, no third-party account. Files never leave the device. This is what
  * lets the Education document tools stay free, private and instant.
  */
-import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
+/*
+ * Heavy PDF libraries are served as static assets from /vendor instead of being
+ * bundled. Bundling pdf-lib, pdf.js and mammoth together pushed the production
+ * build over the memory limit of the Cloudflare Workers build container, so the
+ * build failed even though the app worked. Loading them on demand from public
+ * files keeps them out of the JS build graph entirely; nothing is fetched until
+ * the user actually runs a tool that needs it.
+ */
+type PdfLib = typeof import("pdf-lib");
+let pdfLibPromise: Promise<PdfLib> | null = null;
+function loadPdfLib(): Promise<PdfLib> {
+  if (!pdfLibPromise) {
+    pdfLibPromise = import(/* @vite-ignore */ `${import.meta.env.BASE_URL}vendor/pdf-lib.esm.min.js`)
+      .then((module: any) => (module.default ?? module) as PdfLib);
+  }
+  return pdfLibPromise;
+}
 
 export type PdfFile = { name: string; bytes: ArrayBuffer | Uint8Array };
 
@@ -72,6 +88,7 @@ export function parsePageSpec(spec: string, pageCount: number): number[] {
 }
 
 async function loadDoc(file: PdfFile) {
+  const { PDFDocument } = await loadPdfLib();
   try {
     return await PDFDocument.load(file.bytes, { ignoreEncryption: true });
   } catch {
@@ -89,6 +106,7 @@ export async function readPageCount(file: PdfFile): Promise<number> {
 /** Merge PDFs in the order given. */
 export async function mergePdfs(files: PdfFile[]): Promise<Uint8Array> {
   if (files.length < 2) throw new Error("Choose at least two PDF files to merge.");
+  const { PDFDocument } = await loadPdfLib();
   const merged = await PDFDocument.create();
   for (const file of files) {
     const source = await loadDoc(file);
@@ -102,6 +120,7 @@ export async function mergePdfs(files: PdfFile[]): Promise<Uint8Array> {
 /** Keep only the pages listed (0-based) and return a new PDF. */
 export async function extractPages(file: PdfFile, indices: number[]): Promise<Uint8Array> {
   if (!indices.length) throw new Error("Select at least one page to keep.");
+  const { PDFDocument } = await loadPdfLib();
   const source = await loadDoc(file);
   const out = await PDFDocument.create();
   const pages = await out.copyPages(source, indices);
@@ -111,6 +130,7 @@ export async function extractPages(file: PdfFile, indices: number[]): Promise<Ui
 
 /** Split one PDF into single-page PDFs. */
 export async function splitToPages(file: PdfFile): Promise<{ page: number; bytes: Uint8Array }[]> {
+  const { PDFDocument } = await loadPdfLib();
   const source = await loadDoc(file);
   const total = source.getPageCount();
   const results: { page: number; bytes: Uint8Array }[] = [];
@@ -129,6 +149,7 @@ export async function deletePages(file: PdfFile, indices: number[]): Promise<Uin
   const remove = new Set(indices);
   const keep = source.getPageIndices().filter((index) => !remove.has(index));
   if (!keep.length) throw new Error("You cannot remove every page. Keep at least one.");
+  const { PDFDocument } = await loadPdfLib();
   const out = await PDFDocument.create();
   const pages = await out.copyPages(source, keep);
   pages.forEach((page) => out.addPage(page));
@@ -141,6 +162,7 @@ export async function rotatePages(
   indices: number[],
   angle: 90 | 180 | 270,
 ): Promise<Uint8Array> {
+  const { degrees } = await loadPdfLib();
   const doc = await loadDoc(file);
   const targets = indices.length ? indices : doc.getPageIndices();
   const pages = doc.getPages();
@@ -161,6 +183,7 @@ export async function reorderPages(file: PdfFile, order: number[]): Promise<Uint
   if (order.length !== total || unique.size !== total) {
     throw new Error("The page order must list every page exactly once.");
   }
+  const { PDFDocument } = await loadPdfLib();
   const out = await PDFDocument.create();
   const pages = await out.copyPages(source, order);
   pages.forEach((page) => out.addPage(page));
@@ -169,6 +192,7 @@ export async function reorderPages(file: PdfFile, order: number[]): Promise<Uint
 
 /** Add a page-number footer to every page. */
 export async function addPageNumbers(file: PdfFile): Promise<Uint8Array> {
+  const { StandardFonts, rgb } = await loadPdfLib();
   const doc = await loadDoc(file);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = doc.getPages();
@@ -194,6 +218,7 @@ export async function imagesToPdf(
   options: { pageSize: "fit" | "a4"; margin: number } = { pageSize: "fit", margin: 24 },
 ): Promise<Uint8Array> {
   if (!files.length) throw new Error("Choose at least one image.");
+  const { PDFDocument } = await loadPdfLib();
   const doc = await PDFDocument.create();
   const A4 = { width: 595.28, height: 841.89 };
   for (const file of files) {
@@ -391,9 +416,9 @@ let pdfjsPromise: Promise<any> | null = null;
 async function loadPdfJs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
-      const pdfjs = await import("pdfjs-dist/build/pdf.min.mjs");
-      const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      const base = import.meta.env.BASE_URL;
+      const pdfjs = await import(/* @vite-ignore */ `${base}vendor/pdf.min.mjs`);
+      pdfjs.GlobalWorkerOptions.workerSrc = `${base}vendor/pdf.worker.min.mjs`;
       return pdfjs;
     })();
   }
@@ -403,9 +428,16 @@ async function loadPdfJs() {
 let mammothPromise: Promise<any> | null = null;
 async function loadMammoth() {
   if (!mammothPromise) {
-    mammothPromise = import("mammoth/mammoth.browser.js").then(
-      (module: any) => module.default ?? module,
-    );
+    mammothPromise = new Promise((resolve, reject) => {
+      const existing = (window as any).mammoth;
+      if (existing) return resolve(existing);
+      const script = document.createElement("script");
+      script.src = `${import.meta.env.BASE_URL}vendor/mammoth.browser.min.js`;
+      script.async = true;
+      script.onload = () => resolve((window as any).mammoth);
+      script.onerror = () => reject(new Error("Could not load the Word converter. Check your connection and try again."));
+      document.head.appendChild(script);
+    });
   }
   return mammothPromise;
 }
