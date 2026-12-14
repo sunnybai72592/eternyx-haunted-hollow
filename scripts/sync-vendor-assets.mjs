@@ -1,18 +1,24 @@
 /*
- * Copies the heavy browser-only libraries used by the PDF toolkit out of
- * node_modules into public/vendor so they are served as static files instead of
- * being bundled. Bundling all three together exceeded the memory limit of the
- * Cloudflare Workers build container. Keeping them as static assets keeps the
- * JS build graph small; the app only fetches them when a PDF tool is used.
+ * Pins the heavy browser-only libraries used by the PDF toolkit as static files
+ * in public/vendor, instead of bundling them or installing them at build time.
  *
- * Runs automatically before dev/build (see package.json pre* scripts) and from
- * the Cloudflare build script, so the generated files never need committing.
+ * Why: bundling pdf-lib, pdf.js and mammoth together exceeded the memory limit
+ * of the Cloudflare Workers build container, and pdfjs-dist additionally pulls
+ * in a native optional dependency (canvas) that is fragile in build containers.
+ * Serving them as static assets keeps the JS build graph small and makes the
+ * build independent of node_modules, while the app only fetches a library when
+ * a PDF tool actually needs it.
+ *
+ * The files are committed. This script refreshes them from node_modules when it
+ * is present (e.g. after a dependency bump) and always verifies they exist, so
+ * the build fails loudly rather than shipping tools that 404 at runtime.
  */
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = join(root, "public", "vendor");
 
 export const VENDOR_ASSETS = [
   ["node_modules/pdf-lib/dist/pdf-lib.esm.min.js", "pdf-lib.esm.min.js"],
@@ -22,10 +28,14 @@ export const VENDOR_ASSETS = [
 ];
 
 export function syncVendorAssets() {
-  const outDir = join(root, "public", "vendor");
   mkdirSync(outDir, { recursive: true });
   for (const [source, target] of VENDOR_ASSETS) {
-    copyFileSync(join(root, source), join(outDir, target));
+    const from = join(root, source);
+    const to = join(outDir, target);
+    if (existsSync(from)) copyFileSync(from, to);
+    if (!existsSync(to) || statSync(to).size === 0) {
+      throw new Error(`Missing pinned vendor asset public/vendor/${target}. Restore it or reinstall dependencies.`);
+    }
   }
   return VENDOR_ASSETS.map(([, target]) => target);
 }
