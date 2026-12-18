@@ -64,9 +64,9 @@ Environment for every "Local Verified" row: Node suite (`npm test`) + `npm run b
 | `PLT-DEPLOY-PROVENANCE` | `release-info.json` provenance | Source Implemented | `dist/release-info.json` schema 1 | Pin expected SHA per environment in release gate | Build command separation |
 | `PLT-ENV-SEPARATION` | Prod worker uses prod backend | **Failing** | Prod origin CSP references staging `mhodwvypfbxafamkrgsk` | Add `build:production` asserting `wcncuarekaofmfurbtbh`; redeploy prod | **Owner approval for deploy config** |
 | `PLT-MIGRATIONS` | Migration rehearsal + application | Planned | 2 migrations unapplied | Rehearse in disposable PG17; staging first; prod only on approval | Owner approval |
-| `PLT-SSRF` | Shared SSRF guard across scanners | Partial | `_shared/web-scan-safety.mjs` used only by `web-scanner` | Adopt in ssl/dns/port/subdomain functions + tests | — |
+| `PLT-SSRF` | Shared SSRF guard across scanners | Partial | `_shared/web-scan-safety.mjs` now used by `web-scanner` + `port-scanner` | Adopt hostname validator in ssl/dns/subdomain (fixed-provider lookups, no direct fetch) + tests | — |
 | `PLT-EVENT-INGEST` | Trusted security event ingestion | Source Implemented | `security-event-ingest` Edge Function | Deploy after auth review | Deploy approval |
-| `PLT-ADMIN-GUARD` | Eight admin routes guarded | Unverified | `/admin/*` routes present | Two-account denial tests | — |
+| `PLT-ADMIN-GUARD` | Eight admin routes guarded | Local Verified | `tests/admin-routes-guarded.test.mjs` (2 tests): all 8 routes RequireAuth→AdminGuard, DB `is_admin` check, fails closed | Two-account denial on staging | Staging |
 | `PLT-DISABLE-RLS` | disable-RLS path retired | Source Implemented | returns 410 `ENDPOINT_RETIRED` | Confirm deployed behaviour | Deploy approval |
 
 ---
