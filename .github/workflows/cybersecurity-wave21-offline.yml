@@ -41,7 +41,7 @@ jobs:
           git -C "$source_dir" show "$TEST_SHA:scripts/security-wave19-session-evidence.mjs" > scripts/security-wave19-session-evidence.mjs
           git -C "$source_dir" show "$TEST_SHA:scripts/security-wave21-live-fence.mjs" > scripts/security-wave21-live-fence.mjs
           git -C "$source_dir" show "$TEST_SHA:tests/security-wave21-live-fence.test.mjs" > tests/security-wave21-live-fence.test.mjs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node --check scripts/security-wave21-live-fence.mjs

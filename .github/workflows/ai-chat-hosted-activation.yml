@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node --test tests/ai-chat-staging-acceptance.test.mjs tests/ai-chat-credit-enforcement.test.mjs tests/ai-provider-gateway.test.mjs tests/ai-edge-function-security.test.mjs tests/ai-chat-staging-pilot-admission.test.mjs tests/ai-chat-staging-one-shot.test.mjs tests/ai-chat-recovery.test.mjs tests/ai-chat-provider-stream.test.mjs tests/ai-chat-stream-delivery.test.mjs tests/ai-chat-browser-stream.test.mjs

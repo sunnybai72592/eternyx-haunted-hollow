@@ -38,7 +38,7 @@ jobs:
           git -C "$source_dir" show "$TEST_SHA:scripts/security-wave18-real-auth.mjs" > scripts/security-wave18-real-auth.mjs
           git -C "$source_dir" show "$TEST_SHA:scripts/security-wave19-session-evidence.mjs" > scripts/security-wave19-session-evidence.mjs
           git -C "$source_dir" show "$TEST_SHA:tests/security-wave19-session-evidence.test.mjs" > tests/security-wave19-session-evidence.test.mjs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node --check scripts/security-wave19-session-evidence.mjs

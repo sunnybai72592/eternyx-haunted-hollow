@@ -17,7 +17,7 @@ jobs:
         with:
           submodules: false
       - run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: node --test tests/eternyx-labs-dormant-http.test.mjs
