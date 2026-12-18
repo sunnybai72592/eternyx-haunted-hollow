@@ -82,7 +82,7 @@ jobs:
         run: node scripts/docker-staging-fresh-auth-acceptance.mjs --run
       - name: Store only sanitized staging acceptance metadata (no tokens)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-docker-staging-fresh-auth-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/docker-staging-fresh-auth-acceptance.json

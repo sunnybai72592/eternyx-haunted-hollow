@@ -95,7 +95,7 @@ jobs:
           "$RUNNER_TEMP/education-atomic-browser/bin/python" tests/browser/education_study_paths_local.py
       - name: Upload check names only, never private answers or browser snapshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: education-atomic-synthetic-browser-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

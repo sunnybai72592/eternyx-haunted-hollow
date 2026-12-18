@@ -103,7 +103,7 @@ jobs:
         run: docker exec --interactive eternyx-automation-docker-replay psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/workspace-team-notification-snapshot-db-smoke.sql
       - name: Publish local-only sanitized migration replay outcome
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-docker-workspace-offline-pg17-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/automation-cross-pillar-result.txt

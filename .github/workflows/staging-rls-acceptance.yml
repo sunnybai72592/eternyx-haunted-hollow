@@ -58,7 +58,7 @@ jobs:
         run: node scripts/staging/verifyRlsEvidence.mjs
       - name: Upload sanitized staging RLS evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-staging-rls-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/staging-rls-isolation.json

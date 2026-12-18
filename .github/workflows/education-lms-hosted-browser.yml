@@ -75,7 +75,7 @@ jobs:
           ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD: ${{ secrets.ETERNYX_EDU_FIXTURE_OPERATOR_PASSWORD }}
         run: |
           "$RUNNER_TEMP/education-browser/bin/python" tests/browser/education_lms_hosted_browser.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: education-lms-browser-${{ github.run_id }}-${{ github.run_attempt }}

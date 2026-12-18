@@ -56,7 +56,7 @@ jobs:
           node scripts/developer-staging-gate.mjs --verify-report test-results/developer-project-browser-acceptance.json
       - name: Preserve independently checked staging summary only on success
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-developer-verified-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/developer-staging-verified-summary.json
@@ -64,7 +64,7 @@ jobs:
           retention-days: 14
       - name: Preserve sanitized staging acceptance evidence even if a browser test failed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-developer-staging-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/developer-project-browser-acceptance.json

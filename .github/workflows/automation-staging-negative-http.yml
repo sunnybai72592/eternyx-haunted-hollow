@@ -70,7 +70,7 @@ jobs:
           echo "Five credentialless staging HTTP security denials confirmed; no workflow, signed webhook, or scheduler tick attempted."
       - name: Save only sanitized status codes, never server response bodies
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-negative-http-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/eternyx-staging-negative-http.json

@@ -120,7 +120,7 @@ jobs:
           echo "Disposable SQL replay verified; no live staging or production migration performed."
       - name: Publish candidate and disposable catalog evidence
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automation-additive-disposable-pg17-evidence
           path: |

@@ -99,7 +99,7 @@ jobs:
         run: node scripts/staging/verifyEducationTrustedFinalizerEvidence.mjs
       - name: Upload minimal evidence for staging reviewer
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: education-official-grade-${{ inputs.run_mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/education-trusted-finalization.json

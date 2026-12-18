@@ -97,7 +97,7 @@ jobs:
         run: node scripts/staging/verifyEducationHostedInstructorEvidence.mjs
       - name: Upload minimal short-lived staging acceptance artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: education-review-${{ inputs.run_mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/education-hosted-instructor-final-grade.json
