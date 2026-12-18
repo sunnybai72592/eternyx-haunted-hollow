@@ -67,6 +67,18 @@ static void report_available_memory(void) {
     }
     fclose(fp);
 }
+/* Kernel OOM event counter is independent of console log wording. */
+static long oom_kill_count(void) {
+    FILE *fp=fopen("/proc/vmstat","r");
+    if (!fp) return -1;
+    char line[256];
+    long value=-1;
+    while (fgets(line,sizeof(line),fp)) {
+        if (sscanf(line,"oom_kill %ld",&value)==1) break;
+    }
+    fclose(fp);
+    return value>=0 && value<=1048576 ? value : -1;
+}
 int main(void) {
     if (getpid()!=1 || geteuid()!=0) return 1;
     emit("ETERNYX_FIXED_INIT_STARTED\n");
@@ -89,6 +101,7 @@ int main(void) {
     if (lowmem<0) { emit("ETERNYX_FIXED_PROFILE_FAILED\n");finish(0); }
     if (lowmem) emit("ETERNYX_FIXED_LOWMEM_NODE_PROFILE\n");
     report_available_memory();
+    long oom_before=oom_kill_count();
     pid_t child=fork();
     if (child<0) finish(0);
     if (child==0) {
@@ -97,7 +110,7 @@ int main(void) {
             setrlimit(RLIMIT_CORE,&core)||setgroups(0,NULL)||setgid(65534)||
             setuid(65534)||chdir("/opt/eternyx-smoke")) _exit(126);
         char *const baseline_argv[]={"/usr/bin/node","/opt/eternyx-smoke/main.mjs",NULL};
-        char *const lowmem_argv[]={"/usr/bin/node","--jitless","--max-old-space-size=16",
+        char *const lowmem_argv[]={"/usr/bin/node","--jitless","--lite-mode","--max-old-space-size=16",
             "--max-semi-space-size=1","--v8-pool-size=1","/opt/eternyx-smoke/main.mjs",NULL};
         char *const *argv=lowmem?lowmem_argv:baseline_argv;
         char *const envp[]={"PATH=/usr/bin","HOME=/nonexistent","LANG=C","UV_THREADPOOL_SIZE=1",NULL};
@@ -111,6 +124,12 @@ int main(void) {
     struct rusage usage={0};
     do { result=wait4(child,&status,0,&usage); } while(result<0&&errno==EINTR);
     if (result==child) {
+        long cpu_ms=(long)usage.ru_utime.tv_sec*1000L+usage.ru_utime.tv_usec/1000L+
+                    (long)usage.ru_stime.tv_sec*1000L+usage.ru_stime.tv_usec/1000L;
+        if (cpu_ms>=0 && cpu_ms<=90000) report_number("ETERNYX_FIXED_CHILD_CPU_MS=",cpu_ms);
+        long oom_after=oom_kill_count();
+        if (oom_before>=0 && oom_after>=oom_before)
+            report_number("ETERNYX_FIXED_GUEST_OOM_KILL_DELTA=",oom_after-oom_before);
         if (WIFEXITED(status)) report_number("ETERNYX_FIXED_CHILD_EXIT=",WEXITSTATUS(status));
         if (WIFSIGNALED(status)) report_number("ETERNYX_FIXED_CHILD_SIGNAL=",WTERMSIG(status));
         if (usage.ru_maxrss>=0 && usage.ru_maxrss<=1048576)

@@ -48,7 +48,6 @@ MILESTONES={
     "lowmem_node_profile":LOWMEM_PROFILE,
     "node_profile_failed":b"ETERNYX_FIXED_PROFILE_FAILED",
     "v8_heap_failure":b"JavaScript heap out of memory",
-    "v8_reservation_failure":b"Failed to reserve",
     "thread_creation_failure":b"uv_thread_create",
     "node_result":RESULT,
     "pid1_pass":PASS,
@@ -77,9 +76,9 @@ def boot_argv(kernel,initrd,rootfs,memory_mib=DIAGNOSTIC_MEMORY_MIB):
         need(path.is_absolute() and re.fullmatch(r"[A-Za-z0-9_./-]+",str(path)) is not None,"unsafe fixed guest artifact path")
     cmdline="root=/dev/vda rootfstype=ext4 ro rootdelay=10 init=/sbin/init console=ttyS0,115200 earlycon=uart8250,io,0x3f8,115200n8 panic=1 loglevel=6 noresume net.ifnames=0"
     if memory_mib==TARGET_MEMORY_MIB:
-        # Bound guest DMA bounce-buffer reservation to 8 MiB (4096 2 KiB slots).
+        # Reserve 4 MiB for DMA bounce buffers (2048 2 KiB slots).
         # Keep DMA support enabled; never use swiotlb=noforce.
-        cmdline+=" swiotlb=4096 eternyx_fixed_lowmem=1"
+        cmdline+=" swiotlb=2048 eternyx_fixed_lowmem=1"
     return ["/usr/bin/qemu-system-x86_64","-no-user-config","-nodefaults","-machine","q35,accel=tcg",
             "-cpu","max","-smp","1","-m",str(memory_mib)+"M","-display","none","-monitor","none",
             "-serial","stdio","-nic","none","-no-reboot","-kernel",str(kernel),"-initrd",str(initrd),
@@ -94,9 +93,29 @@ def bounded_number(raw,label,maximum):
     value=int(matches[0])
     return value if value<=maximum else None
 
+def child_failure_evidence(raw):
+    signal_number=bounded_number(raw,b"ETERNYX_FIXED_CHILD_SIGNAL=",64)
+    cpu_ms=bounded_number(raw,b"ETERNYX_FIXED_CHILD_CPU_MS=",90000)
+    oom_delta=bounded_number(raw,b"ETERNYX_FIXED_GUEST_OOM_KILL_DELTA=",1048576)
+    # A generic reservation warning can be emitted by the kernel before Node starts.
+    # Only explicitly V8-specific phrases after the fixed launch marker count.
+    launch=b"ETERNYX_FIXED_NODE_LAUNCH"
+    child=raw.partition(launch)[2] if launch in raw else b""
+    reservation=any(marker in child for marker in
+                    (b"Failed to reserve virtual memory for CodeRange",
+                     b"Failed to reserve virtual memory for code range",
+                     b"Failed to reserve memory for V8 sandbox",
+                     b"Failed to reserve virtual memory for V8 sandbox"))
+    kernel_oom=any(marker in raw.lower() for marker in
+                   (b"out of memory",b"oom-kill:",b"oom_reaper:",b"killed process "))
+    return {"childCpuMs":cpu_ms,"guestOomKillDelta":oom_delta,
+            "v8_reservation_failure":reservation,"kernelOomEvidence":kernel_oom or (oom_delta is not None and oom_delta>0),
+            "cpuHardLimitConsistent":signal_number==9 and cpu_ms is not None and cpu_ms>=4900}
+
 def console_diagnostics(raw):
     # Only fixed vocabulary and bounded numeric child observations, never raw console.
     return {"consoleBytes":len(raw),**{key:marker in raw for key,marker in MILESTONES.items()},
+            **child_failure_evidence(raw),
             "childExitCode":bounded_number(raw,b"ETERNYX_FIXED_CHILD_EXIT=",255),
             "childSignal":bounded_number(raw,b"ETERNYX_FIXED_CHILD_SIGNAL=",64),
             "childPeakRssKiB":bounded_number(raw,b"ETERNYX_FIXED_CHILD_MAXRSS_KIB=",1048576),
@@ -114,6 +133,8 @@ def verify_console(raw,returncode,memory_mib=DIAGNOSTIC_MEMORY_MIB):
              not any(line.startswith(b"ETERNYX_FIXED_CHILD_SIGNAL=") for line in lines),"fixed child clean exit not established")
     need(raw.count(POWER_DOWN)==1 and raw.index(POWER_DOWN)>raw.index(PASS),"guest poweroff marker not established")
     need(not any(marker in raw for marker in (b"Kernel panic",b"not syncing:",b"VFS: Unable to mount root",b"reboot: Restarting system",b"Out of memory",b"ETERNYX_FIXED_EARLY_INIT_FAILED",b"ETERNYX_FIXED_PROFILE_FAILED",b"ETERNYX_FIXED_NODE_CHILD_FAILED")),"guest kernel failure")
+    evidence=child_failure_evidence(raw)
+    need(not evidence["kernelOomEvidence"],"guest OOM evidence refused")
     return {"fixedNodeGuestBootVerified":True,"fixedEsmAndJsonVerified":True,"guestPoweroffObserved":True,
             "arbitraryCodeExecuted":False,"firecrackerBootVerified":False,"hardwareAcceptanceVerified":False,
             "hostIsolationVerified":False,"executionAllowed":False,"budgetMicros":0,"productionCertified":False,
