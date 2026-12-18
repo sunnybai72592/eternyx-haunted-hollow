@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 8
     environment: eternyx-staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - name: Remove checkout authorization before tests

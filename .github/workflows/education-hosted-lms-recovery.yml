@@ -24,7 +24,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'sunnybai72592/eternyx-haunted-hollow' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && inputs.approve_existing_course_recovery && inputs.acknowledge_no_duplicate_course }}
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4

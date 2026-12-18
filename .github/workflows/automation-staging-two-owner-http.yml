@@ -50,7 +50,7 @@ jobs:
       ETERNYX_AUTOMATION_TWO_OWNER_WRITE_CONSENT: "${{ inputs.write_approval }}"
     steps:
       - name: Check out reviewed main without persisted checkout credentials
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: false
       - name: Strip checkout authorization before executing repository code

@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout source only
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node 22 without database credentials
         uses: actions/setup-node@v4

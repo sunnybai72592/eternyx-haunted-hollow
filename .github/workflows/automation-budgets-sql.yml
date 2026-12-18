@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start disposable network-isolated PostgreSQL 17
         run: |
           docker run --detach --rm --network none --name eternyx-budgets-ci -e POSTGRES_PASSWORD=local_ci_only postgres:17-alpine
