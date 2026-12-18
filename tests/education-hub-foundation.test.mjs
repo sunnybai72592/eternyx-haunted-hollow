@@ -83,7 +83,13 @@ test("10: education displays only grounded capability claims and follows palette
   assert.match(page,/not proof of automatic grading/);
   assert.match(page,/controlled by server permissions/);
   assert.doesNotMatch(page,/screen lock detection and session monitoring/);
-  assert.match(page,/from-primary\/10 via-card to-accent\/10/);
+  // Design Evolution 2.1 uses a neutral semantic surface, not the former gradient.
+  const hero = page.match(/<header className="([^"]+)"/)?.[1];
+  assert.ok(hero, "Expected the Education hero");
+  assert.match(hero, /(?:^|\s)bg-card(?:\s|$)/);
+  assert.match(hero, /(?:^|\s)border-border(?:\s|$)/);
+  assert.doesNotMatch(hero, /bg-gradient|(?:from|via|to)-/);
+  assert.match(page, /text-\[length:var\(--eternyx-type-display\)\]/);
   assert.match(page,/bg-primary text-primary-foreground/);
 });
 

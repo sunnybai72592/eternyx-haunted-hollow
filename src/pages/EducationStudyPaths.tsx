@@ -270,27 +270,27 @@ export default function EducationStudyPaths(){
 
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto max-w-6xl space-y-6">
-      <Link to="/education" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/education" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft aria-hidden="true" className="h-4 w-4"/>Education Hub
       </Link>
-      <header className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-9">
+      <header className="min-w-0 rounded-3xl border border-border bg-card p-5 sm:p-8">
         <p className="flex items-center gap-2 text-sm font-semibold text-primary">
           <BookOpen aria-hidden="true" className="h-5 w-5"/>ETERNYX Education
         </p>
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Study Paths</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
+        <h1 className="mt-3 text-[length:var(--eternyx-type-display)] font-semibold tracking-tight">Study Paths</h1>
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-foreground">
           Create real lesson packs or follow lessons shared with you. Work through reading,
           practical activities and reflection prompts, with private notes and explicit progress.
           This workspace is local and ungraded; it is not an LMS enrollment or certificate.
         </p>
       </header>
-      <section aria-label="Study Path controls" className="space-y-4 rounded-2xl border border-border bg-card p-5">
+      <section aria-label="Study Path controls" className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Study Path mode">
-          <Button variant={mode==="learn"?"default":"outline"} aria-pressed={mode==="learn"}
+          <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant={mode==="learn"?"default":"outline"} aria-pressed={mode==="learn"}
             onClick={()=>setMode("learn")}>Study lessons</Button>
-          <Button variant={mode==="author"?"default":"outline"} aria-pressed={mode==="author"}
+          <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant={mode==="author"?"default":"outline"} aria-pressed={mode==="author"}
             onClick={()=>setMode("author")}>Create lesson pack</Button>
-          <Button variant="outline" disabled={loading} onClick={()=>inputRef.current?.click()}>
+          <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={loading} onClick={()=>inputRef.current?.click()}>
             <FileUp aria-hidden="true" className="mr-2 h-4 w-4"/>
             {loading?"Importing…":"Import path or resume (.json)"}
           </Button>
@@ -298,7 +298,7 @@ export default function EducationStudyPaths(){
             aria-label="Choose ETERNYX study path JSON or resume" className="sr-only"
             onChange={e=>void importFile(e)}/>
         </div>
-        <p className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-primary"/>
           No fabricated lesson library, hidden scoring, uploads, automatic saving or account needed.
           Closing or refreshing this tab loses unsaved work. Only explicit downloads preserve it.
@@ -311,7 +311,7 @@ export default function EducationStudyPaths(){
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-semibold">Author a real learning path</h2>
-            <Button variant="ghost" onClick={resetDraft}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear draft</Button>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" onClick={resetDraft}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear draft</Button>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
             Supply your own lesson content. Paths contain a reading, learning objective,
@@ -328,13 +328,13 @@ export default function EducationStudyPaths(){
                 className="w-full rounded-lg border border-input bg-background p-3 text-base"/></div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={addLesson} disabled={draft.lessons.length>=STUDY_MAX_LESSONS}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={addLesson} disabled={draft.lessons.length>=STUDY_MAX_LESSONS}>
               <Plus aria-hidden="true" className="mr-2 h-4 w-4"/>Add lesson ({draft.lessons.length}/{STUDY_MAX_LESSONS})</Button>
-            <Button variant="outline" disabled={!authorValid} onClick={exportPath}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={!authorValid} onClick={exportPath}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Export validated path (.json)</Button>
-            <Button variant="outline" disabled={!authorValid} onClick={exportOutline}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={!authorValid} onClick={exportOutline}>
               <Share2 aria-hidden="true" className="mr-2 h-4 w-4"/>Share course outline (.txt)</Button>
-            <Button disabled={!authorValid} onClick={startOwnPath}>Open this path for study</Button>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" disabled={!authorValid} onClick={startOwnPath}>Open this path for study</Button>
           </div>
           {!authorValid&&<p className="mt-3 text-xs text-muted-foreground">
             Complete the title and every lesson's objective, reading, activity and reflection,
@@ -358,11 +358,11 @@ export default function EducationStudyPaths(){
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-lg">Edit lesson {draftIndex+1}</CardTitle>
                 <div className="flex gap-1">
-                  <Button variant="outline" size="sm" disabled={draftIndex===0}
+                  <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" disabled={draftIndex===0}
                     aria-label="Move lesson up" onClick={()=>moveLesson(-1)}><ArrowUp aria-hidden="true" className="h-4 w-4"/></Button>
-                  <Button variant="outline" size="sm" disabled={draftIndex===draft.lessons.length-1}
+                  <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" disabled={draftIndex===draft.lessons.length-1}
                     aria-label="Move lesson down" onClick={()=>moveLesson(1)}><ArrowDown aria-hidden="true" className="h-4 w-4"/></Button>
-                  <Button variant="outline" size="sm" aria-label="Delete lesson" onClick={deleteLesson}>
+                  <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" aria-label="Delete lesson" onClick={deleteLesson}>
                     <Trash2 aria-hidden="true" className="h-4 w-4"/></Button>
                 </div>
               </div>
@@ -395,21 +395,21 @@ export default function EducationStudyPaths(){
         </div>}
       </section>}
 
-      {mode==="learn"&&(!path?<section className="rounded-2xl border border-dashed border-border bg-card/60 p-9 text-center">
+      {mode==="learn"&&(!path?<section className="rounded-2xl border border-dashed border-border bg-card p-9 text-center">
         <BookOpen aria-hidden="true" className="mx-auto h-9 w-9 text-primary"/>
-        <h2 className="mt-3 text-lg font-semibold">No study path loaded</h2>
+        <h2 className="mt-3 text-[length:var(--eternyx-type-h2)] font-semibold">No study path loaded</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
           Import a real lesson pack or saved study session, or create your own in the authoring tab.
           No imaginary courses, study progress or scores will be displayed.
         </p>
-        <Button variant="outline" className="mt-4" onClick={()=>setMode("author")}>Create your first lesson pack</Button>
+        <Button variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal mt-4" onClick={()=>setMode("author")}>Create your first lesson pack</Button>
       </section>:progress&&lesson&&record&&revisionRow&&insights&&<section aria-label="Active study path" className="space-y-5">
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-xl font-semibold break-words">{path.title}</h2>
               {path.description&&<p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{path.description}</p>}
             </div>
-            <Button variant="ghost" onClick={clearSession}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear session</Button>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" onClick={clearSession}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear session</Button>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {([
@@ -431,15 +431,15 @@ export default function EducationStudyPaths(){
             {progress.percentage}% manually completed. This is learning progress, not exam performance.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" onClick={()=>exportSession("resume")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>exportSession("resume")}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Save study resume (.json)</Button>
-            <Button variant="outline" onClick={()=>exportSession("csv")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>exportSession("csv")}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Export private notes (.csv)</Button>
-            <Button variant="outline" onClick={exportCalendarIcs}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={exportCalendarIcs}>
               <CalendarDays aria-hidden="true" className="mr-2 h-4 w-4"/>Calendar events (.ics)</Button>
-            <Button variant="outline" onClick={()=>exportRevisionCalendar()}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>exportRevisionCalendar()}>
               <CalendarDays aria-hidden="true" className="mr-2 h-4 w-4"/>Export private revision plan (.csv)</Button>
-            {progress.nextLesson!==null&&<Button variant="ghost" onClick={()=>{
+            {progress.nextLesson!==null&&<Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" onClick={()=>{
               setCurrent(progress.nextLesson!);setFilter("all");setLessonQuery("");
             }}>Continue next unfinished lesson</Button>}
           </div>
@@ -447,17 +447,17 @@ export default function EducationStudyPaths(){
             <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-primary"/>
             All lessons marked complete. You can revisit them; no grade or certificate is issued.</p>}
         </div>
-        <section aria-label="Revision and progress insights" className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <section aria-label="Revision and progress insights" className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">Revision and progress insights</h2>
+              <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold">Revision and progress insights</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Based on your manually saved lesson status and reviews, as of {asOfUtc} UTC.
                 Suggested remaining minutes are estimates, not tracked study time or scores.
               </p>
             </div>
             {insights.nextReviewLesson!==null&&
-              <Button variant="outline" size="sm" onClick={()=>{
+              <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" onClick={()=>{
                 setCurrent(insights.nextReviewLesson!);setFilter("all");setLessonQuery("");
               }}>Open next revision</Button>}
           </div>
@@ -466,7 +466,7 @@ export default function EducationStudyPaths(){
             <input id="study-agenda-asof" type="date" min="2000-01-01" max="9998-12-24"
               value={asOfUtc} onChange={e=>{if(e.target.validity.valid&&e.target.value)setAsOfUtc(e.target.value);}}
               className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"/>
-            <Button variant="ghost" size="sm" onClick={()=>setAsOfUtc(new Date().toISOString().slice(0,10))}>Use today UTC</Button>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" size="sm" onClick={()=>setAsOfUtc(new Date().toISOString().slice(0,10))}>Use today UTC</Button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {([
@@ -516,9 +516,9 @@ export default function EducationStudyPaths(){
             sends reminders or issues grades.
           </p>
         </section>
-        <section aria-label="Focused study session" className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <section aria-label="Focused study session" className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <div>
-            <h2 className="text-lg font-semibold">Focused study session</h2>
+            <h2 className="text-[length:var(--eternyx-type-h2)] font-semibold">Focused study session</h2>
             <p className="mt-1 text-xs text-muted-foreground">Build a time-boxed checklist using actual completed and unfinished lessons. Reviews use half the authored lesson estimate; this is planning only, not tracked study time.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -527,7 +527,7 @@ export default function EducationStudyPaths(){
               className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm">
               {STUDY_FOCUS_BUDGETS.map(minutes=><option key={minutes} value={minutes}>{minutes} minutes</option>)}
             </select>
-            <Button variant="outline" onClick={exportFocusChecklist} disabled={!focusPlan?.items.length}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={exportFocusChecklist} disabled={!focusPlan?.items.length}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Export private checklist (.txt)</Button>
             {path && Boolean(focusPlan?.items.length) && <WorkspaceArtifactSave source="education"
               buildArtifact={()=>buildStudyFocusChecklist(path,records,revision,asOfUtc,focusBudget)} />}
@@ -553,9 +553,9 @@ export default function EducationStudyPaths(){
             Share only material you have permission to distribute.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={()=>sharePath("json")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>sharePath("json")}>
               <Share2 aria-hidden="true" className="mr-2 h-4 w-4"/>Share course only (.json)</Button>
-            <Button variant="outline" onClick={()=>sharePath("txt")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>sharePath("txt")}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Share course outline (.txt)</Button>
           </div>
         </section>
@@ -566,7 +566,7 @@ export default function EducationStudyPaths(){
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Lesson {current} of {path.lessons.length} · {lesson.estimated_minutes} suggested min
                 </span>
-                <Button variant="outline" size="sm" aria-pressed={record.flagged}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" aria-pressed={record.flagged}
                   onClick={()=>updateRecord("flagged",!record.flagged)}>
                   <Flag aria-hidden="true" className="mr-2 h-4 w-4"/>
                   {record.flagged?"Unflag":"Flag for review"}</Button>
@@ -639,7 +639,7 @@ export default function EducationStudyPaths(){
                     </select>
                   </div>
                 </div>
-                <Button variant="outline" disabled={!record.completed}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={!record.completed}
                   onClick={reviewedToday}>Reviewed today — schedule next review</Button>
                 <p className="text-xs text-muted-foreground">
                   Only a manually completed lesson can be reviewed. Reopening the lesson
@@ -647,7 +647,7 @@ export default function EducationStudyPaths(){
                 </p>
               </section>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <Button variant={record.completed?"outline":"default"}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant={record.completed?"outline":"default"}
                   disabled={!record.completed&&(!record.activity.trim()||!record.reflection.trim())}
                   onClick={()=>updateRecord("completed",!record.completed)}>
                   <CheckCircle2 aria-hidden="true" className="mr-2 h-4 w-4"/>
@@ -656,9 +656,9 @@ export default function EducationStudyPaths(){
                   Respond to both activity and reflection to mark complete.</p>}
               </div>
               <div className="flex justify-between gap-3">
-                <Button variant="outline" disabled={previousVisible===undefined}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={previousVisible===undefined}
                   onClick={()=>{if(previousVisible!==undefined)setCurrent(previousVisible);}}>Previous lesson</Button>
-                <Button disabled={nextVisible===undefined}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" disabled={nextVisible===undefined}
                   onClick={()=>{if(nextVisible!==undefined)setCurrent(nextVisible);}}>Next lesson</Button>
               </div>
             </CardContent>
@@ -681,11 +681,11 @@ export default function EducationStudyPaths(){
               onChange={e=>setLessonQuery(e.target.value)} placeholder="Find a lesson…"
               className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"/>
             <p className="text-xs text-muted-foreground">{shownLessons.length} of {path.lessons.length} lessons match. Previous and next follow this list.</p>
-            {!currentVisible&&shownLessons.length>0&&<Button size="sm" variant="outline"
+            {!currentVisible&&shownLessons.length>0&&<Button className="min-h-11 h-auto max-w-full whitespace-normal" size="sm" variant="outline"
               onClick={()=>setCurrent(shownLessons[0].number)}>Open first matching lesson</Button>}
             {shownLessons.length===0?<div className="space-y-2">
               <p className="text-sm text-muted-foreground">No lessons match this filter.</p>
-              <Button size="sm" variant="outline" onClick={()=>{setFilter("all");setLessonQuery("");}}>Show all lessons</Button>
+              <Button className="min-h-11 h-auto max-w-full whitespace-normal" size="sm" variant="outline" onClick={()=>{setFilter("all");setLessonQuery("");}}>Show all lessons</Button>
             </div>:<div className="space-y-2">
               {shownLessons.map(l=>{
                 const r=records[l.number-1];
@@ -702,11 +702,11 @@ export default function EducationStudyPaths(){
                 </button>;
               })}
             </div>}
-            <p className="text-xs leading-6 text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Only a manually marked lesson counts as complete.
               To preserve your notes, export a resume file before leaving.
             </p>
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal w-full">
               <Link to="/education/practice">Open worksheet practice</Link>
             </Button>
           </aside>

@@ -114,21 +114,21 @@ export default function EducationPractice(){
   const unanswered=progress?.next_unanswered??null;
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link to="/education" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/education" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft aria-hidden="true" className="h-4 w-4"/>Education Hub
       </Link>
-      <header className="rounded-3xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-8">
+      <header className="min-w-0 rounded-3xl border border-border bg-card p-5 sm:p-8">
         <div className="flex items-center gap-2 text-sm font-semibold text-primary">
           <BookOpen aria-hidden="true" className="h-5 w-5"/>ETERNYX Education
         </div>
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Learner Practice Workspace</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
+        <h1 className="mt-3 text-[length:var(--eternyx-type-display)] font-semibold tracking-tight">Learner Practice Workspace</h1>
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-foreground">
           Complete an instructor-exported learner worksheet in your browser. Practice at your
           own pace, revisit questions and save an explicit resume file when you choose.
           This is not a graded exam, score, certificate or server-submitted assessment.
         </p>
       </header>
-      <section aria-label="Load local practice" className="space-y-4 rounded-2xl border border-border bg-card p-5">
+      <section aria-label="Load local practice" className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-semibold">Import a learner worksheet or saved practice session</h2>
@@ -136,14 +136,14 @@ export default function EducationPractice(){
               JSON exported from Question Bank Studio, or your own resume JSON. Instructor banks containing answer keys are rejected.
             </p>
           </div>
-          <Button variant="outline" disabled={busy} onClick={()=>fileInput.current?.click()}>
+          <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={busy} onClick={()=>fileInput.current?.click()}>
             <FileUp aria-hidden="true" className="mr-2 h-4 w-4"/>{busy?"Reading file…":worksheet?"Replace practice JSON":"Choose practice JSON"}
           </Button>
           <input ref={fileInput} type="file" className="sr-only"
             aria-label="Choose learner worksheet or resume JSON"
             accept=".json,application/json" onChange={e=>void importFile(e)}/>
         </div>
-        <p className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-primary"/>
           No account required. Your worksheet and answers are never uploaded, autosaved or sent for grading.
           Your practice is kept in this tab's memory only; export a resume file before refreshing or leaving.
@@ -151,18 +151,18 @@ export default function EducationPractice(){
       </section>
       {error&&<Alert variant="destructive"><AlertDescription role="alert">{error}</AlertDescription></Alert>}
       {message&&<p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">{message}</p>}
-      {!worksheet&&<section className="rounded-2xl border border-dashed border-border bg-card/60 p-10 text-center">
+      {!worksheet&&<section className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
         <BookOpen aria-hidden="true" className="mx-auto h-9 w-9 text-primary"/>
-        <h2 className="mt-3 text-lg font-semibold">Your practice starts with a real worksheet</h2>
+        <h2 className="mt-3 text-[length:var(--eternyx-type-h2)] font-semibold">Your practice starts with a real worksheet</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
           Ask an instructor for a key-free learner worksheet JSON, or prepare your own in
           the local Question Bank Studio. No demo questions or scores are fabricated.
         </p>
-        <Button asChild variant="outline" className="mt-4"><Link to="/education/question-bank">
+        <Button asChild variant="outline" className="min-h-11 h-auto max-w-full whitespace-normal mt-4"><Link to="/education/question-bank">
           Open Question Bank Studio</Link></Button>
       </section>}
       {worksheet&&progress&&question&&answer&&<>
-        <section aria-label="Practice progress" className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <section aria-label="Practice progress" className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold break-words">{worksheet.title}</h2>
@@ -172,9 +172,9 @@ export default function EducationPractice(){
                 No score is calculated.
               </p>
             </div>
-            <Button variant="ghost" onClick={clear}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear practice</Button>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" onClick={clear}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4"/>Clear practice</Button>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div><p className="text-xs text-muted-foreground">Answered</p><p className="text-2xl font-bold">{progress.answered}/{progress.total}</p></div>
             <div><p className="text-xs text-muted-foreground">Unanswered</p><p className="text-2xl font-bold">{progress.unanswered}</p></div>
             <div><p className="text-xs text-muted-foreground">Flagged</p><p className="text-2xl font-bold">{progress.flagged}</p></div>
@@ -185,11 +185,11 @@ export default function EducationPractice(){
             <div className="h-full bg-primary transition-[width]" style={{width:progress.percentage+"%"}}/>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={()=>exportFile("session")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>exportFile("session")}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Save resume (.json)</Button>
-            <Button variant="outline" onClick={()=>exportFile("csv")}>
+            <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" onClick={()=>exportFile("csv")}>
               <Download aria-hidden="true" className="mr-2 h-4 w-4"/>Export my answers (.csv)</Button>
-            {unanswered!==null&&<Button variant="ghost" onClick={()=>{setCurrent(unanswered);setFilter("all");}}>
+            {unanswered!==null&&<Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" onClick={()=>{setCurrent(unanswered);setFilter("all");}}>
               Next unanswered question</Button>}
           </div>
           {progress.unanswered===0&&<p role="status" className="flex items-center gap-2 text-sm">
@@ -203,12 +203,12 @@ export default function EducationPractice(){
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Question {question.number} of {worksheet.questions.length}
                 </span>
-                <Button variant="outline" size="sm" aria-pressed={flags.includes(current)} onClick={flipFlag}>
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" aria-pressed={flags.includes(current)} onClick={flipFlag}>
                   <Flag aria-hidden="true" className="mr-2 h-4 w-4"/>
                   {flags.includes(current)?"Remove review flag":"Flag for review"}
                 </Button>
               </div>
-              <CardTitle className="whitespace-pre-wrap break-words text-lg">{question.text}</CardTitle>
+              <CardTitle className="whitespace-pre-wrap break-words text-[length:var(--eternyx-type-h2)] font-semibold">{question.text}</CardTitle>
               <p className="text-xs text-muted-foreground">
                 {question.type.replaceAll("_"," ")} · {question.points} suggested points (not scored)
               </p>
@@ -233,13 +233,13 @@ export default function EducationPractice(){
                       className="mt-1 h-4 w-4 accent-primary"/>
                     <span className="min-w-0 break-words">{choice}</span>
                   </label>)}
-                  {answer.choice_index!==null&&<Button variant="ghost" size="sm" onClick={()=>setChoice(null)}>
+                  {answer.choice_index!==null&&<Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="ghost" size="sm" onClick={()=>setChoice(null)}>
                     Clear my choice</Button>}
                 </fieldset>}
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-                <Button variant="outline" disabled={current===1} onClick={()=>setCurrent(i=>Math.max(1,i-1))}>Previous</Button>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" disabled={current===1} onClick={()=>setCurrent(i=>Math.max(1,i-1))}>Previous</Button>
                 <span className="text-xs text-muted-foreground">No grading or automatic submission</span>
-                <Button disabled={current===worksheet.questions.length}
+                <Button className="min-h-11 h-auto max-w-full whitespace-normal" disabled={current===worksheet.questions.length}
                   onClick={()=>setCurrent(i=>Math.min(worksheet.questions.length,i+1))}>Next</Button>
               </div>
             </CardContent>
@@ -256,7 +256,7 @@ export default function EducationPractice(){
             </select>
             {visibleNumbers.length===0?<div className="space-y-2 text-sm text-muted-foreground">
               No questions match this filter.
-              <Button variant="outline" size="sm" onClick={()=>setFilter("all")}>Show all</Button>
+              <Button className="min-h-11 h-auto max-w-full whitespace-normal" variant="outline" size="sm" onClick={()=>setFilter("all")}>Show all</Button>
             </div>:<div className="grid grid-cols-4 gap-2 sm:grid-cols-5 lg:grid-cols-4">
               {visibleNumbers.map(number=>{
                 const item=worksheet.questions[number-1],value=responses[number-1];
@@ -272,7 +272,7 @@ export default function EducationPractice(){
                 </button>;
               })}
             </div>}
-            <p className="text-xs leading-6 text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               A check means answered, an asterisk means flagged. Neither indicates a correct answer.
               Your responses disappear when the tab closes unless you save a resume JSON.
             </p>
