@@ -12,6 +12,7 @@
     "prebuild:staging": "node scripts/sync-vendor-assets.mjs",
     "build:production": "node scripts/build-cloudflare-production.mjs",
     "prebuild:production": "node scripts/sync-vendor-assets.mjs",
+    "migrations:rehearsal:static": "node scripts/migration-static-rehearsal.mjs --strict",
     "build:dev": "vite build --mode development",
     "prebuild:dev": "node scripts/sync-vendor-assets.mjs",
     "lint": "eslint .",
