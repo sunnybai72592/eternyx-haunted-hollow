@@ -1,0 +1,99 @@
+name: Migrations disposable PostgreSQL 17 replay
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20261214000000_my_credit_ledger_rpc.sql"
+      - "supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql"
+      - "docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql"
+      - "docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql"
+      - "scripts/migration-static-rehearsal.mjs"
+      - "tests/migration-static-rehearsal.test.mjs"
+      - ".github/workflows/migrations-pg17-disposable-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrations-pg17-disposable-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-replay:
+    name: Replay baseline + unapplied migrations in networkless disposable PostgreSQL 17 + pgvector
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source code only
+        uses: actions/checkout@v4
+
+      - name: Install Node 22 for deterministic static checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Static contract rehearsal
+        run: |
+          node scripts/migration-static-rehearsal.mjs --strict
+          node --test tests/migration-static-rehearsal.test.mjs
+
+      - name: Replay baseline + unapplied migrations in disposable network-isolated PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="eternyx-migrations-replay-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker pull pgvector/pgvector:pg17 > /dev/null
+          docker run --detach --rm --network none --name "$name" \
+            -e POSTGRES_PASSWORD=synthetic_ci_only pgvector/pgvector:pg17 > /dev/null
+          trap 'docker rm --force "$name" >/dev/null 2>&1 || true' EXIT
+
+          stable=0
+          for _ in $(seq 1 60); do
+            if docker exec "$name" pg_isready -q -U postgres > /dev/null 2>&1; then
+              stable=$((stable + 1))
+              if [ "$stable" -ge 4 ]; then break; fi
+            else
+              stable=0
+            fi
+            sleep 1
+          done
+          if [ "$stable" -lt 4 ]; then
+            echo "Disposable PostgreSQL container did not become ready"
+            exit 1
+          fi
+
+          run() { docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres; }
+
+          echo "== 1. synthetic Supabase-compatible bootstrap =="
+          run < docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql > /dev/null
+
+          echo "== 2. replay production baseline schema =="
+          run < supabase/migrations/20261213130000_baseline_current_prod_schema.sql > /dev/null
+
+          echo "== 3. apply unapplied credit-ledger migration =="
+          run < supabase/migrations/20261214000000_my_credit_ledger_rpc.sql > /dev/null
+
+          echo "== 4. apply retire-disable-RLS migration =="
+          run < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
+
+          echo "== 5. acceptance assertions (objects, RPC posture, ledger isolation, RLS) =="
+          run < docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql
+
+          echo "== 6. idempotency: re-apply both migrations and re-check core guarantees =="
+          run < supabase/migrations/20261214000000_my_credit_ledger_rpc.sql > /dev/null
+          run < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
+          run < docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql
+
+          echo "== 7. rollback rehearsal: dropping the RPC restores the prior (absent) state cleanly =="
+          run <<'SQL' > /dev/null
+          DROP FUNCTION public.list_my_credit_ledger(integer, timestamp with time zone);
+          DO $$ BEGIN
+            ASSERT (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                    WHERE n.nspname='public' AND p.proname='list_my_credit_ledger') = 0,
+              'rollback must remove the RPC';
+          END $$;
+          SQL
+
+          echo "Disposable replay complete: baseline + both migrations applied, verified and rolled back."
