@@ -43,10 +43,10 @@ Status vocabulary (used identically in `CAPABILITY_COMPLETION_MATRIX.md`):
 
 | Worker | Origin | Source SHA served | Backend in CSP | `production_verified` |
 | --- | --- | --- | --- | --- |
-| staging | `eternyx-staging.naimatullahofficial01.workers.dev` | `c6fae6b9…` | staging `mhodwvypfbxafamkrgsk` ✅ | `false` |
-| production | `eternyx-haunted-hollow.naimatullahofficial01.workers.dev` | `c6fae6b9…` | **staging `mhodwvypfbxafamkrgsk` ❌ (should be prod `wcncuarekaofmfurbtbh`)** | `false` |
+| staging | `eternyx-staging.naimatullahofficial01.workers.dev` | `a19bd997…` | staging `mhodwvypfbxafamkrgsk` ✅ | `false` |
+| production | `eternyx-haunted-hollow.naimatullahofficial01.workers.dev` | `a19bd997…` | prod `wcncuarekaofmfurbtbh` ✅ (manually deployed from `build:production`) | `false` |
 
-The production worker currently serves a build produced by `npm run build:staging`. This is the single highest-severity environment-separation finding in Phase 00 and is escalated as a Phase 01 blocker (see §7).
+The production worker was deployed manually on 2026-12-19 from `npm run build:production` (`wrangler deploy --config wrangler.preview.jsonc`, version `d41da11e…`), so its CSP `connect-src` and bundle now name only the production backend and `verify-deployed-release.mjs` exits 0. The remaining P0 is the **push pipeline**: the platform's `wrangler versions upload` on each push still runs `build:staging`, so any future push would revert prod to staging until the owner changes that build command (see §7).
 
 ---
 
@@ -218,7 +218,7 @@ Rule: no Dependabot merge without a green Workers Builds run, because the frozen
 
 ## 7. Phase 00 findings / risks (prioritised)
 
-1. **P0 — Production worker still builds against the staging backend (live).** Re-verified 2026-12-19: the production origin serves `connect-src https://mhodwvypfbxafamkrgsk.supabase.co`, and the deployed version's `raw_headers` + JS bundle bake staging. The repo now has a fail-closed `npm run build:production` (prod ref `wcncuarekaofmfurbtbh`) and `wrangler.preview.jsonc` points at it, and a local production build emits a prod-only `_headers`. **But the live deploy does not use it:** the platform `wrangler versions upload` on push runs `build:staging`. The fix is to change the actual platform/Cloudflare build command for `eternyx-haunted-hollow` to `npm run build:production` (or deploy manually from that build); editing the committed Wrangler config alone is not the lever. Needs platform deploy-command access.
+1. **P0 — Production push pipeline still builds against the staging backend.** As of 2026-12-19 the *live* production origin has been corrected (manual `wrangler deploy --config wrangler.preview.jsonc` → version `d41da11e…`, sha `a19bd997`, `connect-src` prod-only, `verify-deployed-release.mjs` exit 0). **The root cause remains:** the platform `wrangler versions upload` on each push runs `build:staging`, so the next push will silently revert production to staging. Fix: change the platform/Cloudflare build command for `eternyx-haunted-hollow` to `npm run build:production` (or gate deploys on a manual `build:production` run); editing the committed Wrangler config alone is not the lever. Needs platform deploy-command access. Rollback for the current deployment: `wrangler rollback` (prior versions `6c6d9d9a…`, `8d841cd5…`).
 2. **P0 — Two migrations committed but unapplied.** Now **dynamically rehearsed** in a disposable network-isolated PostgreSQL 17 + pgvector (GitHub Actions run `50520931370`, conclusion success): bootstrap → production baseline → credit-ledger RPC → retire-disable-RLS → acceptance → idempotent re-apply + re-acceptance → rollback. Still **not applied to staging or production**; do not `supabase db push`. Applying to staging first needs separate owner approval.
 3. **P1 — SSRF guard is uneven.** `_shared/web-scan-safety.mjs` is used only by `web-scanner`; `ssl-analyzer`, `port-scanner`, `dns-analyzer`, `subdomain-discovery` have weaker ad-hoc validation.
 4. **P1 — `security-event-ingest` undeployed**, so trusted security-event logging has no live sink.
