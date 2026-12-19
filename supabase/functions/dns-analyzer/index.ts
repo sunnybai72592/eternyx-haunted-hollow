@@ -1,4 +1,6 @@
 import { admitScanner } from "../_shared/scanner-admission.mjs";
+// @ts-expect-error Deno resolves the shared JavaScript module at runtime.
+import { normalizeScanHostname } from "../_shared/web-scan-safety.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -112,11 +114,10 @@ serve(async (req) => {
       })
     }
     const { domain } = body
-    const normalizedDomain = typeof domain === 'string'
-      ? domain.trim().toLowerCase().replace(/\.$/, '')
-      : ''
-    const domainRegex = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
-    if (!domainRegex.test(normalizedDomain)) {
+    let normalizedDomain = ''
+    try {
+      normalizedDomain = normalizeScanHostname(domain)
+    } catch {
       return new Response(JSON.stringify({ error: 'Enter a valid public domain name' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
