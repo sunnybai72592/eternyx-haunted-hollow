@@ -8,6 +8,8 @@ on:
       - "supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql"
       - "docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql"
       - "docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql"
+      - "scripts/migration-baseline-normalize.mjs"
+      - "tests/migration-baseline-normalize.test.mjs"
       - "scripts/migration-static-rehearsal.mjs"
       - "tests/migration-static-rehearsal.test.mjs"
       - ".github/workflows/migrations-pg17-disposable-replay.yml"
@@ -38,6 +40,7 @@ jobs:
         run: |
           node scripts/migration-static-rehearsal.mjs --strict
           node --test tests/migration-static-rehearsal.test.mjs
+          node --test tests/migration-baseline-normalize.test.mjs
 
       - name: Replay baseline + unapplied migrations in disposable network-isolated PostgreSQL
         shell: bash
@@ -69,8 +72,10 @@ jobs:
           echo "== 1. synthetic Supabase-compatible bootstrap =="
           run < docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql > /dev/null
 
-          echo "== 2. replay production baseline schema =="
-          run < supabase/migrations/20261213130000_baseline_current_prod_schema.sql > /dev/null
+          echo "== 2. replay production baseline schema (public schema pre-exists, guard it) =="
+          node scripts/migration-baseline-normalize.mjs \
+            supabase/migrations/20261213130000_baseline_current_prod_schema.sql \
+            | run > /dev/null
 
           echo "== 3. apply unapplied credit-ledger migration =="
           run < supabase/migrations/20261214000000_my_credit_ledger_rpc.sql > /dev/null
