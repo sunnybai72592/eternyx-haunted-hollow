@@ -64,6 +64,14 @@ INSERT INTO auth.users(id,email) VALUES
   ('11111111-1111-1111-1111-111111111111','a@example.test'),
   ('22222222-2222-2222-2222-222222222222','b@example.test');
 
+-- security_logs.user_id references public.user_profiles(id), which in turn
+-- references auth.users(id). Production creates a profile per user via the
+-- Supabase auth trigger; the synthetic bootstrap has no trigger, so seed the
+-- profiles explicitly before inserting audit rows.
+INSERT INTO public.user_profiles(id,email,username) VALUES
+  ('11111111-1111-1111-1111-111111111111','a@example.test','user-a'),
+  ('22222222-2222-2222-2222-222222222222','b@example.test','user-b');
+
 INSERT INTO public.credit_ledger(user_id,idempotency_key,transaction_type,credits,balance_after,feature_key,source_key)
 VALUES
   ('11111111-1111-1111-1111-111111111111','grant-a-1','grant',100,100,'grant','seed'),

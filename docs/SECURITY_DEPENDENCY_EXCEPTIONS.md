@@ -1,11 +1,25 @@
 # Dependency security exceptions
 
-Recorded on 2026-12-13 by the production-readiness hardening pass.
+Recorded on 2026-12-13; updated 2026-12-19 by the production-readiness hardening pass.
 
 `npm audit --audit-level=critical` is enforced in CI (`.github/workflows/ci.yml`).
 The advisories below remain open because each fix requires a major version
 upgrade that would change runtime behaviour. They are tracked here so that
 they are not silently forgotten, and they are re-checked at every release.
+
+## Open critical advisory — CI audit gate is currently red (release blocker)
+
+| Package | Installed | Advisory | Why it is not upgraded yet | Exposure |
+| --- | --- | --- | --- | --- |
+| `vite` | 6.4.5 (resolved) | Network-exposed development server permits remote code execution (GHSA-p4f5-76q4-ffq7, critical; range `>=4.0.0 <6.4.6`) | The only patched release is Vite 8.x, a semver-major upgrade that changes the plugin/build pipeline (`@vitejs/plugin-react-swc`, `lovable-tagger`) and must be validated by the full build + browser acceptance suite. It is being planned as its own reviewed change. | The advisory affects the **Vite dev server** only. It is not present in the built browser bundle served by Cloudflare (`vite build` output), and the deployed Worker is static assets, not a Vite dev server. |
+
+This entry is a **release blocker, not an accepted exception**: per the rules
+below, a new critical advisory blocks release. CI is expected to be red on the
+`npm audit --audit-level=critical` step until the Vite 8 upgrade lands. The gate
+must not be lowered to make CI pass.
+
+The same `vite` advisory chain also pulls `esbuild` (transitive) into the
+critical path; both are resolved by the same Vite 8 major upgrade.
 
 ## Open high advisories
 
