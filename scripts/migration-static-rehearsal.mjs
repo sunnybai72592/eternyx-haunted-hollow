@@ -76,6 +76,7 @@ export function auditMigrations({ baseline, ledger, retire }) {
   if (!/ENABLE ROW LEVEL SECURITY/i.test(retireSql)) failures.push("retire migration must re-enable RLS");
   if (!/FORCE ROW LEVEL SECURITY/i.test(retireSql)) failures.push("retire migration must force RLS on vulnerability_scans");
   if (!/REVOKE INSERT, UPDATE, DELETE ON public\.security_logs/i.test(retireSql)) failures.push("retire migration must revoke client writes on security_logs");
+  if (!/to_regclass\('public\.security_logs'\)\s+IS\s+NULL/i.test(retireSql)) failures.push("retire migration must guard security_logs statements on to_regclass('public.security_logs') so it is a safe no-op where the table is absent");
 
   const functionAlreadyGone = !/disable_rls_vulnerability_scans/.test(base);
   const baselineHasRetirePolicies =

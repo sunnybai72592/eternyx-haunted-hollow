@@ -116,6 +116,23 @@ SQL
 ```
 
 `20261214000000_my_credit_ledger_rpc.sql` — staging applied and verified.
-`20261124191500_retire_disable_rls_and_secure_security_logs.sql` — **do not apply
-to staging**: staging lacks `public.security_logs`/`public.security_scans`, which
-it references unguarded. It is only safe against prod-shaped schemas.
+`20261124191500_retire_disable_rls_and_secure_security_logs.sql` — **guarded and
+staging applied**. Every `security_logs` statement is wrapped in a
+`to_regclass('public.security_logs')` block, so it is a safe no-op where the
+table is absent (staging) and full hardening where it exists (prod-shaped). It
+was rehearsed on a real Postgres engine (staging-shape no-op + prod-shape
+hardening, both idempotent) and applied to staging in one transaction, recorded
+as version `20261124191500`. The disposable PG17 workflow asserts both shapes.
+
+Both pending migrations are now staging-verified. **Production apply of either
+migration still requires explicit owner approval; never `supabase db push`.**
+
+### Outstanding: `security-event-ingest` needs `security_logs` on staging
+
+The edge function inserts into `public.security_logs` (`severity` uses the
+`public.log_severity` enum). Staging has neither (read-only preflight confirmed
+both absent). To deploy and functionally test it on staging, `security_logs`
+must first be provisioned from the exact prod DDL (baseline
+`supabase/migrations/20261213130000_baseline_current_prod_schema.sql`, line
+`CREATE TABLE public.security_logs`), including the `log_severity` enum. This is
+additive and needs owner approval before it is applied to shared staging.

@@ -101,4 +101,33 @@ jobs:
           END $$;
           SQL
 
-          echo "Disposable replay complete: baseline + both migrations applied, verified and rolled back."
+          echo "== 8. staging-shape replay: retire migration is a safe no-op where audit tables are absent =="
+          # The isolated staging project has vulnerability_scans but no
+          # security_logs/security_scans. Mirror only that shape in a fresh db.
+          run_staging() { docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d staging_shape; }
+          docker exec "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            -c "CREATE DATABASE staging_shape" > /dev/null
+          run_staging < docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql > /dev/null
+          run_staging <<'SQL' > /dev/null
+          CREATE TABLE public.vulnerability_scans (id bigint primary key, user_id uuid);
+          CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE SET search_path=''
+            AS $$ SELECT false; $$;
+          SQL
+          run_staging < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
+          run_staging <<'SQL'
+          \set ON_ERROR_STOP on
+          DO $$ BEGIN
+            ASSERT to_regclass('public.security_logs') IS NULL,
+              'staging-shape: migration must not create security_logs';
+            ASSERT to_regclass('public.security_scans') IS NULL,
+              'staging-shape: migration must not create security_scans';
+            ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid='public.vulnerability_scans'::regclass),
+              'staging-shape: vulnerability_scans RLS must be enabled';
+            ASSERT (SELECT relforcerowsecurity FROM pg_class WHERE oid='public.vulnerability_scans'::regclass),
+              'staging-shape: vulnerability_scans RLS must be forced';
+          END $$;
+          SQL
+          echo "== idempotency: re-apply retire migration against staging-shape =="
+          run_staging < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
+
+          echo "Disposable replay complete: baseline + both migrations applied, verified and rolled back; staging-shape no-op confirmed."
