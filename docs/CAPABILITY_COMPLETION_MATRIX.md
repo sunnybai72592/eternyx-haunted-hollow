@@ -63,7 +63,7 @@ Environment for every "Local Verified" row: Node suite (`npm test`) + `npm run b
 | `PLT-REL-VERIFY` | Deployed release verifier | Local Verified | `scripts/verify-deployed-release.mjs` + `tests/deployed-release-verifier.test.mjs` (6 tests) | Run against both origins in CI on every deploy | — |
 | `PLT-DEPLOY-PROVENANCE` | `release-info.json` provenance | Source Implemented | `dist/release-info.json` schema 1 | Pin expected SHA per environment in release gate | Build command separation |
 | `PLT-ENV-SEPARATION` | Prod worker uses prod backend | **Failing (deployed)** / Source Implemented (guard) | Prod origin CSP references staging `mhodwvypfbxafamkrgsk`; `scripts/build-cloudflare-production.mjs` + `tests/cloudflare-production-build.test.mjs` (5 tests) now fail closed on staging ref | Wire `wrangler.preview.jsonc` to `build:production`, provide prod publishable key, redeploy prod | **Owner approval for deploy config + prod key** |
-| `PLT-MIGRATIONS` | Migration rehearsal + application | Planned | 2 migrations unapplied | Rehearse in disposable PG17; staging first; prod only on approval | Owner approval |
+| `PLT-MIGRATIONS` | Migration rehearsal + application | Local Verified (static) / dynamic blocked | `scripts/migration-static-rehearsal.mjs` + `tests/migration-static-rehearsal.test.mjs` (4 tests): ledger RPC additive/definer/fenced, retire migration idempotent & already in baseline. Dynamic PG17 replay blocked: sandbox has no server, Docker or embedded engine | Provide a disposable PG17 (server binary or container) to run dynamic replay; then staging first, prod only on approval | Dynamic PG17 environment + owner approval |
 | `PLT-SSRF` | Shared SSRF guard across scanners | Partial | `_shared/web-scan-safety.mjs` now used by `web-scanner` + `port-scanner` | Adopt hostname validator in ssl/dns/subdomain (fixed-provider lookups, no direct fetch) + tests | — |
 | `PLT-EVENT-INGEST` | Trusted security event ingestion | Source Implemented | `security-event-ingest` Edge Function | Deploy after auth review | Deploy approval |
 | `PLT-ADMIN-GUARD` | Eight admin routes guarded | Local Verified | `tests/admin-routes-guarded.test.mjs` (2 tests): all 8 routes RequireAuth→AdminGuard, DB `is_admin` check, fails closed | Two-account denial on staging | Staging |
@@ -116,9 +116,11 @@ Octad rollback/disable: engines are local-only; removing engine registration fro
 | --- | --- | --- |
 | 2026-12-18 | Staging release verification | exit 0 · 7 routes 200 HTML · SHA matches · headers clean · backend `mhodwvypfbxafamkrgsk` |
 | 2026-12-18 | Production release verification | **exit 1** · 2 CSP failures: expected `wcncuarekaofmfurbtbh`, found `mhodwvypfbxafamkrgsk` |
-| 2026-12-18 | Local suite | 5,367 subtests · 5,347 pass · 20 skipped · 0 fail across 672 test files |
+| 2026-12-18 | Local suite | 5,378 subtests · 5,358 pass · 20 skipped · 0 fail across 676 test files (after Phase 01 slices) |
 | 2026-12-18 | Lint | 0 errors · 383 warnings |
-| 2026-12-18 | Build | pass · ~30 s · `dist/release-info.json` SHA `c6fae6b9…` |
+| 2026-12-18 | Build | pass · ~28 s · `NODE_OPTIONS=--max-old-space-size=2048` (sandbox OOM otherwise) |
+| 2026-12-18 | Production guard live receipt | `npm run build:production` refuses without prod env; prod origin still serves staging CSP (needs owner deploy) |
+| 2026-12-18 | Migration static rehearsal | contracts pass; dynamic PG17 replay blocked (no server/Docker in sandbox) |
 
 ---
 
