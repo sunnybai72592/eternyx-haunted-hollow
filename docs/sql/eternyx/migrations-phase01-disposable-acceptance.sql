@@ -60,6 +60,12 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- 3. Credit ledger consistency and user isolation
 -- ---------------------------------------------------------------------------
+-- This file is replayed twice (once after the first apply, once after the
+-- idempotent re-apply). Reset the synthetic accounts first so the fixture is
+-- idempotent; ON DELETE CASCADE clears profiles, ledger and audit rows.
+DELETE FROM auth.users
+ WHERE id IN ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222');
+
 INSERT INTO auth.users(id,email) VALUES
   ('11111111-1111-1111-1111-111111111111','a@example.test'),
   ('22222222-2222-2222-2222-222222222222','b@example.test');
