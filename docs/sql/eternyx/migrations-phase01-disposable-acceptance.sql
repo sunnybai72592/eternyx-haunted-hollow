@@ -29,9 +29,17 @@ DO $$ BEGIN
   ASSERT (SELECT p.prosecdef FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
           WHERE n.nspname='public' AND p.proname='list_my_credit_ledger'),
     'list_my_credit_ledger must be SECURITY DEFINER';
-  ASSERT (SELECT array_to_string(p.proconfig, ',') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-          WHERE n.nspname='public' AND p.proname='list_my_credit_ledger') = 'search_path=',
-    'list_my_credit_ledger must pin an empty search_path';
+  -- PostgreSQL records SET search_path TO '' as either "search_path=" or the
+  -- quoted "search_path="""; accept both, but require the value to be empty so
+  -- the definer cannot be hijacked through a caller-controlled schema.
+  ASSERT EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS cfg(value)
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname='list_my_credit_ledger'
+      AND cfg.value LIKE 'search_path=%'
+      AND replace(substring(cfg.value FROM length('search_path=') + 1), '"', '') = ''
+  ), 'list_my_credit_ledger must pin an empty search_path';
 END $$;
 
 -- ---------------------------------------------------------------------------
