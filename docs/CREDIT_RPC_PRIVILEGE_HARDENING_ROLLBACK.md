@@ -7,34 +7,50 @@ window.
 
 ## 1. What can be rolled back, and how fully
 
-The forward migration makes four kinds of change:
+The forward migration makes these changes:
 
-1. **Privileges on functions** (Sections A, B, C). Rollback re-grants
-   `GRANT ALL ON FUNCTION … TO anon, authenticated, service_role` on the
-   explicitly listed routines (Sections A and B) and restores the project
-   defaults for the Section C routines.
-2. **Privileges on relations** (Section D). Rollback runs
-   `GRANT ALL ON TABLE … TO anon` on the same 42 relations.
-3. **View reloption** (Section E). Rollback runs
-   `ALTER VIEW … RESET (security_invoker)` on the three views, restoring the
-   original owner-rights behaviour.
-4. **Migration record.** Rollback deletes the
+1. **Privileges on functions** (Sections A, B, C), **relations** (Section D) and
+   **view reloptions** (Section E). Before changing an object, the forward
+   migration records that object's exact pre-change state in a private capture
+   table, `supabase_migrations.privilege_hardening_acl_20261215000000`:
+   `acl aclitem[]` (every grantee including `PUBLIC`, every privilege bit and
+   grant option) and, for relations/views, `reloptions text[]`. Inserts use
+   `ON CONFLICT DO NOTHING`, so idempotent re-applies never overwrite the first
+   pre-migration snapshot. The capture table is revoked from
+   `PUBLIC`/`anon`/`authenticated` and is never exposed through `public`/PostgREST.
+2. **Migration record.** The forward migration inserts the
    `supabase_migrations.schema_migrations` row for `20261215000000`.
 
-No data is created, deleted or rewritten by the forward migration, so a rollback
-is always data-safe.
+The rollback restores every captured object **exactly**:
 
-**Partial-restore limitation.** Section C does not store a per-function byte
-snapshot; it re-derives what `authenticated`/`service_role` had at apply time and
-grants it back. The rollback script restores those routines to the *project
-default* (`anon`, `authenticated`, `service_role` all EXECUTE), which matches
-production's `pg_default_acl` state. If a routine had a non-default grant before
-the apply, capture it first (see §2) and restore it by hand.
+1. It revokes the current ACL from every current grantee, then re-grants the
+   captured ACL per grantee/privilege, including `WITH GRANT OPTION` where it
+   was present. A `NULL` captured ACL means the object used the owner default
+   (`acldefault('f'|'r', owner)`), which is what is restored.
+2. For views, it restores the captured `security_invoker` reloption: `RESET`
+   when the capture had none, otherwise `SET` to the captured boolean.
+3. A verification block re-reads every object and raises an exception if any
+   captured grant or the view `security_invoker` value differs, so the
+   transaction cannot commit a partial restore.
+4. It drops the capture table and deletes the
+   `supabase_migrations.schema_migrations` row.
 
-## 2. Pre-apply capture (strongly recommended)
+No application data is created, deleted or rewritten by the forward migration or
+the rollback, so a rollback is always data-safe.
 
-Before applying in any environment, capture the exact current grants so a
-byte-exact restore is always possible:
+**Fallback when the capture table is absent.** If the rollback runs without the
+capture table (older deploy, or the table was manually dropped), it falls back
+to the historical default posture: `GRANT ALL ON FUNCTION … TO anon,
+authenticated, service_role` on the Section A/B routines, `GRANT ALL ON TABLE …
+TO anon` on the 42 relations, and `RESET (security_invoker)` on the three views.
+That fallback is documented and tested, but exact restore requires the capture
+table written by the forward migration.
+
+## 2. Optional pre-apply capture (defence in depth)
+
+The forward migration captures exact ACLs and reloptions itself. As an
+independent operator-side record (recommended for production), you may also
+snapshot the current grants:
 
 ```sql
 -- Save to an operator-controlled, non-committed file.
@@ -66,8 +82,9 @@ It is **not** on the `supabase db push` path; run it manually in one transaction
    select has_table_privilege('anon','public.service_request_journal','SELECT');
    -- owner-rights behaviour restored
    select coalesce(array_to_string(reloptions,','),'') from pg_class where oid='public.service_request_journal'::regclass;
-   -- migration row gone
+   -- migration row and capture table gone
    select count(*) from supabase_migrations.schema_migrations where version='20261215000000';
+   select to_regclass('supabase_migrations.privilege_hardening_acl_20261215000000');
    ```
 
 **Warning.** A rollback re-introduces the P0-1 anonymous credit-RPC exposure and
@@ -89,5 +106,8 @@ The disposable PG17 replay workflow rehearses the rollback on every relevant PR:
 apply → assert → re-apply (idempotency) → rollback → assert anon grants restored
 and `security_invoker` cleared and the migration row deleted → re-apply →
 re-assert. See `.github/workflows/migrations-pg17-disposable-replay.yml` step
-`6b`. This has **not** been run against production or staging; only the
-disposable CI harness exercises it.
+`6b`. Locally, the rollback was additionally verified to restore a full
+public-schema ACL/reloptions snapshot byte-for-byte (including a non-default
+`acl_probe` role with grant options), and the capture-absent fallback path was
+exercised. This has **not** been run against production or staging; only the
+disposable harness exercises it.

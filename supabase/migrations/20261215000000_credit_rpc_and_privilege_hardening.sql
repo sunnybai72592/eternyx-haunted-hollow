@@ -7,13 +7,29 @@
 --
 -- SAFETY: every statement is guarded by to_regprocedure/to_regclass, so the
 -- migration is idempotent and a no-op for objects absent from a given database.
--- It creates, drops and rewrites NO data or objects. Section E only sets a view
--- reloption (security_invoker); all other sections change privileges only.
+-- It changes privileges only, and sets one view reloption (security_invoker).
+-- To make the rollback exact it also creates ONE private capture table in the
+-- supabase_migrations schema (never in public, never exposed to API roles),
+-- records the pre-change ACL/reloptions of each object it touches, and the
+-- rollback drops it after restoring. No application data is created, dropped
+-- or rewritten.
 --
 -- Deliberately retained for anon (individually justified, see doc):
 --   is_admin / get_current_user_role / visitor_presence
 
 BEGIN;
+
+-- Exact-rollback ACL capture (see rollback file). ON CONFLICT DO NOTHING keeps
+-- the FIRST pre-migration state across idempotent re-applies.
+CREATE TABLE IF NOT EXISTS supabase_migrations.privilege_hardening_acl_20261215000000 (
+  obj_kind text NOT NULL CHECK (obj_kind IN ('function','relation')),
+  obj_key text NOT NULL,
+  acl aclitem[],
+  reloptions text[],
+  captured_at timestamp with time zone NOT NULL DEFAULT now(),
+  PRIMARY KEY (obj_kind, obj_key)
+);
+REVOKE ALL ON TABLE supabase_migrations.privilege_hardening_acl_20261215000000 FROM PUBLIC, anon, authenticated;
 
 -- Section A (P0-1): credit/money RPCs -> service_role only
 DO $do$
@@ -26,6 +42,11 @@ BEGIN
     'public.refund_tool_credits(uuid,uuid)'
   ] LOOP
     IF to_regprocedure(r) IS NOT NULL THEN
+      INSERT INTO supabase_migrations.privilege_hardening_acl_20261215000000 (obj_kind, obj_key, acl)
+      SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.oid = to_regprocedure(r)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r);
     END IF;
@@ -220,6 +241,11 @@ BEGIN
     'public.workspace_verify_file_upload()'
   ] LOOP
     IF to_regprocedure(r) IS NOT NULL THEN
+      INSERT INTO supabase_migrations.privilege_hardening_acl_20261215000000 (obj_kind, obj_key, acl)
+      SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.oid = to_regprocedure(r)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r);
     END IF;
@@ -241,6 +267,11 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   LOOP
+    INSERT INTO supabase_migrations.privilege_hardening_acl_20261215000000 (obj_kind, obj_key, acl)
+    SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE p.oid = r.oid
+    ON CONFLICT (obj_kind, obj_key) DO NOTHING;
     had_auth := has_function_privilege('authenticated', r.oid, 'EXECUTE');
     had_svc  := has_function_privilege('service_role',  r.oid, 'EXECUTE');
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
@@ -300,6 +331,11 @@ BEGIN
     'public.vulnerability_details'
   ] LOOP
     IF to_regclass(t) IS NOT NULL THEN
+      INSERT INTO supabase_migrations.privilege_hardening_acl_20261215000000 (obj_kind, obj_key, acl, reloptions)
+      SELECT 'relation', format('%I.%I', n.nspname, c.relname), c.relacl, c.reloptions
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.oid = to_regclass(t)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON TABLE %s FROM anon', t);
     END IF;
   END LOOP;

@@ -52,7 +52,12 @@ catalogue diff, committed as a manifest
 (`docs/security/credit-rpc-privilege-hardening.manifest.json`) and verified in CI
 by `--check`. It is one transaction, idempotent, and guarded by
 `to_regprocedure` / `to_regclass`, so it is a no-op for any object absent from a
-given database. It creates, drops and rewrites **no** data or objects.
+given database. It changes privileges only (Section E also sets one view
+reloption). To make the rollback exact it creates **one** private capture table,
+`supabase_migrations.privilege_hardening_acl_20261215000000`, recording the
+pre-change `aclitem[]` and view `reloptions` of every object it touches; the
+table is never in `public`, is revoked from `PUBLIC`/`anon`/`authenticated`, and
+the rollback drops it. No application data is created, dropped or rewritten.
 
 ### Section A (P0-1) — 4 credit RPCs → `service_role` only
 
@@ -152,9 +157,10 @@ from the Section C revoke.
 
 * `scripts/privilege-hardening-generate-migration.mjs --check` — manifest matches
   migration.
-* `tests/credit-rpc-privilege-hardening.test.mjs` — 25 static security tests
+* `tests/credit-rpc-privilege-hardening.test.mjs` — 27 static security tests
   (credit classification, qualified signatures, view discovery/revoke,
-  rollback, no broad grants, generator reproducibility).
+  ACL capture table, exact rollback restore, no broad grants, generator
+  reproducibility).
 * `docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql` — live
   PG17 replay assertions: all four credit RPCs (negative anon+authenticated,
   positive service_role), 3 views (anon denied, authenticated retained, RLS
@@ -165,13 +171,19 @@ from the Section C revoke.
   re-asserts (idempotency), rolls back, verifies the rollback restored anon
   grants and cleared `security_invoker`, then re-applies and re-asserts.
 
-Real PostgreSQL execution happens **only** in the disposable CI replay; the local
-sandbox has PG client tools but no server, so the live acceptance path was not
-executed locally (documented limitation).
+The full replay (bootstrap → baseline → ledger → retire → hardening →
+acceptance → idempotent re-apply → rollback → assertions → re-apply →
+acceptance) was executed locally on a disposable PostgreSQL 17 cluster and also
+runs in CI via the disposable replay workflow. Instance-local execution is not
+a substitute for the GitHub Actions run on the remediated commit.
 
 ## 6. Rollback
 
 See `docs/CREDIT_RPC_PRIVILEGE_HARDENING_ROLLBACK.md`. The rollback restores the
-exact pre-migration `GRANT ALL` to anon/authenticated/service_role on the listed
-functions, `GRANT ALL … TO anon` on the 42 relations, `RESET (security_invoker)`
-on the three views, and deletes the migration row. Operator-only.
+exact pre-migration ACLs (grantees incl. `PUBLIC`, per-privilege grants and
+grant options) and view reloptions from the capture table, verifies the restored
+ACLs against the capture (raising on any mismatch), drops the capture table and
+deletes the migration row. If the capture table is absent it falls back to the
+historical default grants (`GRANT ALL` to anon/authenticated/service_role on the
+listed functions, `GRANT ALL … TO anon` on the 42 relations,
+`RESET (security_invoker)` on the three views). Operator-only.

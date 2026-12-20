@@ -8,11 +8,14 @@ ready.
 
 ## Verdict
 
-**NOT READY — BLOCKERS REMAIN (for production).**
-**READY FOR STAGING APPROVAL** — the repository change, tests, CI, and runbooks are
-complete and evidence-backed. Staging apply still requires explicit approval. The
-two original P0 blockers are remediated **in the repository** but **not applied**;
-until they are applied to production, production remains NO-GO.
+**NOT READY — BLOCKERS REMAIN.**
+
+The repository remediation, static tests, runbooks and local PostgreSQL 17
+replay are complete, but a green GitHub Actions run on the remediated commit has
+not been produced (the remediation commit has not been pushed; pushing requires
+explicit authorization). The two original P0 blockers are remediated **in the
+repository** but **not applied**; until they are applied to production,
+production remains NO-GO.
 
 ## 1. What was revalidated (independent, 2026-12-20)
 
@@ -79,7 +82,7 @@ views and their 8 already-secure siblings.
 | Generator (`--from-catalog` / `--check`) | `scripts/privilege-hardening-generate-migration.mjs` |
 | Manifest | `docs/security/credit-rpc-privilege-hardening.manifest.json` |
 | Acceptance (live PG17) | `docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql` |
-| Regression tests (25) | `tests/credit-rpc-privilege-hardening.test.mjs` |
+| Regression tests (27) | `tests/credit-rpc-privilege-hardening.test.mjs` |
 | CI replay wiring | `.github/workflows/migrations-pg17-disposable-replay.yml` |
 | CI main gate | `.github/workflows/ci.yml` |
 | Design & evidence | `docs/CREDIT_RPC_PRIVILEGE_HARDENING.md` |
@@ -94,7 +97,7 @@ views and their 8 already-secure siblings.
 
 - `privilege-hardening-generate-migration.mjs --check` → `Manifest OK: 4 credit,
   180 service-only, 42 relations, 3 views`.
-- `node --test tests/credit-rpc-privilege-hardening.test.mjs` → **25/25 pass**.
+- `node --test tests/credit-rpc-privilege-hardening.test.mjs` → **27/27 pass**.
 - `node scripts/migration-static-rehearsal.mjs --strict` → contracts pass;
   dynamic replay `blocked_no_postgres_server_in_sandbox` (expected — no DB server
   locally).
@@ -104,10 +107,20 @@ views and their 8 already-secure siblings.
 - `npm run build` → **succeeded** (27.9s; chunk-size warnings only).
 - Both edited workflow YAMLs parse (`js-yaml` load OK).
 
-**Not run locally (documented limitation):** the live acceptance SQL and the
-disposable PG17 replay require a PostgreSQL server, which the sandbox lacks (PG17
-client tools only, no `initdb`/`postgres`/Docker). Those run in
-`.github/workflows/migrations-pg17-disposable-replay.yml` in CI.
+**Local PostgreSQL 17 replay (disposable cluster, real execution):** bootstrap →
+baseline → ledger → retire → hardening → acceptance → idempotent re-apply →
+acceptance → phase01 acceptance → rollback → rollback assertions → re-apply →
+acceptance all passed. Acceptance reports
+`All 20261215000000 hardening acceptance checks passed.` The rollback restored a
+full public-schema ACL/reloptions snapshot byte-for-byte (including a
+non-default grantee with grant options and a pre-set `security_invoker`), and
+the capture-absent fallback path was exercised. A negative control (granting
+`anon` EXECUTE on `grant_tool_credits`) makes acceptance fail, confirming the
+assertions are genuine.
+
+**GitHub Actions evidence is still required.** The disposable replay workflow has
+not run on the remediated commit; this requires pushing, which needs explicit
+authorization.
 
 ## 6. Evidence production and staging were untouched
 
@@ -118,11 +131,13 @@ client tools only, no `initdb`/`postgres`/Docker). Those run in
 - Production history still shows exactly 1 row; staging 98 (unchanged).
 - No `supabase db push`, no migration apply, no Edge Function deploy, no scheduler
   activation.
-- No commit, push, or merge was performed.
+- No push or merge was performed; all changes remain local.
 
 ## 7. Remaining blockers to production
 
-1. Apply cannot happen until the PR is reviewed and the CI replay is green.
+1. Apply cannot happen until the PR is reviewed, the remediated commit is
+   pushed, and the GitHub Actions disposable PG17 replay is green on that exact
+   commit.
 2. Staging must pass the staging runbook (acceptance, idempotency, rollback
    rehearsal).
 3. History reconciliation must be signed off.

@@ -36,6 +36,12 @@ export const MIGRATION_NAME = "credit_rpc_and_privilege_hardening";
 export const MIGRATION_PATH = `supabase/migrations/${MIGRATION_VERSION}_${MIGRATION_NAME}.sql`;
 export const MANIFEST_PATH = `docs/security/credit-rpc-privilege-hardening.manifest.json`;
 
+// Private capture table in the Supabase migration-history schema. The forward
+// migration records the exact pre-change ACL of every routine/relation it
+// touches; the rollback restores those ACLs (grantees, privileges and grant
+// options) and drops the table. Kept out of `public` so PostgREST never sees it.
+export const ACL_CAPTURE_TABLE = `supabase_migrations.privilege_hardening_acl_${MIGRATION_VERSION}`;
+
 export const RETAINED_ANON = Object.freeze([
   "is_admin",
   "get_current_user_role",
@@ -130,13 +136,29 @@ export function renderMigration({ credit, serviceOnly, tables, securityInvokerVi
 --
 -- SAFETY: every statement is guarded by to_regprocedure/to_regclass, so the
 -- migration is idempotent and a no-op for objects absent from a given database.
--- It creates, drops and rewrites NO data or objects. Section E only sets a view
--- reloption (security_invoker); all other sections change privileges only.
+-- It changes privileges only, and sets one view reloption (security_invoker).
+-- To make the rollback exact it also creates ONE private capture table in the
+-- supabase_migrations schema (never in public, never exposed to API roles),
+-- records the pre-change ACL/reloptions of each object it touches, and the
+-- rollback drops it after restoring. No application data is created, dropped
+-- or rewritten.
 --
 -- Deliberately retained for anon (individually justified, see doc):
 --   is_admin / get_current_user_role / visitor_presence
 
 BEGIN;
+
+-- Exact-rollback ACL capture (see rollback file). ON CONFLICT DO NOTHING keeps
+-- the FIRST pre-migration state across idempotent re-applies.
+CREATE TABLE IF NOT EXISTS ${ACL_CAPTURE_TABLE} (
+  obj_kind text NOT NULL CHECK (obj_kind IN ('function','relation')),
+  obj_key text NOT NULL,
+  acl aclitem[],
+  reloptions text[],
+  captured_at timestamp with time zone NOT NULL DEFAULT now(),
+  PRIMARY KEY (obj_kind, obj_key)
+);
+REVOKE ALL ON TABLE ${ACL_CAPTURE_TABLE} FROM PUBLIC, anon, authenticated;
 
 -- Section A (P0-1): credit/money RPCs -> service_role only
 DO $do$
@@ -144,6 +166,11 @@ DECLARE r text;
 BEGIN
   FOREACH r IN ARRAY ${arrayLiteral(credit)} LOOP
     IF to_regprocedure(r) IS NOT NULL THEN
+      INSERT INTO ${ACL_CAPTURE_TABLE} (obj_kind, obj_key, acl)
+      SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.oid = to_regprocedure(r)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r);
     END IF;
@@ -157,6 +184,11 @@ DECLARE r text;
 BEGIN
   FOREACH r IN ARRAY ${arrayLiteral(serviceOnlyB)} LOOP
     IF to_regprocedure(r) IS NOT NULL THEN
+      INSERT INTO ${ACL_CAPTURE_TABLE} (obj_kind, obj_key, acl)
+      SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.oid = to_regprocedure(r)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r);
     END IF;
@@ -178,6 +210,11 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   LOOP
+    INSERT INTO ${ACL_CAPTURE_TABLE} (obj_kind, obj_key, acl)
+    SELECT 'function', format('%I.%I(%s)', n.nspname, p.proname, replace(oidvectortypes(p.proargtypes), ', ', ',')), p.proacl
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE p.oid = r.oid
+    ON CONFLICT (obj_kind, obj_key) DO NOTHING;
     had_auth := has_function_privilege('authenticated', r.oid, 'EXECUTE');
     had_svc  := has_function_privilege('service_role',  r.oid, 'EXECUTE');
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
@@ -194,6 +231,11 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ${arrayLiteral(tables)} LOOP
     IF to_regclass(t) IS NOT NULL THEN
+      INSERT INTO ${ACL_CAPTURE_TABLE} (obj_kind, obj_key, acl, reloptions)
+      SELECT 'relation', format('%I.%I', n.nspname, c.relname), c.relacl, c.reloptions
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.oid = to_regclass(t)
+      ON CONFLICT (obj_kind, obj_key) DO NOTHING;
       EXECUTE format('REVOKE ALL ON TABLE %s FROM anon', t);
     END IF;
   END LOOP;

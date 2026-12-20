@@ -50,7 +50,10 @@ psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql
 ```
 
-The file wraps everything in one `BEGIN`/`COMMIT` and records the history row.
+The file wraps everything in one `BEGIN`/`COMMIT`, records the pre-change ACLs
+and view reloptions for every object it touches in the private capture table
+`supabase_migrations.privilege_hardening_acl_20261215000000`, and records the
+history row.
 
 ## 3. Post-apply verification
 
@@ -83,7 +86,8 @@ Only in a dedicated rehearsal window:
 
 1. Apply the rollback file.
 2. Assert: anon EXECUTE restored on the credit RPCs; anon SELECT restored on the
-   three views; `security_invoker` cleared; migration row deleted.
+   three views; `security_invoker` restored to its captured value; migration row
+   deleted; capture table dropped.
 3. Re-apply the forward migration; re-run acceptance.
 
 ## 6. Rollback (if the apply is defective)

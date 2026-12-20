@@ -87,7 +87,9 @@ test("migration only changes privileges (no CREATE/DROP/ALTER TABLE/INSERT data)
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/--[^\n]*/g, " ");
   const forbidden = [
-    /\bCREATE TABLE\b/i,
+    // The ONLY table this migration may create is the private ACL capture
+    // table in supabase_migrations (never in public or any app schema).
+    /\bCREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS\s+supabase_migrations\.privilege_hardening_acl_20261215000000\b)/i,
     /\bDROP\s+(TABLE|FUNCTION|POLICY)\b/i,
     /\bALTER\s+TABLE\b/i,
     /\bTRUNCATE\b/i,
@@ -98,7 +100,12 @@ test("migration only changes privileges (no CREATE/DROP/ALTER TABLE/INSERT data)
   for (const re of forbidden) {
     assert.ok(!re.test(sql), `migration must not contain ${re}`);
   }
-  // Allowed: the migration-record INSERT (not a data mutation of app tables).
+  // Exactly one CREATE TABLE: the private ACL capture table.
+  const creates = [...sql.matchAll(/\bCREATE\s+TABLE\b/gi)];
+  assert.equal(creates.length, 1, "only the ACL capture table may be created");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS supabase_migrations\.privilege_hardening_acl_20261215000000/);
+  // Allowed: capture-table DML and the migration-record INSERT, never app tables.
+  assert.match(sql, /INSERT INTO supabase_migrations\.privilege_hardening_acl_20261215000000/);
   assert.match(sql, /INSERT INTO supabase_migrations\.schema_migrations/);
   // The only ALTER is the view reloption change (Section E), never ALTER TABLE.
   const alters = [...sql.matchAll(/\bALTER\s+\w+/gi)].map((m) => m[0].toUpperCase());
@@ -182,9 +189,16 @@ test("rollback reverts security_invoker on exactly the three views", () => {
   for (const v of VIEWS) {
     assert.ok(sql.includes(v), `rollback must reset ${v}`);
   }
-  // No broader REVOKE/GRANT to unexpected roles in the rollback.
+  // No broader DROP/TRUNCATE/DELETE on app objects in the rollback. The only
+  // permitted DROP is the private ACL capture table, and the only DELETE is the
+  // schema_migrations history row.
+  const scrubbed = sql
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\n]*/g, " ")
+    .replace(/DELETE FROM supabase_migrations[\s\S]*?;/i, "")
+    .replace(/DROP TABLE IF EXISTS supabase_migrations\.privilege_hardening_acl_20261215000000;/gi, "");
   const forbidden = /\b(DROP|TRUNCATE|DELETE\s+FROM\s+public\.)\b/i;
-  assert.ok(!forbidden.test(sql.replace(/DELETE FROM supabase_migrations[\s\S]*?;/i, "")), "rollback must not drop or delete app data");
+  assert.ok(!forbidden.test(scrubbed), "rollback must not drop or delete app data");
 });
 
 test("migration discovers and revokes anon on the three service-desk views", () => {
@@ -347,4 +361,34 @@ test("generator discovers owner-rights views and skips materialized/secure views
   assert.ok(sectionE.includes("public.v_owner"));
   assert.ok(!sectionE.includes("public.v_secure"), "secure view must not be touched");
   assert.ok(!sectionE.includes("public.mv_owner"), "materialized views cannot take security_invoker");
+});
+
+test("forward migration captures exact pre-change ACLs in a private table", () => {
+  const sql = readAll(MIGRATION);
+  assert.match(
+    sql,
+    /CREATE TABLE IF NOT EXISTS supabase_migrations\.privilege_hardening_acl_20261215000000/,
+    "capture table must live in supabase_migrations, never public",
+  );
+  assert.match(sql, /acl aclitem\[\]/);
+  assert.match(sql, /reloptions text\[\]/);
+  assert.match(sql, /REVOKE ALL ON TABLE supabase_migrations\.privilege_hardening_acl_20261215000000 FROM PUBLIC, anon, authenticated;/);
+  // Capture inserts use ON CONFLICT DO NOTHING so idempotent re-applies never
+  // overwrite the first (true pre-migration) snapshot.
+  const captures = [...sql.matchAll(/INSERT INTO supabase_migrations\.privilege_hardening_acl_20261215000000[\s\S]*?ON CONFLICT \(obj_kind, obj_key\) DO NOTHING;/g)];
+  assert.equal(captures.length, 4, "Sections A, B, C, D must each capture before changing privileges");
+});
+
+test("rollback restores exact captured ACLs, verifies them, and drops the capture table", () => {
+  const sql = readAll(ROLLBACK);
+  assert.match(sql, /aclexplode\(/);
+  assert.match(sql, /acldefault\('f', owner_oid\)/);
+  assert.match(sql, /acldefault\('r', owner_oid\)/);
+  assert.match(sql, /WITH GRANT OPTION/);
+  assert.match(sql, /ALTER VIEW %s SET \(security_invoker = %s\)/);
+  assert.match(sql, /rollback ACL mismatch/);
+  assert.match(sql, /rollback security_invoker mismatch/);
+  assert.match(sql, /DROP TABLE IF EXISTS supabase_migrations\.privilege_hardening_acl_20261215000000;/);
+  // Fallback default grants remain available only when the capture table is absent.
+  assert.match(sql, /IF to_regclass\('supabase_migrations\.privilege_hardening_acl_20261215000000'\) IS NOT NULL THEN RETURN; END IF;/);
 });

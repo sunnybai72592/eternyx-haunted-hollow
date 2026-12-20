@@ -1,17 +1,207 @@
 -- ROLLBACK for 20261215000000_credit_rpc_and_privilege_hardening.
 --
--- OPERATOR USE ONLY. Restores the exact pre-migration privileges captured from
--- the production catalog on 2026-12-20 (GRANT ALL to anon, authenticated and
--- service_role on the affected functions; GRANT ALL to anon on the affected
--- tables). This reintroduces the P0 exposure; run only to undo a bad deploy.
+-- OPERATOR USE ONLY. This reintroduces the P0 exposure; run only to undo a bad
+-- deploy.
 --
--- Apply inside a single transaction against the affected database and then
--- delete the schema_migrations row for 20261215000000.
+-- Exact restore: the forward migration records, for every routine, table and
+-- view it changes, the pre-change ACL (aclitem[]: grantees incl. PUBLIC, each
+-- privilege and grant options) and view reloptions in the private capture table
+-- supabase_migrations.privilege_hardening_acl_20261215000000. This rollback
+-- restores those captured values exactly (revoking the current ACL and
+-- re-granting the captured privileges), verifies the restored ACLs against the
+-- capture, then drops the capture table and the schema_migrations row.
+--
+-- If the capture table is absent (rollback of an older deploy or after a manual
+-- drop), the guarded fallback below restores the historical default posture:
+-- GRANT ALL to anon, authenticated and service_role on the affected functions,
+-- GRANT ALL to anon on the affected tables, and RESET (security_invoker) on the
+-- three views.
+--
+-- Apply inside a single transaction against the affected database.
 
 BEGIN;
+
+-- Exact restore from the capture table written by the forward migration.
+DO $do$
+DECLARE
+  cap constant text := 'supabase_migrations.privilege_hardening_acl_20261215000000';
+  rec record;
+  obj_oid oid;
+  owner_oid oid;
+  cur_acl aclitem[];
+  want_acl aclitem[];
+  g record;
+  role_name text;
+  opt text;
+  opt_val text;
+BEGIN
+  IF to_regclass(cap) IS NULL THEN
+    RAISE NOTICE 'capture table % absent; skipping exact restore', cap;
+    RETURN;
+  END IF;
+
+  -- Functions: restore captured ACL (NULL capture means the owner default).
+  FOR rec IN EXECUTE format(
+    'SELECT obj_key, acl FROM %s WHERE obj_kind = %L ORDER BY obj_key', cap, 'function'
+  ) LOOP
+    obj_oid := to_regprocedure(rec.obj_key);
+    CONTINUE WHEN obj_oid IS NULL;
+    SELECT p.proowner, p.proacl INTO owner_oid, cur_acl
+      FROM pg_proc p WHERE p.oid = obj_oid;
+    want_acl := COALESCE(rec.acl, acldefault('f', owner_oid));
+    FOR g IN
+      SELECT DISTINCT ax.grantee
+      FROM aclexplode(COALESCE(cur_acl, acldefault('f', owner_oid))) AS ax
+    LOOP
+      role_name := CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                        ELSE quote_ident(pg_get_userbyid(g.grantee)) END;
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %s CASCADE',
+                     obj_oid::regprocedure, role_name);
+    END LOOP;
+    FOR g IN
+      SELECT ax.grantee, ax.is_grantable,
+             string_agg(ax.privilege_type, ', ' ORDER BY ax.privilege_type) AS privs
+      FROM aclexplode(want_acl) AS ax
+      GROUP BY ax.grantee, ax.is_grantable
+    LOOP
+      role_name := CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                        ELSE quote_ident(pg_get_userbyid(g.grantee)) END;
+      EXECUTE format('GRANT %s ON FUNCTION %s TO %s%s',
+                     g.privs, obj_oid::regprocedure, role_name,
+                     CASE WHEN g.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END);
+    END LOOP;
+  END LOOP;
+
+  -- Relations (tables and views): restore captured ACL and view reloptions.
+  FOR rec IN EXECUTE format(
+    'SELECT obj_key, acl, reloptions FROM %s WHERE obj_kind = %L ORDER BY obj_key', cap, 'relation'
+  ) LOOP
+    obj_oid := to_regclass(rec.obj_key);
+    CONTINUE WHEN obj_oid IS NULL;
+    SELECT c.relowner, c.relacl INTO owner_oid, cur_acl
+      FROM pg_class c WHERE c.oid = obj_oid;
+    want_acl := COALESCE(rec.acl, acldefault('r', owner_oid));
+    FOR g IN
+      SELECT DISTINCT ax.grantee
+      FROM aclexplode(COALESCE(cur_acl, acldefault('r', owner_oid))) AS ax
+    LOOP
+      role_name := CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                        ELSE quote_ident(pg_get_userbyid(g.grantee)) END;
+      EXECUTE format('REVOKE ALL ON TABLE %s FROM %s CASCADE',
+                     obj_oid::regclass, role_name);
+    END LOOP;
+    FOR g IN
+      SELECT ax.grantee, ax.is_grantable,
+             string_agg(ax.privilege_type, ', ' ORDER BY ax.privilege_type) AS privs
+      FROM aclexplode(want_acl) AS ax
+      GROUP BY ax.grantee, ax.is_grantable
+    LOOP
+      role_name := CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                        ELSE quote_ident(pg_get_userbyid(g.grantee)) END;
+      EXECUTE format('GRANT %s ON TABLE %s TO %s%s',
+                     g.privs, obj_oid::regclass, role_name,
+                     CASE WHEN g.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END);
+    END LOOP;
+    IF (SELECT c.relkind FROM pg_class c WHERE c.oid = obj_oid) = 'v' THEN
+      SELECT u INTO opt FROM unnest(rec.reloptions) AS u
+       WHERE u LIKE 'security_invoker=%' LIMIT 1;
+      IF opt IS NULL THEN
+        EXECUTE format('ALTER VIEW %s RESET (security_invoker)', obj_oid::regclass);
+      ELSE
+        opt_val := lower(split_part(opt, '=', 2));
+        EXECUTE format('ALTER VIEW %s SET (security_invoker = %s)',
+                       obj_oid::regclass,
+                       CASE WHEN opt_val IN ('true','on','1','yes') THEN 'true' ELSE 'false' END);
+      END IF;
+    END IF;
+  END LOOP;
+END
+$do$;
+
+-- Verify the restored ACLs and view reloptions match the capture exactly.
+DO $do$
+DECLARE
+  cap constant text := 'supabase_migrations.privilege_hardening_acl_20261215000000';
+  rec record;
+  obj_oid oid;
+  owner_oid oid;
+  cur_acl aclitem[];
+  want_acl aclitem[];
+  bad integer;
+  cur_opts text[];
+  cap_inv boolean;
+  cur_inv boolean;
+BEGIN
+  IF to_regclass(cap) IS NULL THEN
+    RETURN;
+  END IF;
+
+  FOR rec IN EXECUTE format(
+    'SELECT obj_kind, obj_key, acl FROM %s WHERE obj_kind = %L ORDER BY obj_key', cap, 'function'
+  ) LOOP
+    obj_oid := to_regprocedure(rec.obj_key);
+    CONTINUE WHEN obj_oid IS NULL;
+    SELECT p.proowner, p.proacl INTO owner_oid, cur_acl
+      FROM pg_proc p WHERE p.oid = obj_oid;
+    want_acl := COALESCE(rec.acl, acldefault('f', owner_oid));
+    SELECT count(*) INTO bad FROM (
+      (SELECT grantee, privilege_type, is_grantable FROM aclexplode(want_acl)
+       EXCEPT
+       SELECT grantee, privilege_type, is_grantable
+         FROM aclexplode(COALESCE(cur_acl, acldefault('f', owner_oid))))
+      UNION ALL
+      (SELECT grantee, privilege_type, is_grantable
+         FROM aclexplode(COALESCE(cur_acl, acldefault('f', owner_oid)))
+       EXCEPT
+       SELECT grantee, privilege_type, is_grantable FROM aclexplode(want_acl))
+    ) AS d;
+    IF bad > 0 THEN
+      RAISE EXCEPTION 'rollback ACL mismatch for function % (% differing grants)', rec.obj_key, bad;
+    END IF;
+  END LOOP;
+
+  FOR rec IN EXECUTE format(
+    'SELECT obj_kind, obj_key, acl, reloptions FROM %s WHERE obj_kind = %L ORDER BY obj_key', cap, 'relation'
+  ) LOOP
+    obj_oid := to_regclass(rec.obj_key);
+    CONTINUE WHEN obj_oid IS NULL;
+    SELECT c.relowner, c.relacl INTO owner_oid, cur_acl
+      FROM pg_class c WHERE c.oid = obj_oid;
+    want_acl := COALESCE(rec.acl, acldefault('r', owner_oid));
+    SELECT count(*) INTO bad FROM (
+      (SELECT grantee, privilege_type, is_grantable FROM aclexplode(want_acl)
+       EXCEPT
+       SELECT grantee, privilege_type, is_grantable
+         FROM aclexplode(COALESCE(cur_acl, acldefault('r', owner_oid))))
+      UNION ALL
+      (SELECT grantee, privilege_type, is_grantable
+         FROM aclexplode(COALESCE(cur_acl, acldefault('r', owner_oid)))
+       EXCEPT
+       SELECT grantee, privilege_type, is_grantable FROM aclexplode(want_acl))
+    ) AS d;
+    IF bad > 0 THEN
+      RAISE EXCEPTION 'rollback ACL mismatch for relation % (% differing grants)', rec.obj_key, bad;
+    END IF;
+    IF (SELECT c.relkind FROM pg_class c WHERE c.oid = obj_oid) = 'v' THEN
+      SELECT COALESCE(bool_or(lower(split_part(u, '=', 2)) IN ('true','on','1','yes')), false)
+        INTO cap_inv
+        FROM unnest(rec.reloptions) AS u WHERE u LIKE 'security_invoker=%';
+      SELECT c.reloptions INTO cur_opts FROM pg_class c WHERE c.oid = obj_oid;
+      SELECT COALESCE(bool_or(lower(split_part(u, '=', 2)) IN ('true','on','1','yes')), false)
+        INTO cur_inv
+        FROM unnest(cur_opts) AS u WHERE u LIKE 'security_invoker=%';
+      IF cur_inv IS DISTINCT FROM cap_inv THEN
+        RAISE EXCEPTION 'rollback security_invoker mismatch for view % (wanted %, got %)',
+          rec.obj_key, cap_inv, cur_inv;
+      END IF;
+    END IF;
+  END LOOP;
+END
+$do$;
 DO $do$
 DECLARE r text;
 BEGIN
+  IF to_regclass('supabase_migrations.privilege_hardening_acl_20261215000000') IS NOT NULL THEN RETURN; END IF;
   FOREACH r IN ARRAY ARRAY[
     'public.grant_tool_credits(uuid,integer,text,text)' ,
     'public.consume_tool_credits(uuid,text,text)' ,
@@ -211,6 +401,7 @@ $do$;
 DO $do$
 DECLARE t text;
 BEGIN
+  IF to_regclass('supabase_migrations.privilege_hardening_acl_20261215000000') IS NOT NULL THEN RETURN; END IF;
   FOREACH t IN ARRAY ARRAY[
     'public.ai_documents' ,
     'public.ai_security_analysis' ,
@@ -264,6 +455,7 @@ $do$;
 DO $do$
 DECLARE v text;
 BEGIN
+  IF to_regclass('supabase_migrations.privilege_hardening_acl_20261215000000') IS NOT NULL THEN RETURN; END IF;
   FOREACH v IN ARRAY ARRAY[
     'public.service_admin_amendment_queue' ,
     'public.service_customer_amendment_queue' ,
@@ -276,11 +468,7 @@ BEGIN
   END LOOP;
 END
 $do$;
--- Note: Section C of the forward migration also revoked anon EXECUTE on the
--- remaining public routines. Those were granted to anon via the project-wide
--- default ACL; this rollback does not re-grant them individually. Capture the
--- original per-function ACLs before applying (see
--- docs/CREDIT_RPC_PRIVILEGE_HARDENING_ROLLBACK.md section 2) if a byte-exact
--- restore of every routine is required.
+-- Drop the exact-restore capture table (private to supabase_migrations).
+DROP TABLE IF EXISTS supabase_migrations.privilege_hardening_acl_20261215000000;
 DELETE FROM supabase_migrations.schema_migrations WHERE version = '20261215000000';
 COMMIT;
