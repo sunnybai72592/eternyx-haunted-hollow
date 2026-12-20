@@ -55,7 +55,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Node.js 22 for local safety checks only
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify isolated stage target, all required function source handlers and explicit JWT policy

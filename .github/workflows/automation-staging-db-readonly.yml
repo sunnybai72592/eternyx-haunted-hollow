@@ -38,7 +38,7 @@ jobs:
       - name: Check out the reviewed, read-only diagnostic
         uses: actions/checkout@v4
       - name: Set up Node.js 22 for offline input verification
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Validate explicit staging target BEFORE accessing credentials

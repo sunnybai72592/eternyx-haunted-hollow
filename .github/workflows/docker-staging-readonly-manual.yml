@@ -65,7 +65,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Fail closed before any network request if protected pins disagree
