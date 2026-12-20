@@ -56,6 +56,10 @@ jobs:
         run: npm run typecheck
       - name: Run utility tests
         run: npm test
+      - name: Verify privilege-hardening migration matches its generated manifest
+        run: |
+          node scripts/privilege-hardening-generate-migration.mjs --check
+          node --test tests/credit-rpc-privilege-hardening.test.mjs
       - name: Validate Automation runtime source and JWT policy inventory (offline only)
         run: node scripts/automation-runtime-readiness.mjs --source-check
       - name: Inventory Workspace release-critical SQL, smoke tests, and CI wiring (offline only)
