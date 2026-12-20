@@ -17,6 +17,19 @@ CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE SCHEMA IF NOT EXISTS storage;
 
+-- Supabase migration history. Every real project ships this schema and table,
+-- and the applied migrations record their version into it. Mirror the structure
+-- the Supabase CLI creates so the history INSERT behaves identically to the live
+-- project: version is the primary key, name is the migration name, statements is
+-- the captured SQL (nullable), created_at is the apply timestamp.
+CREATE SCHEMA IF NOT EXISTS supabase_migrations;
+CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (
+  version text PRIMARY KEY,
+  name text,
+  statements text[],
+  created_at timestamp with time zone DEFAULT now()
+);
+
 -- Extensions the baseline expects a fresh Supabase project to ship.
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;

@@ -109,7 +109,7 @@ test("the production Worker builds with build:production while staging stays on 
   const prod=JSON.parse(readFileSync(new URL("../wrangler.preview.jsonc",import.meta.url),"utf8"));
   const staging=JSON.parse(readFileSync(new URL("../wrangler.staging.jsonc",import.meta.url),"utf8"));
   assert.equal(prod.name,"eternyx-haunted-hollow");
-  assert.equal(prod.build.command,"npm run build:production");
+  assert.equal(prod.build.command,"node scripts/build-cloudflare-configured.mjs");
   assert.equal(staging.name,"eternyx-staging");
   assert.equal(staging.build.command,"npm run build:staging");
   assert.notEqual(prod.build.command,staging.build.command,"environments must not share a build command");
