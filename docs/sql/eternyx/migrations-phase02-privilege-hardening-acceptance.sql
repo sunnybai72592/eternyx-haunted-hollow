@@ -63,6 +63,13 @@ INSERT INTO auth.users(id,email) VALUES
   ('33333333-3333-3333-3333-333333333333','victim@example.test')
   ON CONFLICT (id) DO NOTHING;
 
+-- The actor used by the service_role positive path (section 3) and the RLS
+-- checks (sections 7-8). credit_accounts.user_id and credit_ledger.user_id both
+-- reference auth.users(id), so the actor must exist there before any grant.
+INSERT INTO auth.users(id,email) VALUES
+  ('11111111-1111-1111-1111-111111111111','actor@example.test')
+  ON CONFLICT (id) DO NOTHING;
+
 SET request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 SET ROLE authenticated;
 DO $$ BEGIN
@@ -84,7 +91,11 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
--- Anonymous cannot execute any of the four either.
+-- Anonymous cannot execute any of the four either. Run this under SET ROLE anon
+-- (never as the bootstrap superuser, whose BYPASSRLS/ownership would make the
+-- call succeed) so the denial is exercised against the anon role's real
+-- privileges. RESET ROLE restores the original bootstrap role afterwards.
+SET ROLE anon;
 DO $$ BEGIN
   BEGIN PERFORM public.grant_tool_credits('33333333-3333-3333-3333-333333333333',1,'a','a');
     ASSERT false, 'anon must not execute grant_tool_credits';
@@ -92,7 +103,14 @@ DO $$ BEGIN
   BEGIN PERFORM public.refund_tool_credits('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-000000000000');
     ASSERT false, 'anon must not execute refund_tool_credits';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM public.consume_tool_credits('33333333-3333-3333-3333-333333333333','video','k');
+    ASSERT false, 'anon must not execute consume_tool_credits';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM public.get_credit_snapshot('33333333-3333-3333-3333-333333333333');
+    ASSERT false, 'anon must not read another account snapshot';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
+RESET ROLE;
 
 -- ---------------------------------------------------------------------------
 -- 3. Positive: service_role can still run the credit workflow end-to-end.
@@ -151,7 +169,7 @@ END $$;
 DO $$
 DECLARE leak text;
 BEGIN
-  SELECT string_agg(tablename, ', ')
+  SELECT string_agg(table_name, ', ')
   INTO leak
   FROM information_schema.role_table_grants
   WHERE grantee='anon' AND table_schema='public';
