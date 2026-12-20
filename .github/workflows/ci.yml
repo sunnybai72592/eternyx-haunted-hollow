@@ -25,6 +25,24 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Set up Bun (matches Cloudflare Workers Builds)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Verify bun lockfile matches package.json (Cloudflare builds use bun --frozen-lockfile)
+        # Cloudflare Workers Builds installs with `bun install --frozen-lockfile`
+        # against the committed bun.lockb. If package.json changes without
+        # regenerating bun.lockb, the production build fails at install before
+        # compiling (see docs/DEPLOYMENT_RUNBOOK.md). This runs the same command
+        # so drift fails here, not in production. (`--dry-run` does NOT detect
+        # this drift; the real install command does.) Runs before `npm ci`, which
+        # then replaces node_modules with the npm tree used by later steps.
+        run: |
+          bun --version
+          bun install --frozen-lockfile || {
+            echo "::error::bun.lockb is out of sync with package.json. Run 'bun install' and commit bun.lockb.";
+            exit 1;
+          }
       - name: Install dependencies
         run: npm ci
       - name: Audit dependencies for known vulnerabilities

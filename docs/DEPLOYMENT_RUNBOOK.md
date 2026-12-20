@@ -19,6 +19,25 @@ project/URL or a non-public key; `build:staging` refuses any non-staging project
 and requires an `sb_publishable_…` key. So a wrong-backend *artifact* cannot be
 produced even if a dashboard value drifts.
 
+## Dependency lockfiles: keep `bun.lockb` in sync
+
+Cloudflare Workers Builds installs with **`bun install --frozen-lockfile`**,
+against the committed `bun.lockb`. This repo also keeps `package-lock.json` for
+npm/CI, so **any dependency change must update both lockfiles**. If `package.json`
+changes without `bun.lockb`, the production build fails at install with
+`error: lockfile had changes, but lockfile is frozen` before any compile step
+(this happened to build `afe90873` for commit `60c88e9b`, and was fixed by
+regenerating `bun.lockb` and pushing `cebfc3c5`, which built successfully as
+`cb9542e8`).
+
+```bash
+# after editing package.json
+npm install                 # updates package-lock.json
+bun install                 # updates bun.lockb (do NOT omit)
+bun install --frozen-lockfile   # verify CI's exact install path succeeds
+```
+
+
 ## How to inspect the current config (read-only)
 
 ```bash
