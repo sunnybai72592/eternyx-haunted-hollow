@@ -37,6 +37,10 @@ function readAll(p) {
   return readFileSync(p, "utf8");
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 test("migration file exists and is a single transaction", () => {
   const sql = readAll(MIGRATION);
   assert.match(sql, /^\s*BEGIN;/m);
@@ -62,7 +66,7 @@ test("all four credit RPCs are revoked from anon and authenticated and granted t
 test("migration never grants the credit RPCs to anon or authenticated", () => {
   const sql = readAll(MIGRATION);
   for (const sig of CREDIT_SIGS) {
-    const escaped = sig.replace(/[().]/g, "\\$&");
+    const escaped = escapeRegExp(sig);
     const bad = new RegExp(`GRANT[^;]*ON FUNCTION\\s+${escaped}[^;]*TO[^;]*\\b(anon|authenticated)\\b`, "i");
     assert.ok(!bad.test(sql), `migration must not grant ${sig} to anon/authenticated`);
   }
@@ -225,7 +229,7 @@ test("migration does not enable security_invoker on materialized views", () => {
 test("migration never grants anon/authenticated/PUBLIC on the views", () => {
   const sql = readAll(MIGRATION);
   for (const v of VIEWS) {
-    const escaped = v.replace(/[.]/g, "\\.");
+    const escaped = escapeRegExp(v);
     const bad = new RegExp(`GRANT[^;]*ON (TABLE|VIEW)\\s+${escaped}[^;]*TO[^;]*\\b(anon|authenticated|PUBLIC)\\b`, "i");
     assert.ok(!bad.test(sql), `migration must not grant ${v} to anon/authenticated/PUBLIC`);
   }

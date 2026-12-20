@@ -101,6 +101,37 @@ jobs:
           run < supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql > /dev/null
           run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
 
+          echo "== 4e. negative control: granting anon EXECUTE must fail hardening acceptance =="
+          set +e
+          negative_output=$(
+            {
+              printf '%s\n' '\set ON_ERROR_STOP on'
+              printf '%s\n' 'BEGIN;'
+              printf '%s\n' 'GRANT EXECUTE ON FUNCTION public.grant_tool_credits(uuid,integer,text,text) TO anon;'
+              cat docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+              printf '%s\n' 'ROLLBACK;'
+            } | run 2>&1
+          )
+          negative_status=$?
+          set -e
+          if [ "$negative_status" -eq 0 ]; then
+            echo "Negative control failed: acceptance passed while anon could execute grant_tool_credits"
+            exit 1
+          fi
+          printf '%s\n' "$negative_output"
+          if ! printf '%s\n' "$negative_output" | grep -Fq "anon must NOT execute public.grant_tool_credits(uuid,integer,text,text)"; then
+            echo "Negative control failed: acceptance did not fail for the intended anon EXECUTE assertion"
+            exit 1
+          fi
+          echo "== 4f. negative control cleanup: transaction rolled back; anon denial restored; acceptance passes =="
+          run <<'SQL'
+          DO $$ BEGIN
+            ASSERT NOT has_function_privilege('anon','public.grant_tool_credits(uuid,integer,text,text)','EXECUTE'),
+              'negative control cleanup must restore anon EXECUTE denial';
+          END $$;
+          SQL
+          run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+
           echo "== 5. acceptance assertions (objects, RPC posture, ledger isolation, RLS) =="
           run < docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql
 
