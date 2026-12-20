@@ -168,14 +168,18 @@ from the Section C revoke.
   no anon table privileges, RLS isolation.
 * Disposable PG17 replay workflow
   (`.github/workflows/migrations-pg17-disposable-replay.yml`) applies, asserts,
-  re-asserts (idempotency), rolls back, verifies the rollback restored anon
-  grants and cleared `security_invoker`, then re-applies and re-asserts.
+  re-asserts (idempotency), runs a negative control inside a rolled-back
+  transaction (temporarily granting `anon` EXECUTE on `grant_tool_credits` must
+  make acceptance fail with the intended assertion, and cleanup must restore the
+  denial), rolls back, verifies the rollback restored anon grants and cleared
+  `security_invoker`, then re-applies and re-asserts.
 
 The full replay (bootstrap → baseline → ledger → retire → hardening →
-acceptance → idempotent re-apply → rollback → assertions → re-apply →
-acceptance) was executed locally on a disposable PostgreSQL 17 cluster and also
-runs in CI via the disposable replay workflow. Instance-local execution is not
-a substitute for the GitHub Actions run on the remediated commit.
+acceptance → idempotent re-apply → negative control → rollback → assertions →
+re-apply → acceptance) was executed locally on a disposable PostgreSQL 17
+cluster and also runs in CI via the disposable replay workflow. Instance-local
+execution is not a substitute for the GitHub Actions run on the remediated
+commit.
 
 ## 6. Rollback
 
