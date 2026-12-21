@@ -7,12 +7,14 @@ dist-ssr/
 coverage/
 *.tsbuildinfo
 
-# Lovable requires the root .env file to be committed for VITE_* build-time values.
-# Only put public VITE_* values in .env; never put private credentials here.
+# Never commit the local .env. VITE_* build-time values are supplied by the
+# build environment (Cloudflare Workers) or CI repository variables. Only public
+# VITE_* values belong in these files; never put private credentials here.
 .env
-!.env
 .env.*
 !.env.example
+!.env.development
+!.env.production
 *.local
 
 # Logs

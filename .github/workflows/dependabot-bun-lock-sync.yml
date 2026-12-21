@@ -1,0 +1,139 @@
+name: Dependabot bun lockfile sync
+
+# Dependabot (npm ecosystem) updates package.json and package-lock.json only.
+# This repo also commits a binary bun.lockb, and both CI and Cloudflare Workers
+# Builds install with `bun install --frozen-lockfile` against it (see
+# docs/DEPLOYMENT_RUNBOOK.md). Without regenerating bun.lockb, every npm
+# dependency bump fails "Verify bun lockfile matches package.json" with
+# `lockfile had changes, but lockfile is frozen`.
+#
+# This workflow regenerates bun.lockb on Dependabot branches and commits it back
+# to the PR branch. It only touches package.json-driven bumps; github-actions
+# version bumps do not change package.json and regenerate to a no-op.
+#
+# Run manually with workflow_dispatch (inputs.branch) to fix an existing
+# Dependabot PR without waiting for a new push to its branch.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Dependabot branch to sync (e.g. dependabot/npm_and_yarn/...) or PR number"
+        required: true
+
+# Dependabot-triggered runs receive a read-only GITHUB_TOKEN by default. Escalate
+# so the job can push the refreshed lockfile back to the PR branch and dispatch CI.
+permissions:
+  contents: write
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: dependabot-bun-lock-sync-${{ github.event.pull_request.number || github.event.inputs.branch }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    # Match the PR author, not github.actor: approving a Dependabot run for a
+    # first-time contributor (this repo's approval policy) rewrites the actor to
+    # github-actions[bot], which would otherwise skip every real Dependabot PR.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.user.login == 'dependabot[bot]' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Resolve the branch to sync
+        id: target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_BRANCH: ${{ github.event.inputs.branch }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ref="$INPUT_BRANCH"
+            # Accept a PR number as a convenience.
+            if printf '%s' "$ref" | grep -Eq '^[0-9]+$'; then
+              ref=$(gh pr view "$ref" --repo "${{ github.repository }}" --json headRefName --jq .headRefName)
+            fi
+          else
+            ref="$HEAD_REF"
+          fi
+          case "$ref" in
+            dependabot/*) ;;
+            *) echo "::error::Refusing to sync non-Dependabot branch: $ref"; exit 1 ;;
+          esac
+          echo "branch=$ref" >> "$GITHUB_OUTPUT"
+          echo "Syncing branch: $ref"
+
+      - name: Check out the Dependabot branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          # Escalated token so the commit push below is authorized.
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Bun (matches Cloudflare Workers Builds)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Detect whether bun.lockb is out of sync
+        id: drift
+        run: |
+          set -euo pipefail
+          if bun install --frozen-lockfile --ignore-scripts >/dev/null 2>&1; then
+            echo "out_of_sync=false" >> "$GITHUB_OUTPUT"
+            echo "bun.lockb already matches package.json; nothing to do."
+          else
+            echo "out_of_sync=true" >> "$GITHUB_OUTPUT"
+            echo "bun.lockb is out of sync; regenerating."
+          fi
+
+      - name: Regenerate bun.lockb and prove it is now frozen-clean
+        if: steps.drift.outputs.out_of_sync == 'true'
+        run: |
+          set -euo pipefail
+          bun install --ignore-scripts
+          # Never commit a lockfile that the real build would still reject.
+          bun install --frozen-lockfile --ignore-scripts
+
+      - name: Commit and push the refreshed lockfile
+        id: commit
+        if: steps.drift.outputs.out_of_sync == 'true'
+        env:
+          BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- bun.lockb; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "Regeneration changed nothing; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lockb
+          git commit -m "chore(deps): regenerate bun.lockb to match package.json"
+          git push origin "HEAD:${BRANCH}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Re-trigger CI on the updated commit
+        # A push made with GITHUB_TOKEN does not start new workflow runs
+        # (loop prevention), but workflow_dispatch is exempt, so dispatch CI
+        # explicitly. This requires `workflow_dispatch` in the ci.yml of the
+        # dispatched ref; branches cut before that was added to main cannot be
+        # dispatched. In that case the lockfile commit still landed and
+        # Cloudflare Workers Builds (a separate GitHub App push) rebuilds the
+        # branch, so warn instead of failing the sync job.
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --repo "${{ github.repository }}" --ref "$BRANCH" || \
+            echo "::warning::Could not dispatch ci.yml on ${BRANCH} (branch likely predates workflow_dispatch). Rebasing the PR onto main will allow CI to re-run."

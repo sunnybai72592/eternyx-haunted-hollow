@@ -2,11 +2,30 @@ import LineWorkflow from "@/components/LineWorkflow";
 import AutomationWorkflowStudio from "@/components/AutomationWorkflowStudio";
 import { Link } from "react-router-dom";
 import WorkspaceCaptureLink from "@/components/workspace/WorkspaceCaptureLink";
+import ToolGroupDirectory from "@/components/tools/ToolGroupNav";
 import { ecosystemPillars } from "@/data/ecosystem";
 
-const links: Record<string, [string, string][]> = {
-  integrations: [["GitHub repository hub", "/developer-studio/github-hub"], ["API workbench", "/developer-studio/api-workbench"], ["Deployment intelligence", "/developer-studio/deployment-intelligence"]],
-  automation: [["GitHub Actions", "/developer-studio/github-actions"], ["Agent studio", "/ai-arsenal/agents"]],
+type PillarLink = { title: string; to: string };
+const linkGroups: Record<string, { id: string; title: string; summary: string; items: PillarLink[] }[]> = {
+  integrations: [{
+    id: "connected",
+    title: "Connected workspaces",
+    summary: "Repository, API and deployment tooling.",
+    items: [
+      { title: "GitHub repository hub", to: "/developer-studio/github-hub" },
+      { title: "API workbench", to: "/developer-studio/api-workbench" },
+      { title: "Deployment intelligence", to: "/developer-studio/deployment-intelligence" },
+    ],
+  }],
+  automation: [{
+    id: "pipelines",
+    title: "Pipeline & agent tooling",
+    summary: "Build pipelines and run agent workflows.",
+    items: [
+      { title: "GitHub Actions", to: "/developer-studio/github-actions" },
+      { title: "Agent studio", to: "/ai-arsenal/agents" },
+    ],
+  }],
 };
 
 export default function EcosystemPillarPage({ pillarId }: { pillarId: string }) {
@@ -22,8 +41,16 @@ export default function EcosystemPillarPage({ pillarId }: { pillarId: string }) 
       <AutomationWorkflowStudio />
       <section aria-labelledby="quick-cleaner-heading" className="min-w-0 space-y-3"><h2 id="quick-cleaner-heading" className="text-[length:var(--eternyx-type-h1)] font-semibold">Quick list cleaner</h2><p className="text-base leading-relaxed text-muted-foreground">Prefer one-step cleanup? The original list cleaner and its local Workspace saving remain available.</p><LineWorkflow /></section>
     </>}
-    <nav aria-label={pillar.title + " related tools"} className="grid gap-3 sm:grid-cols-2">
-      {links[pillarId]?.map(([label, path]) => <Link key={path} to={path} state={{ fromPillar: pillarId }} className="flex min-h-11 items-center rounded-xl border border-border bg-card p-5 font-medium text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</Link>)}
-    </nav>
+    {linkGroups[pillarId] && (
+      <ToolGroupDirectory
+        label={pillar.title + " related tools"}
+        idPrefix={pillarId + "-group"}
+        groups={linkGroups[pillarId]}
+        getKey={(item) => item.to}
+        renderItem={(item) => (
+          <Link to={item.to} state={{ fromPillar: pillarId }} className="flex min-h-11 w-full min-w-0 items-center rounded-xl border border-border bg-card p-5 font-medium text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.title}</Link>
+        )}
+      />
+    )}
   </div>;
 }

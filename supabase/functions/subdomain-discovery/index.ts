@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// @ts-expect-error Deno resolves the shared JavaScript module at runtime.
+import { normalizeScanHostname } from "../_shared/web-scan-safety.mjs";
 
 const CT_TIMEOUT_MS = 10000;
 const CT_RESPONSE_LIMIT_BYTES = 1024 * 1024;
@@ -48,11 +50,10 @@ serve(async (req) => {
       return json({ error: "Request body must be valid JSON and no larger than 8 KB" }, 400);
     }
 
-    const domain = typeof body.domain === "string"
-      ? body.domain.trim().toLowerCase().replace(/\.$/, "")
-      : "";
-    const domainRegex = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-    if (!domainRegex.test(domain)) {
+    let domain = "";
+    try {
+      domain = normalizeScanHostname(body.domain);
+    } catch {
       return json({ error: "Enter a valid public root domain name" }, 400);
     }
 

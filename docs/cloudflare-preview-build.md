@@ -13,7 +13,11 @@ non-production branch/preview deploy command in Cloudflare Builds to:
     npx --yes wrangler@4.169.0 preview --config wrangler.preview.jsonc
 
 Set the non-production build command to npm run build:staging if separately
-configurable (the explicit config also calls this guard). Configure preview
+configurable. The explicit config's build command is
+`node scripts/build-cloudflare-configured.mjs`, which dispatches to the guarded
+production or staging build from the exact backend environment and fails closed
+when the target is ambiguous, so a branch preview built with staging variables
+never runs the production-only guard. Configure preview
 build-time VITE_SUPABASE_PROJECT_ID and VITE_SUPABASE_URL to the exact
 isolated staging project and VITE_SUPABASE_PUBLISHABLE_KEY to that project's
 modern public browser key, as documented in cloudflare-staging-deploy.md.
@@ -23,8 +27,10 @@ Worker instead; do not alter production variables to make a preview pass.
 
 The explicit config uses static dist, SPA fallback, no Worker script,
 routes, runtime bindings or additional resources, and an empty previews
-block. Only invoke it with the preview subcommand, never deploy. It is not
-a default config and does not change production or staging deploy commands.
+block. It is shared with the production deploy, so its build dispatcher still
+requires the exact production environment for production builds and the exact
+staging environment for previews, failing closed otherwise. It is not a default
+config and does not change production or staging deploy commands.
 The existing staging asset guard requires explicit staging environment
 values and rejects known production references and private-key patterns.
 This is defense in depth, not a comprehensive integration isolation audit.

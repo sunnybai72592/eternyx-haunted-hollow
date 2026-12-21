@@ -1,4 +1,6 @@
 import { admitScanner } from "../_shared/scanner-admission.mjs";
+// @ts-expect-error Deno resolves the shared JavaScript module at runtime.
+import { normalizeScanHostname } from "../_shared/web-scan-safety.mjs";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // @ts-expect-error Deno resolves the shared JavaScript module at runtime.
@@ -278,26 +280,11 @@ async function performSSLAnalysis(hostname: string): Promise<SSLResult> {
 }
 
 function validatePublicHostname(input: unknown): string | null {
-  if (typeof input !== "string") return null;
-  const hostname = input.trim().toLowerCase().replace(/\.$/, "");
-  if (!hostname || hostname.length > 253 || hostname.includes("://") || /[/?#:\s\\]/.test(hostname)) return null;
-  if (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname.endsWith(".local") ||
-    hostname.endsWith(".internal") ||
-    hostname.endsWith(".test") ||
-    hostname.endsWith(".example") ||
-    hostname.endsWith(".invalid")
-  ) return null;
-  // Accept DNS names only. IP literals (including IPv6) are deliberately rejected.
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return null;
-  const labels = hostname.split(".");
-  if (labels.length < 2 || labels.some((label) =>
-    label.length < 1 || label.length > 63 ||
-    !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
-  )) return null;
-  return hostname;
+  try {
+    return normalizeScanHostname(input);
+  } catch {
+    return null;
+  }
 }
 
 function generateSSLRecommendations(

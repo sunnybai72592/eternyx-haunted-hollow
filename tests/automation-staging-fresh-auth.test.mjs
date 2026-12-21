@@ -339,8 +339,10 @@ test("protected workflows are pinned to actual Eternyx Staging and strip checkou
     assert.ok(w.includes("ETERNYX_AUTOMATION_STAGING_REF: mhodwvypfbxafamkrgsk"));
     assert.ok(w.includes("submodules: false"));
     assert.ok(w.includes("git config --local --unset-all http.https://github.com/.extraheader"));
-    assert.equal(w.split("actions/setup-node@v4").length,2);
-    assert.ok(w.indexOf("Strip checkout authorization")<w.indexOf("actions/setup-node@v4"));
+    // Version-agnostic: Dependabot bumps actions/setup-node independently.
+    const setupNode=[...w.matchAll(/actions\/setup-node@v\d+/g)];
+    assert.equal(setupNode.length,1);
+    assert.ok(w.indexOf("Strip checkout authorization")<setupNode[0].index);
   }
   const w=await readFile(path.join(root,".github/workflows/automation-staging-two-owner-http.yml"),"utf8");
   assert.ok(w.indexOf("Verify five credentialless denials")>w.indexOf("Independently verify the exact separate staging project"));

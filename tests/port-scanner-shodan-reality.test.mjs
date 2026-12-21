@@ -17,11 +17,9 @@ test("port lookup requires a verified user and a server-side Shodan key", async 
 
 test("port lookup accepts only public IPv4 and validates optional port filters", async () => {
   const source = await read("supabase/functions/port-scanner/index.ts");
-  assert.match(source, /function isPublicIPv4\(value: string\)/);
-  assert.match(source, /a === 10/);
-  assert.match(source, /a === 127/);
-  assert.match(source, /a === 169 && b === 254/);
-  assert.match(source, /a === 192 && b === 168/);
+  assert.match(source, /import \{ isPublicIPv4 \} from '\.\.\/_shared\/web-scan-safety\.mjs'/);
+  assert.match(source, /if \(!isPublicIPv4\(target\)\)/);
+  assert.doesNotMatch(source, /function isPublicIPv4\(value: string\)/, "must use the shared SSRF-safe validator");
   assert.match(source, /Number\.isInteger\(port\)/);
   assert.match(source, /requestedPorts\.length > 100/);
 });
