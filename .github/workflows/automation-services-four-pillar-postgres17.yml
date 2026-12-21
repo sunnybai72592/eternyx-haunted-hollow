@@ -37,7 +37,7 @@ jobs:
       MIRROR_PATH: /tmp/eternyx-combined-sql-mirror-${{ github.run_id }}-${{ github.run_attempt }}
       REPLAY_PLAN: /tmp/eternyx-combined-sql-mirror-${{ github.run_id }}-${{ github.run_attempt }}/ordered-replay.txt
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Node.js 22 for the offline planner
         uses: actions/setup-node@v4
         with:

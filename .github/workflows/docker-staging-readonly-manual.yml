@@ -61,7 +61,7 @@ jobs:
       ETERNYX_DOCKER_STAGING_OWNER_A_JWT: ${{ secrets.ETERNYX_DOCKER_STAGING_OWNER_A_JWT }}
       ETERNYX_DOCKER_STAGING_OWNER_B_JWT: ${{ secrets.ETERNYX_DOCKER_STAGING_OWNER_B_JWT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up Node.js 22
