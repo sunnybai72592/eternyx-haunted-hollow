@@ -5,6 +5,10 @@ on:
     branches: [main, "chore/**", "fix/**", "feat/**"]
   pull_request:
     branches: [main]
+  # Lets the Dependabot bun-lockfile sync workflow re-run CI after it commits
+  # the regenerated bun.lockb. Pushes made with GITHUB_TOKEN do not start new
+  # runs, but workflow_dispatch is exempt from that loop-prevention rule.
+  workflow_dispatch:
 
 permissions:
   contents: read
