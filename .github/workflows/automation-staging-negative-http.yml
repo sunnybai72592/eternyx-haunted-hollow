@@ -31,7 +31,7 @@ jobs:
       ETERNYX_AUTOMATION_PRODUCTION_REF: wcncuarekaofmfurbtbh
       ETERNYX_AUTOMATION_NEGATIVE_HTTP_CONSENT: "${{ inputs.negative_http_approval }}"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - name: Strip checkout authorization before executing repository code

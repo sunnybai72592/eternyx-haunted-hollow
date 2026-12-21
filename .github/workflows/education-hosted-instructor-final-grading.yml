@@ -51,7 +51,7 @@ jobs:
       ETERNYX_EDU_REVIEW_FINAL_MAX: ${{ vars.ETERNYX_EDU_REVIEW_FINAL_MAX }}
     steps:
       - name: Checkout only reviewed, nonproduction acceptance source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:

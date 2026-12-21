@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start disposable PostgreSQL without network access
         run: |
           docker run --detach --rm --network none --name eternyx-education-db-ci -e POSTGRES_PASSWORD=ci_synthetic_only postgres:17-alpine

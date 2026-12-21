@@ -34,7 +34,7 @@ jobs:
       ETERNYX_RLS_TEST_B_PASSWORD: ${{ secrets.ETERNYX_RLS_TEST_B_PASSWORD }}
     steps:
       - name: Checkout staging RLS test only
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:

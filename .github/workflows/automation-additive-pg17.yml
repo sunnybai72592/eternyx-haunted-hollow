@@ -31,7 +31,7 @@ jobs:
     steps:
       # Match the working repository checkout path: do not traverse submodules.
       # Strip the read-only token header before executing any repository code.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - name: Remove checkout authorization before executing repository code

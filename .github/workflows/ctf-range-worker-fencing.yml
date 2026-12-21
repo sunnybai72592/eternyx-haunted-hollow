@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 9
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Launch disposable networkless PostgreSQL
         run: |
           # Unique random secret per CI run; nothing hardcoded or committed.

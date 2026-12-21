@@ -28,7 +28,7 @@ jobs:
       ETERNYX_REMOTE_TARGET: ${{ inputs.target }}
     steps:
       - name: Checkout read-only test runner
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install isolated Python Playwright
         run: |
           python3 -m venv "$RUNNER_TEMP/eternyx-remote-browser"

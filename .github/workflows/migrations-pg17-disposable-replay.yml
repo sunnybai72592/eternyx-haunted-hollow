@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source code only
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Node 22 for deterministic static checks
         uses: actions/setup-node@v4
