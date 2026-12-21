@@ -12,12 +12,13 @@ test("passive subdomain discovery requires a verified user session", async () =>
   assert.match(source, /if \(authError \|\| !user\)/);
 });
 
-test("passive subdomain discovery validates a public root domain", async () => {
+test("passive subdomain discovery validates a public root domain via the shared guard", async () => {
   const source = await read("supabase/functions/subdomain-discovery/index.ts");
   assert.match(source, /body\.domain/);
-  assert.match(source, /domain\.trim\(\)\.toLowerCase\(\)/);
-  assert.match(source, /const domainRegex = \/\^\(\?=\.\{1,253\}\$\)/);
+  assert.match(source, /normalizeScanHostname\(body\.domain\)/);
+  assert.match(source, /from "\.\.\/_shared\/web-scan-safety\.mjs"/);
   assert.match(source, /Enter a valid public root domain name/);
+  assert.doesNotMatch(source, /const domainRegex =/);
 });
 
 test("subdomain discovery uses Certificate Transparency and clearly labels passive evidence", async () => {

@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+// @ts-expect-error Deno resolves the shared JavaScript module at runtime.
+import { isPublicIPv4 } from '../_shared/web-scan-safety.mjs'
 
 const SHODAN_TIMEOUT_MS = 12000;
 const SHODAN_RESPONSE_LIMIT_BYTES = 1024 * 1024;
@@ -264,28 +266,6 @@ serve(async (req) => {
     return json({ error: message }, 502)
   }
 })
-
-function isPublicIPv4(value: string): boolean {
-  const parts = value.split('.')
-  if (parts.length !== 4 || parts.some(part => !/^(0|[1-9]\d{0,2})$/.test(part))) return false
-  const octets = parts.map(Number)
-  if (octets.some(part => part > 255)) return false
-  const [a, b, c] = octets
-
-  if (a === 0 || a === 10 || a === 127 || a >= 224) return false
-  if (a === 100 && b >= 64 && b <= 127) return false
-  if (a === 169 && b === 254) return false
-  if (a === 172 && b >= 16 && b <= 31) return false
-  if (a === 192 && b === 0 && c === 0) return false
-  if (a === 192 && b === 0 && c === 2) return false
-  if (a === 192 && b === 88 && c === 99) return false
-  if (a === 192 && b === 168) return false
-  if (a === 198 && (b === 18 || b === 19)) return false
-  if (a === 198 && b === 51 && c === 100) return false
-  if (a === 203 && b === 0 && c === 113) return false
-  if (a === 255 && b === 255 && c === 255) return false
-  return true
-}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

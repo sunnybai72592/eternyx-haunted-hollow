@@ -4,16 +4,32 @@ import WorkspaceCaptureLink from "@/components/workspace/WorkspaceCaptureLink";
 import HostedCloudControlCenter from "@/components/cloud/HostedCloudControlCenter";
 import CloudProviderRegistry from "@/components/cloud/CloudProviderRegistry";
 import CloudCapacityReadout from "@/components/cloud/CloudCapacityReadout";
+import ToolGroupDirectory from "@/components/tools/ToolGroupNav";
 import { Cloud, Container, Network, ShieldCheck, Upload, Database, Workflow, GitBranch, Server, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { parseCloudSnapshot, MAX_SNAPSHOT_BYTES } from "@/lib/cloudInventoryUtils.mjs";
 
 type Snapshot = ReturnType<typeof parseCloudSnapshot>;
+type InfraTool = { title: string; detail: string; to: string; icon: typeof Container };
 const statusText = (ok: boolean) => ok ? "Collected on operator host" : "Unavailable at collection";
-const tools = [
-  { title: "Container configuration review", detail: "Local Dockerfile, Compose and Kubernetes manifest checks", to: "/developer-studio/container-infrastructure", icon: Container },
-  { title: "Deployment intelligence", detail: "Review deployment configuration before release", to: "/developer-studio/deployment-intelligence", icon: GitBranch },
-  { title: "GitHub integrations", detail: "Repository and development integration tools", to: "/developer-studio/github-hub", icon: Workflow },
-  { title: "API engineering", detail: "Build, test and debug requests", to: "/developer-studio/api-workbench", icon: Server },
+const toolGroups: { id: string; title: string; summary: string; items: InfraTool[] }[] = [
+  {
+    id: "containers",
+    title: "Container & deployment",
+    summary: "Review container configuration and release readiness.",
+    items: [
+      { title: "Container configuration review", detail: "Local Dockerfile, Compose and Kubernetes manifest checks", to: "/developer-studio/container-infrastructure", icon: Container },
+      { title: "Deployment intelligence", detail: "Review deployment configuration before release", to: "/developer-studio/deployment-intelligence", icon: GitBranch },
+    ],
+  },
+  {
+    id: "connected",
+    title: "Connected services",
+    summary: "Repository and API integration workspaces.",
+    items: [
+      { title: "GitHub integrations", detail: "Repository and development integration tools", to: "/developer-studio/github-hub", icon: Workflow },
+      { title: "API engineering", detail: "Build, test and debug requests", to: "/developer-studio/api-workbench", icon: Server },
+    ],
+  },
 ];
 
 export default function CloudIntegrations() {
@@ -145,9 +161,20 @@ export default function CloudIntegrations() {
     <section className="rounded-2xl border border-cyan-400/20 bg-card p-5 sm:p-7"><h2 className="text-xl font-semibold">Docker Operation Review</h2><p className="mt-2 text-sm text-muted-foreground">Account-owned start, stop and restart plans with explicit approval, short expiry, and audit events. Hosted execution is disabled until agent command delivery is independently secured.</p><Link to="/integrations/docker-control" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-cyan-500 px-4 font-semibold text-slate-950">Open operation review</Link></section>
     <section aria-labelledby="connections-title" className="space-y-4">
       <h2 id="connections-title" className="text-2xl font-semibold">Infrastructure workspaces</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {tools.map(({ title, detail, to, icon: Icon }) => <Link key={to} to={to} className="group rounded-xl border border-border bg-card p-5 hover:border-cyan-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"><div className="flex items-center gap-3"><Icon className="h-5 w-5 text-cyan-500" /><h3 className="font-semibold">{title}</h3><ArrowUpRight className="ml-auto h-4 w-4 text-muted-foreground group-hover:text-cyan-500" /></div><p className="mt-2 text-sm text-muted-foreground">{detail}</p></Link>)}
-      </div>
+      <ToolGroupDirectory
+        label="Jump to an infrastructure tool group"
+        idPrefix="integrations-group"
+        groups={toolGroups}
+        getKey={(tool) => tool.to}
+        renderItem={({ title, detail, to, icon: Icon }) => (
+          <Link to={to} className="group flex w-full min-w-0 rounded-xl border border-border bg-card p-5 hover:border-cyan-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+            <div className="w-full">
+              <div className="flex items-center gap-3"><Icon className="h-5 w-5 text-cyan-500" /><h3 className="font-semibold">{title}</h3><ArrowUpRight className="ml-auto h-4 w-4 text-muted-foreground group-hover:text-cyan-500" /></div>
+              <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
+            </div>
+          </Link>
+        )}
+      />
     </section>
     <section className="rounded-xl border border-border p-5">
       <h2 className="text-lg font-semibold">Next infrastructure milestone</h2>

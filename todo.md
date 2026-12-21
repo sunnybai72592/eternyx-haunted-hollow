@@ -41,9 +41,9 @@ typecheck 0 errors, 3023 tests passing, build succeeding).
 - [ ] Retire the remaining permissive legacy RLS policies that coexist with the newer restrictive ones (`projects` `USING (true)`, `threat_monitoring_events` readable by every authenticated user).
 - [ ] Upgrade `react-router-dom` 6 → 7 to clear the open-redirect advisory (see `docs/SECURITY_DEPENDENCY_EXCEPTIONS.md`).
 - [ ] Upgrade `zod` 3 → 4 to clear the memory-exhaustion advisory, as its own reviewed change.
-- [ ] Retire the 241 `no-explicit-any` warnings. They are non-blocking by design but should not accumulate.
-- [ ] Split the 750 kB main bundle (`manualChunks` or route-level splitting) and set a `chunkSizeWarningLimit`.
-- [ ] Add the browser test suite to `npm test`; the current glob (`tests/*.test.mjs`) does not recurse.
+- [ ] Retire the 287 `no-explicit-any` warnings (plus 87 `react-hooks/exhaustive-deps` and 9 `react-refresh` warnings). They are non-blocking by design but should not accumulate.
+- [ ] Split the 808 kB main bundle (`manualChunks` or route-level splitting) and set a `chunkSizeWarningLimit`.
+- [x] Browser acceptance coverage is a separate Python suite (`tests/browser/*.py`, `tests/ci/*.py`) run by its own runner; `npm test` intentionally stays node-only over `tests/*.test.mjs`. Keep both green in CI.
 - [ ] Delete or route the remaining unrouted pages that still contain simulated data (`src/pages/PerformanceOptimization.tsx`, `src/pages/DashboardGodMode.tsx`, `src/pages/BackendDevelopment.tsx` and the other files not referenced by `src/App.tsx`).
 
 ## 3. Next sprint
@@ -51,9 +51,9 @@ typecheck 0 errors, 3023 tests passing, build succeeding).
 - [ ] Rate limiting for the public contact form insert, which currently has an open insert policy with no limit.
 - [ ] Server-side rate limiting for the scanner Edge Functions, per account and per target.
 - [ ] Explicit SSRF protection (allowlist of resolvable targets) for the network tools.
-- [ ] Accessibility: `role="alert"` instead of `role="status"` for hard failures in `src/pages/AdminOverview.tsx`, and empty states for `src/pages/Education.tsx` and `src/pages/Profile.tsx`.
-- [ ] Replace the screen-reader detection heuristic in `src/components/AccessibilityProvider.tsx`; `window.speechSynthesis !== undefined` is true in almost every browser.
-- [ ] Add `aria-live` status regions to the Suspense fallback in `src/App.tsx`.
+- [x] Accessibility (verified in source): the admin activity feed announces partial loads with `role="status"` and a total failure with `role="alert"` (`src/pages/AdminOverview.tsx`, locked by `tests/admin-overview-live-regions.test.mjs`). `src/pages/Education.tsx` already renders an assessment empty state; `src/pages/Profile.tsx` is a settings form with no list that needs one.
+- [x] Screen-reader detection no longer treats `window.speechSynthesis` as proof of a screen reader; it keys off user agents that identify one (`src/components/AccessibilityProvider.tsx`, locked by `tests/accessibility-provider-detection.test.mjs`). The browser cannot expose real screen-reader state, so a manual preference still belongs in settings.
+- [x] Suspense fallback has a live region: `src/components/RouteTerminal.tsx` renders `<p role="status" className="sr-only">Loading …</p>`, which is what `src/App.tsx` uses as its fallback.
 - [ ] Convert the remaining unrouted legacy mock pages, or delete them.
 
 ## 4. Rules for this file

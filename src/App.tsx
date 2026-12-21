@@ -35,6 +35,7 @@ const DockerControlReview = lazy(() => import("./pages/DockerControlReview"));
 const CloudIntegrations = lazy(() => import("./pages/CloudIntegrations"));
 const AIArsenal = lazy(() => import("./pages/AIArsenal"));
 const AIVideoStudio = lazy(() => import("./pages/AIVideoStudio"));
+const VideoStudioPro = lazy(() => import("./pages/VideoStudioPro"));
 const AIImageStudio = lazy(() => import("./pages/AIImageStudio"));
 const AIWritingStudio = lazy(() => import("./pages/AIWritingStudio"));
 const AIAudioStudio = lazy(() => import("./pages/AIAudioStudio"));
@@ -130,6 +131,7 @@ const Education = lazy(() => import("./pages/Education"));
 const EducationHistory = lazy(() => import("./pages/EducationHistory"));
 const EducationPractice = lazy(() => import("./pages/EducationPractice"));
 const EducationStudyPaths = lazy(() => import("./pages/EducationStudyPaths"));
+const EducationDocumentTools = lazy(() => import("./pages/EducationDocumentTools"));
 const EducationLms = lazy(() => import("./pages/EducationLms"));
 const EducationLmsAnalytics = lazy(() => import("./pages/EducationLmsAnalytics"));
 const EducationLmsAdmin = lazy(() => import("./pages/EducationLmsAdmin"));
@@ -266,6 +268,7 @@ const AppContent = () => {
                         <Route path="/developer-studio/github-releases" element={<GitHubReleaseIntelligence />} />
                         <Route path="/ai-arsenal" element={<AIArsenal />} />
                         <Route path="/ai-arsenal/video" element={<RequireAuth><AIVideoStudio /></RequireAuth>} />
+                        <Route path="/ai-arsenal/video/editor" element={<RequireAuth><VideoStudioPro /></RequireAuth>} />
                         <Route path="/ai-arsenal/image" element={<RequireAuth><AIImageStudio /></RequireAuth>} />
                         <Route path="/ai-arsenal/writing" element={<RequireAuth><AIWritingStudio /></RequireAuth>} />
                         <Route path="/ai-arsenal/audio" element={<RequireAuth><AIAudioStudio /></RequireAuth>} />
@@ -333,6 +336,7 @@ const AppContent = () => {
                         <Route path="/education" element={<Education />} />
                         <Route path="/education/practice" element={<EducationPractice />} />
                         <Route path="/education/study-paths" element={<EducationStudyPaths />} />
+                        <Route path="/education/document-tools" element={<EducationDocumentTools />} />
                         <Route path="/education/courses/analytics" element={<RequireAuth><EducationLmsAnalytics /></RequireAuth>} />
                         <Route path="/education/courses" element={<RequireAuth><EducationLms /></RequireAuth>} />
                         <Route path="/education/history" element={<RequireAuth><EducationHistory /></RequireAuth>} />

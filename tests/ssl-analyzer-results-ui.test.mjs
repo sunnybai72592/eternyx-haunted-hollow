@@ -26,3 +26,11 @@ test("SSL/TLS results keep unknown checks distinct from negative checks", async 
   assert.match(source, /: 'Unknown'/);
   assert.match(source, /certificate_chain_valid/);
 });
+
+test("SSL analyzer validates hostnames through the shared SSRF guard", async () => {
+  const source = await readFile(new URL("../supabase/functions/ssl-analyzer/index.ts", import.meta.url), "utf8");
+
+  assert.match(source, /normalizeScanHostname\(input\)/);
+  assert.match(source, /from "\.\.\/_shared\/web-scan-safety\.mjs"/);
+  assert.doesNotMatch(source, /function validatePublicHostname\(input: unknown\): string \| null \{\n  if \(typeof input/);
+});
