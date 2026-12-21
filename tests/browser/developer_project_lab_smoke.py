@@ -669,8 +669,31 @@ def module_runtime_console(context):
         expect(frame).to_have_count(0)
         fixture.get_by_role("button",name="Run preview").click()
         expect(preview.locator("#counter")).to_have_text("41",timeout=15000)
-        preview.locator("#counter").click()
-        expect(preview.locator("#counter")).to_have_text("42")
+        # The React fixture registers its delegated click listener at render. A
+        # real pointer click is only delivered when the iframe is fully inside
+        # the viewport: if it straddles the bottom edge the click lands on the
+        # outer document and the counter never increments (observed as text
+        # remaining 41). Scroll it into view and require the outer hit-test to
+        # agree before clicking; no forced click, retry loop or timeout change.
+        frame.evaluate("(element) => element.scrollIntoView({block: 'center', inline: 'nearest'})")
+        counter=preview.locator("#counter")
+        expect(counter).to_be_visible()
+        isolated=frame.element_handle().content_frame()
+        assert isolated is not None, "Isolated preview iframe has no document"
+        isolated.wait_for_function("""() => {
+          const button = document.querySelector("#counter");
+          if (!button) return false;
+          const r = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+        }""", timeout=15000)
+        box=counter.bounding_box()
+        assert box is not None and box["width"] > 0 and box["height"] > 0
+        fixture.wait_for_function("""point => {
+          const target = document.querySelector('iframe[title="Isolated project preview"]');
+          return !!target && document.elementFromPoint(point.x, point.y) === target;
+        }""", arg={"x":box["x"]+box["width"]/2,"y":box["y"]+box["height"]/2}, timeout=10000)
+        counter.click()
+        expect(counter).to_have_text("42")
         assert frame.get_attribute("sandbox")=="allow-scripts"
         assert "connect-src 'none'" in frame.get_attribute("srcdoc")
         fixture.get_by_role("button",name="Stop preview").click()

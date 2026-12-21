@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import ToolGroupDirectory from "@/components/tools/ToolGroupNav";
 
 type Destination = {
   name: string;
@@ -554,55 +555,39 @@ const CybersecurityHub = () => {
             </div>
           </div>
 
-          <nav aria-label="Jump to a workbench group" className="flex flex-wrap gap-2">
-            {groupedDestinations.map((group) => (
-              <a key={group.id} href={`#cyber-group-${group.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card/70 px-3.5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                {group.title}<span className="font-mono text-sm text-primary">{group.items.length}</span>
-              </a>
-            ))}
-          </nav>
-
-          <div className="space-y-10">
-            {groupedDestinations.map((group, groupIndex) => (
-              <div key={group.id} id={`cyber-group-${group.id}`} className="scroll-mt-28 space-y-4">
-                <div className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-baseline sm:justify-between">
-                  <h3 className="flex items-baseline gap-3 text-xl font-semibold tracking-tight text-foreground">
-                    <span className="font-mono text-sm text-primary">0{groupIndex + 1}</span>{group.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{group.summary}</p>
-                </div>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {group.items.map((destination) => {
-                    const Icon = destination.icon;
-                    return (
-                      <Link
-                        key={destination.href}
-                        to={destination.href}
-                        className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card/80 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary"><Icon className="h-5 w-5" /></span>
-                          <Badge variant="outline" className={destination.mode === "Deployment-gated" ? "border-amber-300/30 text-amber-200" : "border-border text-primary"}>{destination.mode}</Badge>
-                        </div>
-                        <h4 className="mt-4 text-lg font-semibold leading-snug text-foreground">{destination.name}</h4>
-                        <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{destination.description}</p>
-                        <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground/80" title={destination.limitation}><span className="font-semibold text-foreground/80">Scope: </span>{destination.limitation}</p>
-                        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
-                          <span>{destination.category} · {destination.kind}</span>
-                          <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" />
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            {filteredDestinations.length === 0 && (
-              <div className="col-span-full rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                No workbenches match the current search and execution filter. Clear the search or select another execution type.
-              </div>
-            )}
-          </div>
+          {filteredDestinations.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              No workbenches match the current search and execution filter. Clear the search or select another execution type.
+            </div>
+          ) : (
+            <ToolGroupDirectory
+              label="Jump to a workbench group"
+              idPrefix="cyber-group"
+              groups={groupedDestinations}
+              getKey={(destination) => destination.href}
+              renderItem={(destination) => {
+                const Icon = destination.icon;
+                return (
+                  <Link
+                    to={destination.href}
+                    className="group flex w-full min-w-0 flex-col rounded-2xl border border-border bg-card/80 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary"><Icon className="h-5 w-5" /></span>
+                      <Badge variant="outline" className={destination.mode === "Deployment-gated" ? "border-amber-300/30 text-amber-200" : "border-border text-primary"}>{destination.mode}</Badge>
+                    </div>
+                    <h4 className="mt-4 text-lg font-semibold leading-snug text-foreground">{destination.name}</h4>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{destination.description}</p>
+                    <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground/80" title={destination.limitation}><span className="font-semibold text-foreground/80">Scope: </span>{destination.limitation}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
+                      <span>{destination.category} · {destination.kind}</span>
+                      <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                );
+              }}
+            />
+          )}
         </section>
 
         <section aria-labelledby="cyber-journey-heading" className="space-y-5">

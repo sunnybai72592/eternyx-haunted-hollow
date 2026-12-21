@@ -6,7 +6,7 @@
     "not_found_handling": "single-page-application"
   },
   "build": {
-    "command": "npm run build:staging"
+    "command": "node scripts/build-cloudflare-configured.mjs"
   },
   "previews": {}
 }
