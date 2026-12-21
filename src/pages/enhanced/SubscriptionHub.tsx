@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import SubscriptionTiers from '@/components/enhanced/SubscriptionTiers';
 import { SubscriptionManager } from '@/components/SubscriptionManager';
+import CreditLedger from '@/components/CreditLedger';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
@@ -204,6 +205,7 @@ export default function SubscriptionHub() {
                     </ul>
                   )}
                 </Card>
+                <CreditLedger />
               </>
             )}
           </TabsContent>

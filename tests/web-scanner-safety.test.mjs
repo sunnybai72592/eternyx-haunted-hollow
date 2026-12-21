@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPublicIPv4, isPublicIPv6, isPublicIpAddress, normalizeWebTarget } from '../supabase/functions/_shared/web-scan-safety.mjs';
+import { isPublicIPv4, isPublicIPv6, isPublicIpAddress, normalizeWebTarget, normalizeScanHostname } from '../supabase/functions/_shared/web-scan-safety.mjs';
+
+test('normalizeScanHostname accepts public DNS names and rejects unsafe forms', () => {
+  assert.equal(normalizeScanHostname('Example.COM.'), 'example.com');
+  assert.equal(normalizeScanHostname('sub.example.co.uk'), 'sub.example.co.uk');
+  assert.throws(() => normalizeScanHostname(''), /valid public DNS/);
+  assert.throws(() => normalizeScanHostname('http://example.com'), /URLs/);
+  assert.throws(() => normalizeScanHostname('example.com/path'), /URLs/);
+  assert.throws(() => normalizeScanHostname('user@example.com'), /URLs/);
+  assert.throws(() => normalizeScanHostname('127.0.0.1'), /IP-literal/);
+  assert.throws(() => normalizeScanHostname('2130706433'), /IP-literal/);
+  assert.throws(() => normalizeScanHostname('::1'), /IP-literal|URLs/);
+  assert.throws(() => normalizeScanHostname('[::1]'), /IP-literal|URLs/);
+  assert.throws(() => normalizeScanHostname('localhost'), /Local/);
+  assert.throws(() => normalizeScanHostname('service.internal'), /Local/);
+  assert.throws(() => normalizeScanHostname('foo.test'), /Local/);
+  assert.throws(() => normalizeScanHostname('-bad.example.com'), /valid public DNS hostname/);
+});
+
 
 test('accepts absolute HTTP(S) public hostnames and rejects unsafe URL forms', () => {
   assert.equal(normalizeWebTarget('https://example.com/path#fragment').toString(), 'https://example.com/path');

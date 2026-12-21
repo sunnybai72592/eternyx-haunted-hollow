@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { VENDOR_ASSETS, syncVendorAssets } from "./sync-vendor-assets.mjs";
 
 export const STAGING_REF = "mhodwvypfbxafamkrgsk";
 export const PRODUCTION_REF = "wcncuarekaofmfurbtbh";
@@ -45,10 +46,15 @@ export function verifyStagingAssets(directory) {
 function main() {
   const env=stagingBuildEnv(process.env);
   rmSync("dist",{recursive:true,force:true});
+  syncVendorAssets();
   const result=spawnSync(process.execPath,["node_modules/vite/bin/vite.js","build"],{env,stdio:"inherit"});
   if(result.error||result.status!==0)throw new Error("Staging Vite build failed.");
   try {
     const checked=verifyStagingAssets("dist");
+    for(const [,target] of VENDOR_ASSETS){
+      if(!statSync(join("dist","vendor",target)).isFile())
+        throw new Error("Static vendor asset missing from build output: "+target);
+    }
     // Do not place this file in public/: the production Lovable build is unchanged.
     writeFileSync("dist/_headers",readFileSync(new URL("../infrastructure/cloudflare/staging-headers.txt",import.meta.url),"utf8"));
     console.log("Staging asset guard passed:",checked.files,"text assets checked; staging HTTPS headers generated.");

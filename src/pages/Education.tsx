@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Clock3, ListChecks, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Clock3, FileText, ListChecks, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthStore } from "@/store/authStore";
 import { filterEducationTests, normalizeEducationTest } from "@/lib/educationCatalog.mjs";
@@ -160,6 +160,24 @@ export default function Education() {
           </div>
           <Button asChild variant="outline" className="min-h-11 shrink-0">
             <Link to="/education/practice">Open Practice Workspace
+              <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </section>
+
+        <section aria-label="PDF and document tools" className="relative overflow-hidden flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-5 backdrop-blur-xl sm:flex-row sm:items-center">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold text-foreground">
+              <FileText aria-hidden="true" className="h-5 w-5 text-primary" />
+              PDF &amp; document tools
+            </h2>
+            <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+              Merge, split, rotate and convert PDFs, turn PDFs into images or images into PDFs, and convert
+              Word documents — all privately in your browser. No uploads, no sign-in, no credits.
+            </p>
+          </div>
+          <Button asChild className="min-h-11 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90">
+            <Link to="/education/document-tools">Open Document Studio
               <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
           </Button>

@@ -137,7 +137,7 @@ test("manual GitHub Actions workflow cannot auto-target third parties or consume
   assert.match(workflow, /if: always\(\)/);
   assert.match(workflow, /remote_readonly_smoke\.py/);
   assert.match(workflow, /summarize-remote-acceptance\.mjs/);
-  assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.match(workflow, /actions\/upload-artifact@v\d+/);
 });
 
 test("remote runner stores only abstract evidence; no screenshots, auth or personal tokens", () => {

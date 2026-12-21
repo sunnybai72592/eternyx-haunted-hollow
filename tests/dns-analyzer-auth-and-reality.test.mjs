@@ -19,12 +19,13 @@ test("DNS analyzer requires a verified user session", async () => {
   assert.doesNotMatch(source, /const \{ domain, user_id \}: DNSAnalysisRequest/);
 });
 
-test("DNS analyzer validates and normalizes public domain input", async () => {
+test("DNS analyzer validates and normalizes public domain input via the shared guard", async () => {
   const source = await read("supabase/functions/dns-analyzer/index.ts");
 
-  assert.match(source, /domain\.trim\(\)\.toLowerCase\(\)/);
-  assert.match(source, /const domainRegex = \/\^\(\?=\.\{1,253\}\$\)/);
+  assert.match(source, /normalizeScanHostname\(domain\)/);
+  assert.match(source, /from "\.\.\/_shared\/web-scan-safety\.mjs"/);
   assert.match(source, /Enter a valid public domain name/);
+  assert.doesNotMatch(source, /const domainRegex =/);
 });
 
 test("DNS analyzer uses live DNS-over-HTTPS queries without simulated findings", async () => {
