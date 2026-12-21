@@ -6,6 +6,23 @@
 --
 -- Covers, explicitly and by name, all four protected credit RPCs plus the
 -- general privilege rules. Synthetic data only; no production identifiers.
+--
+-- WRITES SYNTHETIC DATA - NEVER RUN DIRECTLY AGAINST A REAL DATABASE.
+-- This file is NOT read-only. It inserts two synthetic rows into auth.users
+-- (victim@example.test, actor@example.test) and calls grant_tool_credits, which
+-- persists a credit_accounts row and a credit_ledger row ("weekly-grant"). Run
+-- it only inside an explicit transaction that is rolled back:
+--
+--   psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 <<SQL
+--   BEGIN;
+--   \i docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+--   ROLLBACK;
+--   SQL
+--
+-- The disposable PG17 replay may run it without a wrapper because the whole
+-- container is thrown away. On staging/production the BEGIN/ROLLBACK wrapper is
+-- mandatory; if the session dies mid-run, disconnect rolls the open transaction
+-- back. Afterwards, prove nothing persisted (see the runbooks' post-test check).
 \set ON_ERROR_STOP on
 
 -- ---------------------------------------------------------------------------

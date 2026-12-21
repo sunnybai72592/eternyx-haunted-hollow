@@ -74,22 +74,39 @@ It is **not** on the `supabase db push` path; run it manually in one transaction
    psql "$TARGET_DB_URL" -X -v ON_ERROR_STOP=1 \
      -f supabase/migrations_rollback/20261215000000_credit_rpc_and_privilege_hardening_rollback.sql
    ```
-3. Verify the restore:
+3. Verify the restore. The rollback restores the **exact captured pre-apply
+   state**, so the expected values differ by environment. On a
+   production-shaped database (the disposable harness), the captured state had
+   anon grants and no `security_invoker`:
+
    ```sql
-   -- anon EXECUTE restored on the credit RPCs
+   -- production-shaped expectation: anon EXECUTE restored on the credit RPCs
    select has_function_privilege('anon','public.grant_tool_credits(uuid,integer,text,text)','EXECUTE');
-   -- anon SELECT restored on the three views
+   -- production-shaped expectation: anon SELECT restored on the three views
    select has_table_privilege('anon','public.service_request_journal','SELECT');
-   -- owner-rights behaviour restored
+   -- production-shaped expectation: owner-rights behaviour restored
    select coalesce(array_to_string(reloptions,','),'') from pg_class where oid='public.service_request_journal'::regclass;
-   -- migration row and capture table gone
+   ```
+
+   On an already-hardened database (staging), the captured state was already
+   hardened, so these return `false`, `false`, and `security_invoker=true`.
+   Verify staging by diffing the post-rollback snapshots against the pre-apply
+   snapshots instead (staging runbook §5); an empty diff is the pass condition.
+
+   In both cases the migration row and capture table are gone:
+
+   ```sql
    select count(*) from supabase_migrations.schema_migrations where version='20261215000000';
    select to_regclass('supabase_migrations.privilege_hardening_acl_20261215000000');
    ```
 
 **Warning.** A rollback re-introduces the P0-1 anonymous credit-RPC exposure and
-the P1 anonymous privileges. Only roll back to recover from a defective apply,
-and re-apply the corrected forward migration immediately afterwards.
+the P1 anonymous privileges **only where the captured pre-state had them**
+(production-shaped databases). Staging's captured pre-state is already hardened,
+so rolling staging back does not create anonymous exposure. Only roll back to
+recover from a defective apply, and re-apply the corrected forward migration
+immediately afterwards. Never run the rollback without the capture table and the
+`20261215000000` history row: the capture-absent fallback grants `anon` access.
 
 ## 4. Recovery patterns
 
@@ -111,3 +128,13 @@ cleared on the production-shaped baseline and that the migration record is
 removed. This has **not** been run against production or staging; only the
 disposable harness exercises it, so treat any additional local verification as
 non-authoritative until it is captured as a reproducible step in the workflow.
+
+**Staging vs production expectation.** The rollback always restores the exact
+captured pre-apply state. The disposable harness replays a production-shaped
+baseline, so there the restored state has anon grants and cleared
+`security_invoker`. Staging's captured pre-state is already hardened, so the
+same rollback returns the hardened posture (anon denied, `security_invoker=true`)
+and must be verified against the pre-apply snapshots rather than the
+production-shaped expectations. On staging, never run the rollback without the
+capture table and the `20261215000000` history row; the capture-absent fallback
+grants `anon` access and is prohibited there.

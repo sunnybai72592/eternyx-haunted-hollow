@@ -61,7 +61,19 @@ select c.relname, c.reloptions from pg_class c join pg_namespace n on n.oid=c.re
 ```
 
 Capture per-object grants exactly as in
-`docs/CREDIT_RPC_PRIVILEGE_HARDENING_ROLLBACK.md` §2.
+`docs/CREDIT_RPC_PRIVILEGE_HARDENING_ROLLBACK.md` §2. Keep the function ACL and
+relation ACL/reloptions snapshots (`fn_acl_before.csv`, `rel_acl_before.csv`) in
+an operator-controlled, non-committed location: they are the authoritative
+before-state for the rollback comparison.
+
+Also confirm the synthetic acceptance users are absent (expected `0`), so the
+§4 post-test check has a clean baseline:
+
+```sql
+select count(*) from auth.users
+ where id in ('33333333-3333-3333-3333-333333333333',
+              '11111111-1111-1111-1111-111111111111');
+```
 
 ## 2. Reconcile history before applying
 
@@ -91,11 +103,38 @@ history row.
 ## 4. Post-apply verification
 
 Run `docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql`
-against production. It asserts, by name, the four credit RPCs (negative
-anon+authenticated, positive service_role), the three views (anon denied,
-authenticated retained, service_role retained, no PUBLIC grant,
-`security_invoker=true`), the retentions, no anon table privileges, and RLS
-isolation. **Do not proceed if any assertion fails** — go to rollback (§6).
+against production **inside an explicit transaction that is rolled back**. The
+file is not read-only: it inserts two synthetic `auth.users` rows
+(`33333333-3333-3333-3333-333333333333`, `11111111-1111-1111-1111-111111111111`)
+and calls `grant_tool_credits`, which writes synthetic credit rows. Never run it
+with `-f` alone or with `psql --single-transaction` (that would commit them).
+
+```bash
+psql "$PROD_DB_URL" -X -v ON_ERROR_STOP=1 <<SQL
+BEGIN;
+\i docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+ROLLBACK;
+SQL
+```
+
+Then prove nothing persisted — all three counts must be `0`:
+
+```sql
+select count(*) as synthetic_users from auth.users
+ where id in ('33333333-3333-3333-3333-333333333333',
+              '11111111-1111-1111-1111-111111111111');
+select count(*) as synthetic_ledger from public.credit_ledger
+ where user_id = '11111111-1111-1111-1111-111111111111'
+   and idempotency_key = 'weekly-grant';
+select count(*) as synthetic_accounts from public.credit_accounts
+ where user_id = '11111111-1111-1111-1111-111111111111';
+```
+
+The file asserts, by name, the four credit RPCs (negative anon+authenticated,
+positive service_role), the three views (anon denied, authenticated retained,
+service_role retained, no PUBLIC grant, `security_invoker=true`), the
+retentions, no anon table privileges, and RLS isolation. **Do not proceed if any
+assertion fails** — go to rollback (§6).
 
 Also spot-check the expected before/after delta:
 
