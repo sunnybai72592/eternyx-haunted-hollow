@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Node 22, no Supabase connection or credential usage
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Exercise actual manual runner with fake local psql and hostile inherited libpq variables

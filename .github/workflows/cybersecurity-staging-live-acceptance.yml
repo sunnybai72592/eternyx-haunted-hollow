@@ -48,7 +48,7 @@ jobs:
             mkdir -p "$(dirname "$path")"
             git show "$TEST_SHA:$path" > "$path"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Execute real staging acceptance

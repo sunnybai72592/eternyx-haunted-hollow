@@ -35,7 +35,7 @@ jobs:
             mkdir -p "$(dirname "$path")"
             git -C "$source_dir" show "$TEST_SHA:$path" > "$path"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node --test tests/security-wave27-verify-backup.test.mjs
