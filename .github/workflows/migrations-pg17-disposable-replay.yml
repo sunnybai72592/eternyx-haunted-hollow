@@ -5,13 +5,19 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/20261214000000_my_credit_ledger_rpc.sql"
+      - "supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql"
+      - "supabase/migrations_rollback/20261215000000_credit_rpc_and_privilege_hardening_rollback.sql"
       - "supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql"
       - "docs/sql/eternyx/migrations-phase01-disposable-bootstrap.sql"
       - "docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql"
+      - "docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql"
       - "scripts/migration-baseline-normalize.mjs"
       - "tests/migration-baseline-normalize.test.mjs"
       - "scripts/migration-static-rehearsal.mjs"
       - "tests/migration-static-rehearsal.test.mjs"
+      - "scripts/privilege-hardening-generate-migration.mjs"
+      - "tests/credit-rpc-privilege-hardening.test.mjs"
+      - "docs/security/credit-rpc-privilege-hardening.manifest.json"
       - ".github/workflows/migrations-pg17-disposable-replay.yml"
   workflow_dispatch:
 
@@ -41,6 +47,8 @@ jobs:
           node scripts/migration-static-rehearsal.mjs --strict
           node --test tests/migration-static-rehearsal.test.mjs
           node --test tests/migration-baseline-normalize.test.mjs
+          node scripts/privilege-hardening-generate-migration.mjs --check
+          node --test tests/credit-rpc-privilege-hardening.test.mjs
 
       - name: Replay baseline + unapplied migrations in disposable network-isolated PostgreSQL
         shell: bash
@@ -83,6 +91,47 @@ jobs:
           echo "== 4. apply retire-disable-RLS migration =="
           run < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
 
+          echo "== 4b. apply credit-RPC and privilege hardening migration (P0-1 + P1) =="
+          run < supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql > /dev/null
+
+          echo "== 4c. hardening acceptance: credit RPCs service-only, no anon EXECUTE/tables =="
+          run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+
+          echo "== 4d. hardening idempotency: re-apply and re-assert =="
+          run < supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql > /dev/null
+          run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+
+          echo "== 4e. negative control: granting anon EXECUTE must fail hardening acceptance =="
+          set +e
+          negative_output=$(
+            {
+              printf '%s\n' '\set ON_ERROR_STOP on'
+              printf '%s\n' 'BEGIN;'
+              printf '%s\n' 'GRANT EXECUTE ON FUNCTION public.grant_tool_credits(uuid,integer,text,text) TO anon;'
+              cat docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+              printf '%s\n' 'ROLLBACK;'
+            } | run 2>&1
+          )
+          negative_status=$?
+          set -e
+          if [ "$negative_status" -eq 0 ]; then
+            echo "Negative control failed: acceptance passed while anon could execute grant_tool_credits"
+            exit 1
+          fi
+          printf '%s\n' "$negative_output"
+          if ! printf '%s\n' "$negative_output" | grep -Fq "anon must NOT execute public.grant_tool_credits(uuid,integer,text,text)"; then
+            echo "Negative control failed: acceptance did not fail for the intended anon EXECUTE assertion"
+            exit 1
+          fi
+          echo "== 4f. negative control cleanup: transaction rolled back; anon denial restored; acceptance passes =="
+          run <<'SQL'
+          DO $$ BEGIN
+            ASSERT NOT has_function_privilege('anon','public.grant_tool_credits(uuid,integer,text,text)','EXECUTE'),
+              'negative control cleanup must restore anon EXECUTE denial';
+          END $$;
+          SQL
+          run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
+
           echo "== 5. acceptance assertions (objects, RPC posture, ledger isolation, RLS) =="
           run < docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql
 
@@ -90,6 +139,26 @@ jobs:
           run < supabase/migrations/20261214000000_my_credit_ledger_rpc.sql > /dev/null
           run < supabase/migrations_archive/20261124191500_retire_disable_rls_and_secure_security_logs.sql > /dev/null
           run < docs/sql/eternyx/migrations-phase01-disposable-acceptance.sql
+
+          echo "== 6b. rollback rehearsal: hardening rollback restores anon grants + owner-rights views, forward re-applies =="
+          run < supabase/migrations_rollback/20261215000000_credit_rpc_and_privilege_hardening_rollback.sql > /dev/null
+          run <<'SQL' > /dev/null
+          DO $$ BEGIN
+            ASSERT has_function_privilege('anon','public.grant_tool_credits(uuid,integer,text,text)','EXECUTE'),
+              'rollback must restore anon EXECUTE on grant_tool_credits';
+            ASSERT has_table_privilege('anon','public.service_request_journal','SELECT'),
+              'rollback must restore anon SELECT on service_request_journal';
+            ASSERT NOT EXISTS (
+              SELECT 1 FROM pg_class
+              WHERE oid='public.service_request_journal'::regclass
+                AND coalesce(array_to_string(reloptions,','),'') LIKE '%security_invoker=true%'),
+              'rollback must clear security_invoker on the service-desk views';
+            ASSERT NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261215000000'),
+              'rollback must remove the migration record';
+          END $$;
+          SQL
+          run < supabase/migrations/20261215000000_credit_rpc_and_privilege_hardening.sql > /dev/null
+          run < docs/sql/eternyx/migrations-phase02-privilege-hardening-acceptance.sql
 
           echo "== 7. rollback rehearsal: dropping the RPC restores the prior (absent) state cleanly =="
           run <<'SQL' > /dev/null

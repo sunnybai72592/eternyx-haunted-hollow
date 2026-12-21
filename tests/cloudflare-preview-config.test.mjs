@@ -13,7 +13,7 @@ test("production Worker builds for production while the separate staging Worker 
   // The production worker must never be built with the staging backend. This
   // assertion previously encoded the leak (build:staging); it now asserts the
   // corrected separation so the regression cannot return.
-  assert.deepEqual(config.build,{command:"npm run build:production"});
+  assert.deepEqual(config.build,{command:"node scripts/build-cloudflare-configured.mjs"});
   const staging=JSON.parse(readFileSync(new URL("../wrangler.staging.jsonc",import.meta.url),"utf8"));
   assert.equal(staging.name,"eternyx-staging");
   assert.equal(staging.build.command,"npm run build:staging");

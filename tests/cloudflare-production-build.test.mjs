@@ -34,7 +34,10 @@ test("production guard accepts a legacy anon JWT only for the production ref",()
   assert.equal(env.VITE_SUPABASE_PROJECT_ID,PRODUCTION_REF);
 });
 
-test("production guard falls back to the tracked public .env when vars are absent",()=>{
+test("production guard reads explicit env vars and an optional dotEnvPath fallback",()=>{
+  const explicit=productionBuildEnv({...valid});
+  assert.equal(explicit.VITE_SUPABASE_PROJECT_ID,PRODUCTION_REF);
+  assert.equal(explicit.VITE_SUPABASE_URL,PRODUCTION_URL);
   const dir=mkdtempSync(join(tmpdir(),"eternyx-dotenv-"));
   try{
     writeFileSync(join(dir,".env"),`VITE_SUPABASE_PROJECT_ID=${PRODUCTION_REF}\nVITE_SUPABASE_URL=${PRODUCTION_URL}\nVITE_SUPABASE_PUBLISHABLE_KEY=${anonJwt(PRODUCTION_REF)}\n`);
@@ -109,7 +112,7 @@ test("the production Worker builds with build:production while staging stays on 
   const prod=JSON.parse(readFileSync(new URL("../wrangler.preview.jsonc",import.meta.url),"utf8"));
   const staging=JSON.parse(readFileSync(new URL("../wrangler.staging.jsonc",import.meta.url),"utf8"));
   assert.equal(prod.name,"eternyx-haunted-hollow");
-  assert.equal(prod.build.command,"npm run build:production");
+  assert.equal(prod.build.command,"node scripts/build-cloudflare-configured.mjs");
   assert.equal(staging.name,"eternyx-staging");
   assert.equal(staging.build.command,"npm run build:staging");
   assert.notEqual(prod.build.command,staging.build.command,"environments must not share a build command");

@@ -5,6 +5,10 @@ on:
     branches: [main, "chore/**", "fix/**", "feat/**"]
   pull_request:
     branches: [main]
+  # Lets the Dependabot bun-lockfile sync workflow re-run CI after it commits
+  # the regenerated bun.lockb. Pushes made with GITHUB_TOKEN do not start new
+  # runs, but workflow_dispatch is exempt from that loop-prevention rule.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,6 +21,17 @@ jobs:
   build:
     name: Install and build
     runs-on: ubuntu-latest
+    # The frontend bundle refuses to load without VITE_SUPABASE_URL and
+    # VITE_SUPABASE_PUBLISHABLE_KEY (src/integrations/supabase/client.ts), so
+    # the browser journeys below fail on a red bundle unless these are present.
+    # Supply the public values from repository variables when configured; fall
+    # back to a clearly non-production fixture so CI stays green even before a
+    # maintainer sets them. The journeys mock every non-loopback request, so the
+    # fixture values are never dialed. Never place a private credential here.
+    env:
+      VITE_SUPABASE_PROJECT_ID: ${{ vars.VITE_SUPABASE_PROJECT_ID || 'ci-fixture-project' }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://ci-fixture.invalid' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_fixture_nonproduction' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -56,6 +71,10 @@ jobs:
         run: npm run typecheck
       - name: Run utility tests
         run: npm test
+      - name: Verify privilege-hardening migration matches its generated manifest
+        run: |
+          node scripts/privilege-hardening-generate-migration.mjs --check
+          node --test tests/credit-rpc-privilege-hardening.test.mjs
       - name: Validate Automation runtime source and JWT policy inventory (offline only)
         run: node scripts/automation-runtime-readiness.mjs --source-check
       - name: Inventory Workspace release-critical SQL, smoke tests, and CI wiring (offline only)
