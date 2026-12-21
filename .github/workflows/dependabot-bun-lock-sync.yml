@@ -36,9 +36,12 @@ concurrency:
 
 jobs:
   sync:
+    # Match the PR author, not github.actor: approving a Dependabot run for a
+    # first-time contributor (this repo's approval policy) rewrites the actor to
+    # github-actions[bot], which would otherwise skip every real Dependabot PR.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.actor == 'dependabot[bot]' &&
+      (github.event.pull_request.user.login == 'dependabot[bot]' &&
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
