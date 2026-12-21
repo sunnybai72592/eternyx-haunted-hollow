@@ -55,7 +55,7 @@ jobs:
           echo "Isolated staging read-only DB metadata and migration-history query completed."
       - name: Publish allowlisted staging-only evidence (never credentials or SQL rows)
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-staging-db-readonly-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/eternyx-staging-db-readonly.json

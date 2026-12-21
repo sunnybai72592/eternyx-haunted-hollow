@@ -65,7 +65,7 @@ jobs:
           ETERNYX_AUTOMATION_STAGING_OWNER_B_PASSWORD: "${{ secrets.ETERNYX_AUTOMATION_STAGING_OWNER_B_PASSWORD }}"
         run: node scripts/automation-staging-signed-acceptance.mjs > "$RUNNER_TEMP/automation-signed-receipt.json"
       - name: Upload sanitized verified result only
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: success()
         with:
           name: automation-signed-staging-receipt

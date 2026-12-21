@@ -43,7 +43,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ >/dev/null
           "$RUNNER_TEMP/cloud-browser/bin/python" tests/browser/cloud_hosted_local.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cloud-phase7-browser-${{ github.run_id }}-${{ github.run_attempt }}

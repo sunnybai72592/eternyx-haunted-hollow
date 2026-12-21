@@ -142,7 +142,7 @@ jobs:
           echo "Disabled Automation RLS correctly rejected by full four-backend SQL gate."
       - name: Publish local-only sanitized migration replay outcome
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-docker-workspace-services-offline-pg17-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/automation-cross-pillar-result.txt

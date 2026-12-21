@@ -149,7 +149,7 @@ jobs:
         run: node scripts/staging/educationHostedUiApiGate.mjs
       - name: Upload sanitized browser acceptance evidence even on a failed test
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: education-hosted-browser-readonly-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

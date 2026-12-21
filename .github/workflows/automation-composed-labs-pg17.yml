@@ -130,7 +130,7 @@ jobs:
           docker exec -i eternyx-composed-pg17 psql -U postgres -d postgres -X -v ON_ERROR_STOP=1
       - name: Publish disposable rehearsal evidence
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automation-composed-labs-pg17-evidence
           path: |

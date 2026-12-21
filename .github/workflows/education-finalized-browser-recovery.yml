@@ -80,7 +80,7 @@ jobs:
       - name: Erase private target
         if: always()
         run: rm -f test-results/education-journey-ui-target-private.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: education-finalized-browser-recovery-${{ github.run_id }}-${{ github.run_attempt }}

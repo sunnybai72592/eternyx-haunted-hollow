@@ -193,7 +193,7 @@ jobs:
           echo "Staging core HTTP unauthorized access correctly denied without valid credentials or execution requests."
       - name: Publish sanitized staging negative HTTP evidence
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-core-staging-http-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/eternyx-staging-negative-http.json
@@ -201,7 +201,7 @@ jobs:
           if-no-files-found: error
       - name: Publish sanitized staged-function inventory only (no secrets or customer data)
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-staging-core-versions-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/automation-staging-core-deployed.json

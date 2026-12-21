@@ -213,7 +213,7 @@ jobs:
         run: '"$RUNNER_TEMP/eternyx-browser/bin/python" tests/browser/octad_vault_smoke.py'
       - name: Upload local-preview browser acceptance evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-preview-browser-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/browser-preview-acceptance.json
@@ -221,7 +221,7 @@ jobs:
           retention-days: 14
       - name: Upload Developer Project Lab Chrome acceptance evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-developer-project-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/developer-project-browser-acceptance.json
@@ -306,7 +306,7 @@ jobs:
         run: docker exec --interactive eternyx-automation-docker-replay psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/docker-lab-db-acceptance.sql
       - name: Publish local-only sanitized migration replay outcome
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eternyx-automation-docker-offline-pg17-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/automation-cross-pillar-result.txt
