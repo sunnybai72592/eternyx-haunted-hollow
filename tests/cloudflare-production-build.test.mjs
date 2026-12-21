@@ -34,7 +34,10 @@ test("production guard accepts a legacy anon JWT only for the production ref",()
   assert.equal(env.VITE_SUPABASE_PROJECT_ID,PRODUCTION_REF);
 });
 
-test("production guard falls back to the tracked public .env when vars are absent",()=>{
+test("production guard reads explicit env vars and an optional dotEnvPath fallback",()=>{
+  const explicit=productionBuildEnv({...valid});
+  assert.equal(explicit.VITE_SUPABASE_PROJECT_ID,PRODUCTION_REF);
+  assert.equal(explicit.VITE_SUPABASE_URL,PRODUCTION_URL);
   const dir=mkdtempSync(join(tmpdir(),"eternyx-dotenv-"));
   try{
     writeFileSync(join(dir,".env"),`VITE_SUPABASE_PROJECT_ID=${PRODUCTION_REF}\nVITE_SUPABASE_URL=${PRODUCTION_URL}\nVITE_SUPABASE_PUBLISHABLE_KEY=${anonJwt(PRODUCTION_REF)}\n`);
