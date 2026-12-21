@@ -110,7 +110,7 @@ jobs:
           cache: npm
       - name: Set up supported Python for pinned Playwright
         if: inputs.run_mode == 'journey'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Discover exact synthetic fixture settings before offline inventory (optional read only)
