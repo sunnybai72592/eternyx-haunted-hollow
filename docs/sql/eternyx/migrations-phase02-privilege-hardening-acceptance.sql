@@ -120,8 +120,8 @@ DO $$
 DECLARE v jsonb; bal int;
 BEGIN
   v := public.grant_tool_credits('11111111-1111-1111-1111-111111111111', 100, 'weekly-grant','seed');
-  ASSERT (v->>'already_processed')::boolean = false OR (v->>'already_processed')::boolean = true,
-    'grant_tool_credits returns a structured result';
+  ASSERT (v->>'already_processed') IN ('true','false'),
+    'grant_tool_credits must report already_processed as a boolean';
   v := public.get_credit_snapshot('11111111-1111-1111-1111-111111111111');
   ASSERT jsonb_typeof(v) = 'object' AND (v->>'plan_id') IS NOT NULL,
     'get_credit_snapshot returns a plan snapshot';

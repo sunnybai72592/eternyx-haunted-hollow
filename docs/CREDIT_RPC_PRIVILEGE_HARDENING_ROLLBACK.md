@@ -106,8 +106,8 @@ The disposable PG17 replay workflow rehearses the rollback on every relevant PR:
 apply → assert → re-apply (idempotency) → rollback → assert anon grants restored
 and `security_invoker` cleared and the migration row deleted → re-apply →
 re-assert. See `.github/workflows/migrations-pg17-disposable-replay.yml` step
-`6b`. Locally, the rollback was additionally verified to restore a full
-public-schema ACL/reloptions snapshot byte-for-byte (including a non-default
-`acl_probe` role with grant options), and the capture-absent fallback path was
-exercised. This has **not** been run against production or staging; only the
-disposable harness exercises it.
+`6b`, which asserts that anon grants are restored and `security_invoker` is
+cleared on the production-shaped baseline and that the migration record is
+removed. This has **not** been run against production or staging; only the
+disposable harness exercises it, so treat any additional local verification as
+non-authoritative until it is captured as a reproducible step in the workflow.
