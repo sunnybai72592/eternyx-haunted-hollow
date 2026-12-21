@@ -35,23 +35,27 @@ test("legacy UUID and mixed-case migration names are valid inventory but remain 
 test("additive workflow retains exactly one ordered checkout, replay, catalog and cleanup sequence",async()=>{
   const {readFile}=await import("node:fs/promises");
   const workflow=await readFile(new URL("../.github/workflows/automation-additive-pg17.yml",import.meta.url),"utf8");
+  // Action versions are intentionally not pinned here: Dependabot bumps
+  // actions/checkout and actions/setup-node independently, and this test guards
+  // the ordering/count contract (exactly one of each), not a specific major.
   const steps=[
-    "uses: actions/checkout@v4",
-    "name: Remove checkout authorization before executing repository code",
-    "uses: actions/setup-node@v4",
-    "name: Validate candidate and produce source-hashed inventory",
-    "name: Start networkless disposable PostgreSQL",
-    "name: Seed synthetic preservation markers (not a copy of staging)",
-    "name: Apply each exact source hash in candidate order, stopping on failure",
-    "name: Verify actual four-backend SQL dependencies and RLS",
-    "name: Exercise real Automation owner isolation and preserve all seven markers",
-    "name: Remove disposable database"
+    {label:"uses: actions/checkout@v*",pattern:/uses: actions\/checkout@v\d+/g},
+    {label:"name: Remove checkout authorization before executing repository code",pattern:/name: Remove checkout authorization before executing repository code/g},
+    {label:"uses: actions/setup-node@v*",pattern:/uses: actions\/setup-node@v\d+/g},
+    {label:"name: Validate candidate and produce source-hashed inventory",pattern:/name: Validate candidate and produce source-hashed inventory/g},
+    {label:"name: Start networkless disposable PostgreSQL",pattern:/name: Start networkless disposable PostgreSQL/g},
+    {label:"name: Seed synthetic preservation markers (not a copy of staging)",pattern:/name: Seed synthetic preservation markers \(not a copy of staging\)/g},
+    {label:"name: Apply each exact source hash in candidate order, stopping on failure",pattern:/name: Apply each exact source hash in candidate order, stopping on failure/g},
+    {label:"name: Verify actual four-backend SQL dependencies and RLS",pattern:/name: Verify actual four-backend SQL dependencies and RLS/g},
+    {label:"name: Exercise real Automation owner isolation and preserve all seven markers",pattern:/name: Exercise real Automation owner isolation and preserve all seven markers/g},
+    {label:"name: Remove disposable database",pattern:/name: Remove disposable database/g}
   ];
   let previous=-1;
-  for(const step of steps){
-    assert.equal(workflow.split(step).length,2,step+" must occur exactly once");
-    const index=workflow.indexOf(step);
-    assert.ok(index>previous,step+" must follow its prerequisite");
+  for(const {label,pattern} of steps){
+    const matches=[...workflow.matchAll(pattern)];
+    assert.equal(matches.length,1,label+" must occur exactly once");
+    const index=matches[0].index;
+    assert.ok(index>previous,label+" must follow its prerequisite");
     previous=index;
   }
   assert.ok(workflow.includes("submodules: false"));

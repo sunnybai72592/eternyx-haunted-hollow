@@ -9,6 +9,7 @@ import LocalVideoResearch from "@/components/LocalVideoResearch";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRight,
   Clapperboard,
   Clock3,
   Film,
@@ -221,6 +222,22 @@ const AIVideoStudio = () => {
         <Alert className="border-amber-400/30 bg-amber-950/20">
           <AlertDescription>Generation is intentionally unavailable through the hosted provider until account-bound job admission and billing safeguards are reviewed. This studio does not submit prompts or make paid provider calls. Local CPU editing and existing job tracking remain available.</AlertDescription>
         </Alert>
+
+        <section className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.16] via-background to-accent/[0.12] p-6">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
+          <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-foreground"><Clapperboard className="h-5 w-5 text-primary" />Open the full editor</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-300">
+                Multi-clip timeline, trim &amp; split, crop, framing, filters and colour grading, text with animations,
+                stickers, audio mixing, captions and one-click video export — all running live in your browser.
+              </p>
+            </div>
+            <Button asChild className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90">
+              <Link to="/ai-arsenal/video/editor">Launch Video Studio <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+          </div>
+        </section>
 
         <EternyxV33Generator />
         <LocalVideoResearch key={ownerId ?? "local"} />

@@ -59,40 +59,10 @@ BEGIN
 END
 $migration$;
 
--- Indexes are created separately so a pre-existing security_logs table gets
--- them too. IF NOT EXISTS keeps this migration safe to re-run.
-CREATE INDEX IF NOT EXISTS security_logs_user_id_timestamp_idx
-  ON public.security_logs (user_id, timestamp DESC);
-CREATE INDEX IF NOT EXISTS security_logs_severity_timestamp_idx
-  ON public.security_logs (severity, timestamp DESC);
-
-
-ALTER TABLE public.security_logs ENABLE ROW LEVEL SECURITY;
-
--- RLS filters rows; the role still needs the table privilege to reach the
--- policy. Reads are granted, writes stay revoked below.
-GRANT SELECT ON public.security_logs TO authenticated;
-
--- Clients may read only their own trail. Administrators may read every trail.
-DROP POLICY IF EXISTS users_select_own_security_logs ON public.security_logs;
-CREATE POLICY users_select_own_security_logs ON public.security_logs
-  FOR SELECT TO authenticated
-  USING ((SELECT auth.uid()) = user_id);
-
-DROP POLICY IF EXISTS admins_select_all_security_logs ON public.security_logs;
-CREATE POLICY admins_select_all_security_logs ON public.security_logs
-  FOR SELECT TO authenticated
-  USING (public.is_admin());
-
--- 4. Deny client inserts outright. The trusted ingestion Edge Function writes
---    with the service role and derives severity and source address server side.
-REVOKE INSERT, UPDATE, DELETE ON public.security_logs FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public.security_logs FROM anon;
-
--- 5. TRUNCATE is not filtered by row level security, so a role holding it can
---    empty an audit table regardless of policies. Strip the table-wide
---    privileges that no client role needs from every table touched above.
-REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.security_logs FROM PUBLIC, anon, authenticated;
+-- security_logs is not present in every deployed database: the isolated staging
+-- project predates it. Guard every security_logs statement on table existence so
+-- this migration is a safe no-op where the table is absent, while still fully
+-- hardening prod-shaped schemas. All DDL runs through EXECUTE inside the guard.
 
 DO $migration$
 BEGIN
@@ -105,8 +75,50 @@ BEGIN
     EXECUTE 'REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.security_scans FROM PUBLIC, anon, authenticated';
     EXECUTE 'REVOKE ALL ON public.security_scans FROM anon';
   END IF;
+
+  IF to_regclass('public.security_logs') IS NULL THEN
+    RETURN;
+  END IF;
+
+  -- Indexes are created so a pre-existing security_logs table gets them too.
+  -- IF NOT EXISTS keeps this migration safe to re-run.
+  EXECUTE 'CREATE INDEX IF NOT EXISTS security_logs_user_id_timestamp_idx ON public.security_logs (user_id, timestamp DESC)';
+  EXECUTE 'CREATE INDEX IF NOT EXISTS security_logs_severity_timestamp_idx ON public.security_logs (severity, timestamp DESC)';
+
+  EXECUTE 'ALTER TABLE public.security_logs ENABLE ROW LEVEL SECURITY';
+
+  -- RLS filters rows; the role still needs the table privilege to reach the
+  -- policy. Reads are granted, writes stay revoked below.
+  EXECUTE 'GRANT SELECT ON public.security_logs TO authenticated';
+
+  -- Clients may read only their own trail. Administrators may read every trail.
+  EXECUTE 'DROP POLICY IF EXISTS users_select_own_security_logs ON public.security_logs';
+  EXECUTE $policy$
+    CREATE POLICY users_select_own_security_logs ON public.security_logs
+      FOR SELECT TO authenticated
+      USING ((SELECT auth.uid()) = user_id)
+  $policy$;
+
+  EXECUTE 'DROP POLICY IF EXISTS admins_select_all_security_logs ON public.security_logs';
+  EXECUTE $policy$
+    CREATE POLICY admins_select_all_security_logs ON public.security_logs
+      FOR SELECT TO authenticated
+      USING (public.is_admin())
+  $policy$;
+
+  -- 4. Deny client inserts outright. The trusted ingestion Edge Function writes
+  --    with the service role and derives severity and source address server side.
+  EXECUTE 'REVOKE INSERT, UPDATE, DELETE ON public.security_logs FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE ALL ON TABLE public.security_logs FROM anon';
+
+  -- 5. TRUNCATE is not filtered by row level security, so a role holding it can
+  --    empty an audit table regardless of policies. Strip the table-wide
+  --    privileges that no client role needs from every table touched above.
+  EXECUTE 'REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.security_logs FROM PUBLIC, anon, authenticated';
+
+  EXECUTE $comment$
+    COMMENT ON TABLE public.security_logs IS
+      'Trusted security audit trail. Rows are written only by the server-side ingestion path; client inserts are revoked.'
+  $comment$;
 END
 $migration$;
-
-COMMENT ON TABLE public.security_logs IS
-  'Trusted security audit trail. Rows are written only by the server-side ingestion path; client inserts are revoked.';

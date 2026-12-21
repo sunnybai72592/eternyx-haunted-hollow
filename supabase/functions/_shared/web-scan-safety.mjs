@@ -25,6 +25,21 @@ export function normalizeWebTarget(value) {
   return url
 }
 
+// Host-only counterpart to normalizeWebTarget for analyzers that hand a
+// hostname/domain to a fixed provider (crt.sh, DNS-over-HTTPS, SSL Labs) rather
+// than opening a socket themselves. Still rejects IP literals, single-label and
+// reserved names so a user cannot steer a provider at internal infrastructure.
+export function normalizeScanHostname(input) {
+  if (typeof input !== 'string') throw new Error('Enter a valid public DNS hostname.')
+  const hostname = input.trim().toLowerCase().replace(/\.$/, '')
+  if (!hostname || hostname.length > 253) throw new Error('Enter a valid public DNS hostname.')
+  if (hostname.includes('://') || /[/?#:\s\\@]/.test(hostname)) throw new Error('Enter a valid public DNS hostname; URLs, IP addresses and local names are not accepted.')
+  if (hostname.startsWith('[') || /^[0-9.]+$/.test(hostname) || hostname.includes(':')) throw new Error('IP-literal targets are not accepted. Enter a public hostname instead.')
+  if (!hostname.includes('.') || RESERVED_SUFFIXES.some(suffix => hostname.endsWith(suffix))) throw new Error('Local, single-label, and reserved hostnames are not accepted.')
+  if (hostname.split('.').some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) throw new Error('Enter a valid public DNS hostname.')
+  return hostname
+}
+
 export function isPublicIpAddress(value) {
   if (typeof value !== 'string') return false
   return value.includes(':') ? isPublicIPv6(value) : isPublicIPv4(value)
