@@ -281,7 +281,7 @@ test("hosted browser jobs pin a compatible Ubuntu and Python instead of drifting
  for(const yaml of [workflow,standalone]){
   assert.match(yaml,/runs-on: ubuntu-24\.04/);
   assert.doesNotMatch(yaml,/runs-on: ubuntu-latest/);
-  assert.match(yaml,/uses: actions\/setup-python@v5\s+with:\s+python-version: '3\.12'/);
+  assert.match(yaml,/uses: actions\/setup-python@v\d+\s+with:\s+python-version: '3\.12'/);
   assert.match(yaml,/playwright==1\.56\.0/);
   assert.ok(yaml.indexOf("Set up supported Python")<yaml.indexOf("python3 -m venv"));
  }

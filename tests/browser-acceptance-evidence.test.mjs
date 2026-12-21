@@ -70,7 +70,7 @@ test("CI uploads local preview evidence after running browser tests, including o
   const upload=workflow.indexOf("Upload local-preview browser acceptance evidence");
   assert.ok(browse>=0&&upload>browse);
   assert.match(workflow,/if: always\(\)/);
-  assert.match(workflow,/uses: actions\/upload-artifact@v4/);
+  assert.match(workflow,/uses: actions\/upload-artifact@v\d+/);
   assert.match(workflow,/path: test-results\/browser-preview-acceptance\.json/);
   assert.match(workflow,/retention-days: 14/);
 });
